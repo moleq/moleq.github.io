@@ -1,0 +1,872 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ChemSketch – 2D molecule editor</title>
+<meta name="claude:search" content="A ChemDraw-style 2D chemical structure editor. Draw molecules with bonds, wedge and hash bonds, atoms, charges and ring templates (benzene, cyclohexane and others); it shows the molecular formula, molecular weight, exact mass and SMILES live, and exports SVG, PNG and MOL files. Light and dark themes.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#0b0f19;--panel:#151c2c;--fg:#ffdab9;--muted:#c9a892;--line:#2a364f;--accent:#22d3ee;--canvas:#05070c;--dot:#1e293b;--orange:#f97316;--green:#22c55e;--cyan:#22d3ee;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+*,*::before,*::after{box-sizing:inherit}
+body{height:100%;margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
+header b{margin-right:8px;font-size:15px}
+.sp{flex:1}
+button{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+#app{flex:1;min-height:0;display:grid;grid-template-columns:auto 1fr 270px}
+#tools{background:var(--panel);border-right:1px solid var(--line);padding:6px;overflow-y:auto;display:flex;flex-direction:column;gap:3px;width:104px}
+#tools h6{margin:8px 0 2px;font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+#tools .g{display:flex;flex-wrap:wrap;gap:3px}
+#tools button{width:38px;height:34px;padding:0;font-size:15px}
+main{position:relative;min-width:0;min-height:260px;background:var(--canvas);background-image:radial-gradient(var(--dot) 1px,transparent 1px);background-size:20px 20px}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;color:var(--fg);font:17px Arial,Helvetica,sans-serif}
+#hint{position:absolute;left:10px;bottom:8px;right:10px;color:var(--muted);font-size:12px;pointer-events:none}
+#info{background:var(--panel);border-left:1px solid var(--line);padding:12px;overflow-y:auto}
+#info dt{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-top:10px}
+#info dd{margin:2px 0 0;word-break:break-all;font-variant-numeric:tabular-nums}
+#smiles{font-family:ui-monospace,Menlo,monospace;font-size:12.5px}
+@media (max-width:760px){#app{grid-template-columns:auto 1fr;grid-template-rows:1fr auto}#info{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}}
+header b{color:var(--orange);font-weight:700}
+header{border-bottom:3px solid var(--cyan)}
+header,#tools,#info{font-size:13px}
+button,select,header select{background:#1e293b;color:var(--fg);border:1px solid var(--line);border-radius:5px}
+button:hover,select:hover{border-color:var(--accent)}
+button.on,button.on:hover{background:var(--green);border-color:var(--green);color:#fff!important}
+#ins,#fromName,#nameBtn,#file::file-selector-button{background:var(--orange);border:1px solid var(--orange);color:#fff;font-weight:600}
+#file::file-selector-button{border-radius:5px;padding:5px 11px;cursor:pointer}
+header input#txt{background:#0f172a!important;border-color:var(--line)!important}
+#exS,#exP,#exM,#exC{color:#22d3ee;border-color:#0891b2}
+#invBtn{background:#0891b2;border-color:#22d3ee;color:#fff;font-weight:600}
+#tools button.wide{width:100%;font-size:13px}
+#info dt,#tools h6{color:var(--green);font-weight:700}
+#smiles{color:var(--accent)}
+input[type=color]{width:30px;height:28px;padding:0;border:1px solid var(--line);border-radius:5px;background:none;vertical-align:middle}
+main.dk #cv text[fill="#2563eb"]{fill:#60a5fa}
+main.dk #cv text[fill="#dc2626"]{fill:#f87171}
+main.dk #cv text[fill="#16a34a"]{fill:#4ade80}
+main.dk #cv text[fill="#b8860b"]{fill:#facc15}
+main.dk #cv text[fill="#9a3412"]{fill:#fb923c}
+main.dk #cv text[fill="#7c3aed"]{fill:#c084fc}
+/* three-column toolbox */
+#tools{width:141px;gap:1px}
+#tools .g{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+#tools h6{margin:3px 0 0}
+#tools button{width:100%;height:25px}
+#tools button.wide{grid-column:1/-1}
+#table{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:20}
+#table[hidden]{display:none}
+#table .box{background:var(--panel);border:2px solid var(--cyan);border-radius:10px;padding:12px;max-width:96vw;max-height:92vh;overflow:auto}
+#table .bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+#grid{display:grid;grid-template-columns:repeat(18,40px);grid-auto-rows:40px;gap:3px}
+#grid button{padding:0;font-weight:600;line-height:1.1}
+#grid small{display:block;font-size:8px;font-weight:400;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <b>⬡ ChemSketch</b>
+  <button id="undo" title="Undo (Ctrl+Z)">Undo</button><button id="redo" title="Redo (Ctrl+Y)">Redo</button>
+  <label>Background <input type="color" id="bgCol" value="#05070c"></label><label>Bonds <input type="color" id="fgCol" value="#ffdab9"></label><button id="invBtn" title="Switch between dark and light canvas">☀ Light canvas</button><label><input type="checkbox" id="expCol"> Export these colours</label><button id="center" title="Center the drawing">Fit</button><button id="clear">Clear</button>
+  <span class="sp"></span>
+  <button id="cpS">Copy SMILES</button><button id="cpM">Copy MOL</button>
+  <button id="exS">SVG</button><button id="exP">PNG</button><button id="exM">MOL</button><button id="exC">CDXML</button>
+</header>
+<header>
+  <input id="txt" placeholder="SMILES, name or label text" style="font:inherit;width:220px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--canvas);color:var(--fg)">
+  <button id="ins" title="Draw the SMILES; attaches to a single selected atom">Insert SMILES</button><button id="fromName" title="Looks the name up in PubChem">Name → structure</button>
+  <select id="lib" style="font:inherit;padding:5px"><option value="">Templates…</option><option value="CC(N)C(=O)O">Alanine</option><option value="CC(=O)Oc1ccccc1C(=O)O">Aspirin</option><option value="Cn1cnc2c1c(=O)n(C)c(=O)n2C">Caffeine</option><option value="OCC1OC(O)C(O)C(O)C1O">Glucose</option><option value="c1ccc2[nH]ccc2c1">Indole</option><option value="c1ccc2ccccc2c1">Naphthalene</option><option value="C1CCC2C(C1)CCC1C2CCC2CCCC12">Steroid core</option><option value="C(=O)O">COOH group</option><option value="[N+](=O)[O-]">Nitro group</option><option value="C(F)(F)F">CF3 group</option><option value="C(=O)OC(C)(C)C">Boc group</option></select>
+  <label>Open MOL <input type="file" id="file" accept=".mol,.sdf,.txt" style="max-width:190px"></label>
+  <span class="sp"></span>
+  <button id="clean">Clean up</button><button id="rot">Rotate 15°</button><button id="flipH">Flip ↔</button><button id="flipV">Flip ↕</button><button id="dup">Duplicate</button>
+</header>
+<div id="app">
+  <nav id="tools"></nav>
+  <main><svg id="cv"></svg><div id="hint"></div></main>
+  <aside id="info">
+    <dl>
+      <dt>Valency check</dt><dd id="valency">–</dd>
+      <dd><label><input type="checkbox" id="strict"> Block invalid bonds</label></dd>
+      <dt>IUPAC name</dt><dd><button id="nameBtn">Get name</button></dd><dd id="iupac">–</dd>
+      <dd style="font-size:11px;color:var(--muted)">Needs internet and sends the structure to PubChem. Don’t use it for confidential compounds.</dd>
+      <dt>Formula</dt><dd id="formula">–</dd>
+      <dt>Molecular weight</dt><dd id="mw">–</dd>
+      <dt>Exact mass</dt><dd id="exact">–</dd>
+      <dt>Elemental analysis</dt><dd id="pct">–</dd>
+      <dt>H-bond donors / acceptors</dt><dd id="hb">–</dd>
+      <dt>Atoms / bonds</dt><dd id="counts">–</dd>
+      <dt>SMILES</dt><dd id="smiles">–</dd>
+    </dl>
+    <p id="msg" style="color:var(--muted);font-size:12px"></p>
+    <p style="color:var(--muted);font-size:12px">Keys: C N O S P F L(Cl) B(Br) I H set the element under the pointer; 1 2 3 set the bond order; Delete removes; Ctrl+Z undoes. Wedge and hash run from the first atom to the second. SMILES ignores stereo. V selects; Ctrl+A, C, V, D work on the selection. Scroll to zoom, right-drag to pan. Properties follow the selection.</p>
+  </aside>
+</div>
+<div id="table" hidden><div class="box"><div class="bar"><b>Periodic table</b><button id="closeTable">Close</button></div><div id="grid"></div></div></div>
+<script>
+"use strict";
+const L = 40;
+const EL = {
+  C:{v:4,m:12.011,x:12,c:null}, N:{v:3,m:14.007,x:14.003074,c:"#2563eb"}, O:{v:2,m:15.999,x:15.994915,c:"#dc2626"},
+  S:{v:2,m:32.06,x:31.972071,c:"#b8860b"}, P:{v:3,m:30.974,x:30.973762,c:"#ea580c"}, F:{v:1,m:18.998,x:18.998403,c:"#16a34a"},
+  Cl:{v:1,m:35.45,x:34.968853,c:"#16a34a"}, Br:{v:1,m:79.904,x:78.918338,c:"#9a3412"}, I:{v:1,m:126.904,x:126.904473,c:"#7c3aed"},
+  H:{v:1,m:1.008,x:1.007825,c:"#64748b"},
+  B:{v:3,m:10.81,x:11.009305,c:"#be7c4d"}, Si:{v:4,m:28.085,x:27.976927,c:"#8a6d3b"}, Se:{v:2,m:78.971,x:79.916522,c:"#a16207"}
+};
+const ORGANIC = new Set(["B","C","N","O","S","P","F","Cl","Br","I"]);
+const $ = s => document.querySelector(s), cv = $("#cv");
+let atoms = [], bonds = [], nid = 1, tid = "b1", tool = "b1", sel = "C", ringN = 6, ringArom = false;
+let hist = [], fut = [], hover = null, drag = null, before = null;
+let namedFor = null;
+let marks = [], picked = new Set(), view = { x: 0, y: 0, k: 1 }, clip = null;
+
+const A = id => atoms.find(a => a.id === id);
+const deg = a => bonds.filter(b => b.a === a.id || b.b === a.id);
+const other = (b, a) => A(b.a === a.id ? b.b : b.a);
+const findBond = (u, v) => bonds.find(k => (k.a === u.id && k.b === v.id) || (k.a === v.id && k.b === u.id));
+const snap = () => JSON.stringify({ atoms, bonds, marks, nid });
+const loadSnap = s => { const o = JSON.parse(s); atoms = o.atoms; bonds = o.bonds; nid = o.nid; marks = o.marks || []; picked.clear(); hover = null; };
+
+// allowed total valences for each element, by formal charge
+const HAL = { 0:[1,3,5,7], 1:[2], "-1":[0] };
+const VAL = {
+  H:{0:[1],1:[0],"-1":[0]}, B:{0:[3],"-1":[4]}, C:{0:[4],1:[3],"-1":[3]}, N:{0:[3],1:[4],"-1":[2],"-2":[1],"-3":[0]},
+  O:{0:[2],1:[3],"-1":[1],"-2":[0]}, F:{0:[1],"-1":[0]}, Si:{0:[4],1:[3],"-1":[3,5]}, P:{0:[3,5],1:[4],"-1":[2,4],"-3":[0]},
+  S:{0:[2,4,6],1:[3,5],"-1":[1],"-2":[0]}, Se:{0:[2,4,6],1:[3,5],"-1":[1],"-2":[0]}, Cl:HAL, Br:HAL, I:HAL
+};
+Object.assign(VAL, { Ge:{0:[4],1:[3],"-1":[3]}, As:{0:[3,5],1:[4],"-1":[2]}, Te:{0:[2,4,6],1:[3,5],"-1":[1],"-2":[0]} });
+const PERIODIC = "H 1.008 1.007825,He 4.0026 4.002603,Li 6.94 7.016003,Be 9.0122 9.012183,B 10.81 11.009305,C 12.011 12,N 14.007 14.003074,O 15.999 15.994915,F 18.998 18.998403,Ne 20.180 19.992440,Na 22.990 22.989769,Mg 24.305 23.985042,Al 26.982 26.981538,Si 28.085 27.976927,P 30.974 30.973762,S 32.06 31.972071,Cl 35.45 34.968853,Ar 39.948 39.962383,K 39.098 38.963706,Ca 40.078 39.962591,Sc 44.956 44.955908,Ti 47.867 47.947941,V 50.942 50.943957,Cr 51.996 51.940506,Mn 54.938 54.938044,Fe 55.845 55.934936,Co 58.933 58.933194,Ni 58.693 57.935342,Cu 63.546 62.929598,Zn 65.38 63.929142,Ga 69.723 68.925573,Ge 72.630 73.921178,As 74.922 74.921595,Se 78.971 79.916522,Br 79.904 78.918338,Kr 83.798 83.911498,Rb 85.468 84.911790,Sr 87.62 87.905613,Y 88.906 88.905840,Zr 91.224 89.904698,Nb 92.906 92.906373,Mo 95.95 97.905405,Tc 98 97.907212,Ru 101.07 101.904344,Rh 102.91 102.905498,Pd 106.42 105.903480,Ag 107.87 106.905092,Cd 112.41 113.903365,In 114.82 114.903879,Sn 118.71 119.902202,Sb 121.76 120.903812,Te 127.60 129.906223,I 126.904 126.904473,Xe 131.29 131.904155,Cs 132.91 132.905452,Ba 137.33 137.905247,La 138.91 138.906356,Ce 140.12 139.905443,Pr 140.91 140.907658,Nd 144.24 141.907729,Pm 145 144.912756,Sm 150.36 151.919740,Eu 151.96 152.921238,Gd 157.25 157.924112,Tb 158.93 158.925355,Dy 162.50 163.929182,Ho 164.93 164.930329,Er 167.26 165.930300,Tm 168.93 168.934218,Yb 173.05 173.938866,Lu 174.97 174.940775,Hf 178.49 179.946557,Ta 180.95 180.947996,W 183.84 183.950931,Re 186.21 186.955750,Os 190.23 191.961477,Ir 192.22 192.962922,Pt 195.08 194.964792,Au 196.97 196.966570,Hg 200.59 201.970643,Tl 204.38 204.974428,Pb 207.2 207.976652,Bi 208.98 208.980399,Po 209 208.982430,At 210 209.987148,Rn 222 222.017578,Fr 223 223.019736,Ra 226 226.025410,Ac 227 227.027752,Th 232.04 232.038054,Pa 231.04 231.035884,U 238.03 238.050788,Np 237 237.048174,Pu 244 244.064205,Am 243 243.061381,Cm 247 247.070354,Bk 247 247.070307,Cf 251 251.079588,Es 252 252.082980,Fm 257 257.095106,Md 258 258.098431,No 259 259.101030,Lr 266 266.119830,Rf 267 267.121790,Db 268 268.125670,Sg 269 269.128630,Bh 270 270.133360,Hs 269 269.133750,Mt 278 278.156310,Ds 281 281.164510,Rg 282 282.169120,Cn 285 285.177120,Nh 286 286.182210,Fl 289 289.190420,Mc 290 290.195980,Lv 293 293.204490,Ts 294 294.210460,Og 294 294.213920".split(",").map(e => { const [sym, m, x] = e.split(" "); if (!EL[sym]) EL[sym] = { v: 0, m: +m, x: +x, c: null }; return sym; });
+const bondSum = a => deg(a).reduce((t, b) => t + b.o, 0);
+function valency(a) {
+  const used = bondSum(a), allowed = VAL[a.el]?.[a.ch] || [];
+  if (!VAL[a.el]) return { used, allowed, ok: true, h: 0 };
+  let fit = allowed.find(v => v >= used);
+  if (a.ch === 0 && VAL[a.el] === HAL && used > 1 && !allowed.includes(used)) fit = undefined;
+  return { used, allowed, ok: fit !== undefined, h: fit === undefined ? 0 : fit - used };
+}
+const implH = a => valency(a).h;
+const invalid = () => atoms.filter(a => !valency(a).ok);
+function why(a) {
+  const v = valency(a), name = a.el + (a.ch ? (a.ch > 0 ? "+" : "−") + (Math.abs(a.ch) > 1 ? Math.abs(a.ch) : "") : "");
+  return name + " has " + v.used + " bond" + (v.used === 1 ? "" : "s") + "; " + (v.allowed.length ? "allowed " + v.allowed.join(" or ") : "that charge is not supported");
+}
+// in strict mode, undo any edit that creates a new valency error
+function allowEdit(previous) {
+  if (!$("#strict").checked) return true;
+  const now = invalid();
+  if (!now.length) return true;
+  const after = snap(), message = why(now[now.length - 1]);
+  loadSnap(previous);
+  const before = invalid().length;
+  if (now.length > before) { msg("Blocked: " + message); return false; }
+  loadSnap(after);
+  return true;
+}
+const addAtom = (x, y, el = "C") => { const a = { id: nid++, x, y, el, ch: 0 }; atoms.push(a); return a; };
+function editBond(b, spec) {
+  if (spec.s) { if (b.s === spec.s) [b.a, b.b] = [b.b, b.a]; else { b.s = spec.s; b.o = 1; } }
+  else if (b.o === spec.o && !b.s) b.o = b.o % 3 + 1; else { b.o = spec.o; b.s = null; }
+}
+function addBond(a, b, spec) {
+  const ex = findBond(a, b); if (ex) return editBond(ex, spec);
+  bonds.push({ id: nid++, a: a.id, b: b.id, o: spec.o, s: spec.s || null });
+}
+const bondSpec = t => ({ b1:{o:1}, b2:{o:2}, b3:{o:3}, bw:{o:1,s:"w"}, bh:{o:1,s:"h"} })[t] || { o:1 };
+function erase(a, b) {
+  if (a) { atoms = atoms.filter(k => k !== a); bonds = bonds.filter(k => k.a !== a.id && k.b !== a.id); }
+  else if (b) bonds = bonds.filter(k => k !== b);
+  hover = null;
+}
+const angd = (p, q) => { let d = Math.abs(p - q) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; };
+function freeAngle(a) {
+  const ns = deg(a).map(b => { const o = other(b, a); return Math.atan2(o.y - a.y, o.x - a.x); });
+  if (!ns.length) return -Math.PI / 6;
+  const cand = []; let best = -1;
+  for (let k = 0; k < 12; k++) {
+    const t = k * Math.PI / 6, m = Math.min(...ns.map(n => angd(t, n)));
+    if (m > best + 1e-6) { best = m; cand.length = 0; cand.push(t); } else if (Math.abs(m - best) < 1e-6) cand.push(t);
+  }
+  const room = t => Math.min(...atoms.filter(o => o !== a).map(o => Math.hypot(o.x - a.x - L * Math.cos(t), o.y - a.y - L * Math.sin(t))), 1e9);
+  return cand.sort((p, q) => room(q) - room(p))[0];
+}
+function snapEnd(s, x, y) {
+  const t = Math.round(Math.atan2(y - s.y, x - s.x) / (Math.PI / 6)) * Math.PI / 6;
+  return { x: s.x + L * Math.cos(t), y: s.y + L * Math.sin(t) };
+}
+function makeRing(cx, cy, n, rot) {
+  const R = L / (2 * Math.sin(Math.PI / n)), vs = [];
+  for (let k = 0; k < n; k++) {
+    const x = cx + R * Math.cos(rot + 2 * Math.PI * k / n), y = cy + R * Math.sin(rot + 2 * Math.PI * k / n);
+    vs.push(atoms.find(a => Math.hypot(a.x - x, a.y - y) < 10) || addAtom(x, y));
+  }
+  let par = 0;
+  for (let k = 0; k < n; k++) { const e = findBond(vs[k], vs[(k + 1) % n]); if (e && e.o === 2) { par = k % 2; break; } }
+  for (let k = 0; k < n; k++) {
+    const u = vs[k], v = vs[(k + 1) % n];
+    if (u !== v && !findBond(u, v)) bonds.push({ id: nid++, a: u.id, b: v.id, o: ringArom && n % 2 === 0 && k % 2 === par ? 2 : 1, s: null });
+  }
+}
+// when fusing a benzene ring onto a single bond, swap the Kekule pattern of the existing six-ring so the shared bond is double
+function flipKekule(bd) {
+  const walk = (u, goal, left, seen) => {
+    if (left === 0) return null;
+    for (const b of deg(u)) {
+      if (b === bd || seen.has(b)) continue;
+      const v = other(b, u);
+      if (v === goal) return left === 1 ? [b] : null;
+      const r = walk(v, goal, left - 1, new Set([...seen, b])); if (r) return [b, ...r];
+    }
+    return null;
+  };
+  const path = walk(A(bd.a), A(bd.b), 5, new Set());
+  if (!path) return;
+  const ring = [bd, ...path];
+  if (ring.length === 6 && ring.every(b => !b.s && b.o + (ring.indexOf(b) % 2 ? 0 : 0) > 0)) {
+    const ords = ring.map(b => b.o).sort().join("");
+    if (ords === "111222") ring.forEach(b => { b.o = 3 - b.o; });
+  }
+}
+const atomAt = (x, y, r = 13) => atoms.find(a => Math.hypot(a.x - x, a.y - y) < r);
+function dseg(x, y, p, q) {
+  const dx = q.x - p.x, dy = q.y - p.y, l2 = dx * dx + dy * dy || 1;
+  const t = Math.max(0, Math.min(1, ((x - p.x) * dx + (y - p.y) * dy) / l2));
+  return Math.hypot(x - p.x - t * dx, y - p.y - t * dy);
+}
+const bondAt = (x, y) => bonds.find(b => dseg(x, y, A(b.a), A(b.b)) < 6);
+
+/* ---------- pointer handling ---------- */
+const pt = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left - view.x) / view.k, y: (e.clientY - r.top - view.y) / view.k }; };
+cv.addEventListener("pointerdown", e => {
+  cv.setPointerCapture(e.pointerId);
+  const p = pt(e), at = atomAt(p.x, p.y), bd = at ? null : bondAt(p.x, p.y);
+  before = snap();
+  if (e.button === 1 || e.button === 2) { drag = { pan: true, x: e.clientX, y: e.clientY }; return; }
+  const mk = at || bd ? null : markAt(p.x, p.y);
+  drag = { x0: p.x, y0: p.y, x: p.x, y: p.y, lx: p.x, ly: p.y, at, bd, mk, shift: e.shiftKey, moved: false };
+  if (tool === "s") {
+    const hit = at ? [at.id] : bd ? [bd.a, bd.b] : mk ? [mk.id] : [];
+    if (e.detail > 1 && at) hit.push(...fragment(at));
+    if (hit.length) { if (!hit.every(i => picked.has(i)) && !e.shiftKey) picked.clear(); hit.forEach(i => picked.add(i)); drag.grab = true; }
+    else if (!e.shiftKey) picked.clear();
+  }
+  if (tool === "mm" || tool === "rm") {
+    const hit = at || (bd && A(bd.a));
+    let ids = hit ? (picked.has(hit.id) ? [...picked] : fragment(hit)) : mk ? [mk.id] : [...picked];
+    picked = new Set(ids);
+    const items = [...atoms, ...marks].filter(o => picked.has(o.id));
+    const cx = items.reduce((t, o) => t + o.x, 0) / (items.length || 1), cy = items.reduce((t, o) => t + o.y, 0) / (items.length || 1);
+    Object.assign(drag, { ids, cx, cy, from: Math.atan2(p.y - cy, p.x - cx), orig: items.map(o => ({ o, ...o })) });
+  }
+  if (tool === "e" && mk) marks = marks.filter(m => m !== mk);
+  if (tool === "e") erase(at, bd);
+  render();
+});
+cv.addEventListener("contextmenu", e => e.preventDefault());
+cv.addEventListener("wheel", e => {
+  e.preventDefault();
+  const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  const k = Math.max(0.2, Math.min(5, view.k * Math.exp(-e.deltaY * 0.0015))), f = k / view.k;
+  view = { k, x: mx - (mx - view.x) * f, y: my - (my - view.y) * f }; render();
+}, { passive: false });
+cv.addEventListener("pointermove", e => {
+  if (drag?.pan) { view.x += e.clientX - drag.x; view.y += e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; render(); return; }
+  const p = pt(e);
+  if (!drag) { const at = atomAt(p.x, p.y); hover = { at, bd: at ? null : bondAt(p.x, p.y) }; render(); return; }
+  drag.x = p.x; drag.y = p.y;
+  if (Math.hypot(p.x - drag.x0, p.y - drag.y0) > 5) drag.moved = true;
+  if (tool === "mm") shift(drag.ids, p.x - drag.lx, p.y - drag.ly);
+  else if (tool === "rm") {
+    let t = Math.atan2(p.y - drag.cy, p.x - drag.cx) - drag.from;
+    if (e.shiftKey) t = Math.round(t / (Math.PI / 12)) * Math.PI / 12;
+    const c = Math.cos(t), n = Math.sin(t), turn = (x, y) => [drag.cx + (x - drag.cx) * c - (y - drag.cy) * n, drag.cy + (x - drag.cx) * n + (y - drag.cy) * c];
+    for (const { o, x, y, x2, y2 } of drag.orig) {
+      [o.x, o.y] = turn(x, y);
+      if (x2 != null) [o.x2, o.y2] = turn(x2, y2);
+    }
+  }
+  else if (tool === "s" && drag.grab) shift([...picked], p.x - drag.lx, p.y - drag.ly);
+  else if (tool === "m") {
+    const dx = p.x - drag.lx, dy = p.y - drag.ly;
+    for (const a of drag.at ? [drag.at] : atoms) { a.x += dx; a.y += dy; }
+  } else if (tool === "e") { const a = atomAt(p.x, p.y); erase(a, a ? null : bondAt(p.x, p.y)); }
+  drag.lx = p.x; drag.ly = p.y;
+  render();
+});
+cv.addEventListener("pointerleave", () => { if (!drag) { hover = null; render(); } });
+cv.addEventListener("pointercancel", () => { if (before) loadSnap(before); drag = null; refresh(); });
+cv.addEventListener("pointerup", e => {
+  if (!drag) return;
+  if (drag.pan) { drag = null; return; }
+  const p = pt(e); drag.x = p.x; drag.y = p.y;
+  if (Math.hypot(p.x - drag.x0, p.y - drag.y0) > 5) drag.moved = true;
+  finish(); drag = null;
+  if (snap() !== before && allowEdit(before)) { hist.push(before); if (hist.length > 100) hist.shift(); fut = []; }
+  refresh();
+});
+function finish() {
+  const { at, bd, moved, x, y, x0, y0 } = drag, t = tool;
+  if (t === "m" || t === "e" || t === "mm" || t === "rm") return;
+  if (t === "s") {
+    if (!drag.grab && moved) for (const o of [...atoms, ...marks])
+      if (o.x >= Math.min(x, x0) && o.x <= Math.max(x, x0) && o.y >= Math.min(y, y0) && o.y <= Math.max(y, y0)) picked.add(o.id);
+    return;
+  }
+  if (t === "text") { const v = $("#txt").value.trim() || "Δ"; marks.push({ id: nid++, t: "text", x, y, s: v }); return; }
+  if (t.startsWith("m:")) {
+    const kind = t.slice(2);
+    if (kind === "plus") marks.push({ id: nid++, t: "text", x, y, s: "+" });
+    else marks.push({ id: nid++, t: kind, x: x0, y: y0, x2: moved ? x : x0 + 90, y2: moved ? y : y0 });
+    return;
+  }
+  if (t === "c+" || t === "c-") { if (at) at.ch = Math.max(-3, Math.min(3, at.ch + (t === "c+" ? 1 : -1))); return; }
+  if (t === "r") {
+    if (moved) return;
+    if (at) { const g = freeAngle(at), R = L / (2 * Math.sin(Math.PI / ringN)); makeRing(at.x + R * Math.cos(g), at.y + R * Math.sin(g), ringN, g + Math.PI); }
+    else if (bd) {
+      const p = A(bd.a), q = A(bd.b), mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2, len = Math.hypot(q.x - p.x, q.y - p.y) || 1;
+      let nx = -(q.y - p.y) / len, ny = (q.x - p.x) / len, side = 0;
+      for (const k of [p, q]) for (const e of deg(k)) if (e !== bd) { const o = other(e, k); side += nx * (o.x - mx) + ny * (o.y - my); }
+      if (side > 0) { nx = -nx; ny = -ny; }
+      const R = L / (2 * Math.sin(Math.PI / ringN)), ap = R * Math.cos(Math.PI / ringN), cx = mx + nx * ap, cy = my + ny * ap;
+      if (ringArom && bd.o === 1) flipKekule(bd);
+      makeRing(cx, cy, ringN, Math.atan2(p.y - cy, p.x - cx));
+    } else makeRing(x, y, ringN, -Math.PI / 2);
+    return;
+  }
+  const spec = bondSpec(t), el = t === "a" ? sel : "C";
+  if (!moved) {
+    if (at) {
+      if (t === "a") at.el = sel;
+      else { const g = freeAngle(at), n = addAtom(at.x + L * Math.cos(g), at.y + L * Math.sin(g)); addBond(at, n, spec); }
+    } else if (bd) { if (t !== "a") editBond(bd, spec); }
+    else if (t === "a") addAtom(x, y, sel);
+    else { const a1 = addAtom(x0, y0), a2 = addAtom(x0 + L * Math.cos(-Math.PI / 6), y0 + L * Math.sin(-Math.PI / 6)); addBond(a1, a2, spec); }
+    return;
+  }
+  const s = at || addAtom(x0, y0);
+  let tg = atomAt(x, y); if (tg === s) tg = null;
+  if (!tg) { const e2 = snapEnd(s, x, y); tg = atomAt(e2.x, e2.y, 10) || addAtom(e2.x, e2.y, el); }
+  if (tg !== s) addBond(s, tg, spec);
+}
+
+/* ---------- rendering ---------- */
+const lab = a => a.el !== "C" || a.ch !== 0 || !deg(a).length;
+function bondSVG(b) {
+  const p = A(b.a), q = A(b.b); let dx = q.x - p.x, dy = q.y - p.y;
+  const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
+  const nx = -dy, ny = dx, r1 = lab(p) ? 11 : 0, r2 = lab(q) ? 11 : 0;
+  const x1 = p.x + dx * r1, y1 = p.y + dy * r1, x2 = q.x - dx * r2, y2 = q.y - dy * r2;
+  const ln = (u, v, w, z) => `<line x1="${u.toFixed(1)}" y1="${v.toFixed(1)}" x2="${w.toFixed(1)}" y2="${z.toFixed(1)}"/>`;
+  if (b.s === "w") return `<polygon points="${x1},${y1} ${x2 + nx * 4},${y2 + ny * 4} ${x2 - nx * 4},${y2 - ny * 4}" fill="currentColor"/>`;
+  if (b.s === "h") { let h = ""; for (let i = 1; i <= 7; i++) { const t = i / 7, cx = x1 + (x2 - x1) * t, cy = y1 + (y2 - y1) * t, w = 4.5 * t; h += ln(cx + nx * w, cy + ny * w, cx - nx * w, cy - ny * w); } return h; }
+  if (b.o === 1) return ln(x1, y1, x2, y2);
+  if (b.o === 3) return ln(x1, y1, x2, y2) + ln(x1 + nx * 5, y1 + ny * 5, x2 + nx * 5, y2 + ny * 5) + ln(x1 - nx * 5, y1 - ny * 5, x2 - nx * 5, y2 - ny * 5);
+  const mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2; let side = 0;
+  for (const k of [p, q]) for (const e of deg(k)) if (e !== b) { const o = other(e, k); side += nx * (o.x - mx) + ny * (o.y - my); }
+  if (Math.abs(side) < 1) return ln(x1 + nx * 2.8, y1 + ny * 2.8, x2 + nx * 2.8, y2 + ny * 2.8) + ln(x1 - nx * 2.8, y1 - ny * 2.8, x2 - nx * 2.8, y2 - ny * 2.8);
+  const g = side > 0 ? 1 : -1, off = 5.5 * g, sh = 5;
+  return ln(x1, y1, x2, y2) + ln(x1 + nx * off + dx * sh, y1 + ny * off + dy * sh, x2 + nx * off - dx * sh, y2 + ny * off - dy * sh);
+}
+function labelSVG(a) {
+  if (!lab(a)) return "";
+  const h = implH(a), c = EL[a.el].c || "currentColor", d = deg(a);
+  const flip = h > 0 && d.length > 0 && d.reduce((t, b) => t + (other(b, a).x - a.x), 0) > 0, w = a.el.length;
+  let s = `<text x="${a.x}" y="${a.y}" text-anchor="middle" dominant-baseline="central" fill="${c}">${a.el}</text>`;
+  if (h > 0) s += `<text x="${a.x + (flip ? -1 : 1) * (8 + 4 * w)}" y="${a.y}" text-anchor="${flip ? "end" : "start"}" dominant-baseline="central" fill="${c}">H${h > 1 ? `<tspan dy="4" font-size="12">${h}</tspan>` : ""}</text>`;
+  if (a.ch) s += `<text x="${a.x + (flip ? 7 + 3 * w : 8 + 4 * w + (h > 0 ? 10 : 0))}" y="${a.y - 9}" font-size="12" fill="${c}">${Math.abs(a.ch) > 1 ? Math.abs(a.ch) : ""}${a.ch > 0 ? "+" : "−"}</text>`;
+  return s;
+}
+const esc = t => t.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+function markSVG(m) {
+  if (m.t === "text") return `<text x="${m.x}" y="${m.y}" text-anchor="middle" dominant-baseline="central" fill="currentColor">${esc(m.s)}</text>`;
+  const { x, y, x2, y2 } = m, a = Math.atan2(y2 - y, x2 - x), nx = -Math.sin(a) * 4, ny = Math.cos(a) * 4;
+  const head = (px, py, t) => `<polygon fill="currentColor" stroke="none" points="${px},${py} ${px - 11 * Math.cos(t - 0.42)},${py - 11 * Math.sin(t - 0.42)} ${px - 11 * Math.cos(t + 0.42)},${py - 11 * Math.sin(t + 0.42)}"/>`;
+  const line = (p, q, r, t) => `<line x1="${p}" y1="${q}" x2="${r}" y2="${t}"/>`;
+  let body;
+  if (m.t === "eq") body = line(x + nx, y + ny, x2 + nx, y2 + ny) + line(x - nx, y - ny, x2 - nx, y2 - ny) + head(x2 - nx, y2 - ny, a) + head(x + nx, y + ny, a + Math.PI);
+  else if (m.t === "curve") { const cx = (x + x2) / 2 + (y2 - y) * 0.5, cy = (y + y2) / 2 - (x2 - x) * 0.5; body = `<path d="M${x} ${y} Q${cx} ${cy} ${x2} ${y2}"/>` + head(x2, y2, Math.atan2(y2 - cy, x2 - cx)); }
+  else body = line(x, y, x2, y2) + head(x2, y2, a) + (m.t === "res" ? head(x, y, a + Math.PI) : "");
+  return `<g stroke="currentColor" stroke-width="1.8" fill="none">${body}</g>`;
+}
+const drawMol = () => marks.map(markSVG).join("") + `<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none">${bonds.map(bondSVG).join("")}</g>${atoms.map(labelSVG).join("")}`;
+function render() {
+  let s = drawMol();
+  if (hover && !drag) {
+    if (hover.at) s += `<circle cx="${hover.at.x}" cy="${hover.at.y}" r="13" fill="var(--accent)" fill-opacity=".2"/>`;
+    else if (hover.bd) { const p = A(hover.bd.a), q = A(hover.bd.b); s += `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}" stroke="var(--accent)" stroke-opacity=".3" stroke-width="10" stroke-linecap="round"/>`; }
+  }
+  if (drag && drag.moved && (tool[0] === "b" || tool === "a")) {
+    const from = drag.at || { x: drag.x0, y: drag.y0 }, tg = atomAt(drag.x, drag.y), end = tg && tg !== drag.at ? tg : snapEnd(from, drag.x, drag.y);
+    s += `<line x1="${from.x}" y1="${from.y}" x2="${end.x}" y2="${end.y}" stroke="var(--accent)" stroke-width="2" stroke-dasharray="5 4"/><circle cx="${end.x}" cy="${end.y}" r="5" fill="var(--accent)"/>`;
+  }
+  for (const o of [...atoms, ...marks]) if (picked.has(o.id)) s += `<circle cx="${o.x}" cy="${o.y}" r="11" fill="var(--accent)" fill-opacity=".28"/>`;
+  if (drag && drag.moved && tool === "s" && !drag.grab) s += `<rect x="${Math.min(drag.x, drag.x0)}" y="${Math.min(drag.y, drag.y0)}" width="${Math.abs(drag.x - drag.x0)}" height="${Math.abs(drag.y - drag.y0)}" fill="none" stroke="var(--accent)" stroke-dasharray="4 3"/>`;
+  if (drag && drag.moved && tool.startsWith("m:")) s += `<line x1="${drag.x0}" y1="${drag.y0}" x2="${drag.x}" y2="${drag.y}" stroke="var(--accent)" stroke-dasharray="5 4"/>`;
+  for (const a of invalid()) s += `<circle cx="${a.x}" cy="${a.y}" r="12" fill="#ef4444" fill-opacity=".12" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="3 2"><title>${why(a)}</title></circle>`;
+  cv.innerHTML = `<g transform="translate(${view.x} ${view.y}) scale(${view.k})">${s}</g>`;
+}
+
+/* ---------- chemistry outputs ---------- */
+const SUB = "₀₁₂₃₄₅₆₇₈₉", sub = n => String(n).replace(/\d/g, d => SUB[d]);
+function stats(list = atoms) {
+  const cnt = {}; let mw = 0, ex = 0, net = 0;
+  for (const a of list) {
+    const h = implH(a), e = EL[a.el]; cnt[a.el] = (cnt[a.el] || 0) + 1; if (h) cnt.H = (cnt.H || 0) + h;
+    mw += e.m + h * EL.H.m; ex += e.x + h * EL.H.x; net += a.ch;
+  }
+  const rk = k => cnt.C ? (k === "C" ? 0 : k === "H" ? 1 : 2) : 2;
+  const f = Object.keys(cnt).sort((p, q) => rk(p) - rk(q) || p.localeCompare(q)).map(k => k + (cnt[k] > 1 ? sub(cnt[k]) : "")).join("");
+  return { f: f + (net ? " (" + (net > 0 ? "+" : "−") + Math.abs(net) + ")" : ""), mw, ex,
+    pct: Object.keys(cnt).map(k => k + " " + (100 * cnt[k] * EL[k].m / mw).toFixed(2) + "%").join(", "),
+    hbd: list.filter(a => "NO".includes(a.el) && (implH(a) || deg(a).some(b => other(b, a).el === "H"))).length,
+    hba: list.filter(a => a.el === "N" || a.el === "O").length };
+}
+function toSMILES(list = atoms) {
+  const seen = new Set(), used = new Set(), kids = {}, clos = {}, dig = {}, active = new Set(), parts = [];
+  list.forEach(a => { kids[a.id] = []; clos[a.id] = []; });
+  const dfs = u => { seen.add(u.id); for (const b of deg(u)) { if (used.has(b.id)) continue; used.add(b.id); const v = other(b, u); if (seen.has(v.id)) { clos[u.id].push(b); clos[v.id].push(b); } else { kids[u.id].push([b, v]); dfs(v); } } };
+  const bs = b => b.o === 2 ? "=" : b.o === 3 ? "#" : "";
+  const num = d => d > 9 ? "%" + d : d;
+  const atomStr = a => {
+    const h = implH(a);
+    if (!a.ch && ORGANIC.has(a.el)) return a.el;
+    return "[" + a.el + (h ? "H" + (h > 1 ? h : "") : "") + (a.ch ? (a.ch > 0 ? "+" : "-") + (Math.abs(a.ch) > 1 ? Math.abs(a.ch) : "") : "") + "]";
+  };
+  const w = u => {
+    let s = atomStr(u);
+    for (const b of clos[u.id]) {
+      if (dig[b.id] == null) { let d = 1; while (active.has(d)) d++; dig[b.id] = d; active.add(d); s += bs(b) + num(d); }
+      else { active.delete(dig[b.id]); s += num(dig[b.id]); }
+    }
+    const k = kids[u.id]; k.forEach(([b, v], i) => { const t = bs(b) + w(v); s += i < k.length - 1 ? "(" + t + ")" : t; });
+    return s;
+  };
+  for (const a of list) if (!seen.has(a.id)) { dfs(a); parts.push(w(a)); }
+  return parts.join(".");
+}
+function toMOL() {
+  const k = 1.5 / L, pad = (n, w) => String(n).padStart(w);
+  let s = "\n  ChemSketch\n\n" + pad(atoms.length, 3) + pad(bonds.length, 3) + "  0  0  0  0  0  0  0  0999 V2000\n";
+  for (const a of atoms) s += (a.x * k).toFixed(4).padStart(10) + (-a.y * k).toFixed(4).padStart(10) + (0).toFixed(4).padStart(10) + " " + a.el.padEnd(3) + " 0  0  0  0  0  0  0  0  0  0  0  0\n";
+  const idx = id => atoms.findIndex(a => a.id === id) + 1;
+  for (const b of bonds) s += pad(idx(b.a), 3) + pad(idx(b.b), 3) + pad(b.o, 3) + pad(b.s === "w" ? 1 : b.s === "h" ? 6 : 0, 3) + "\n";
+  const ch = atoms.map((a, i) => [i + 1, a.ch]).filter(p => p[1]);
+  for (let i = 0; i < ch.length; i += 8) { const c = ch.slice(i, i + 8); s += "M  CHG" + pad(c.length, 3) + c.map(p => pad(p[0], 4) + pad(p[1], 4)).join("") + "\n"; }
+  return s + "M  END\n";
+}
+function svgDoc() {
+  const pts = [...atoms, ...marks], xs = pts.flatMap(a => [a.x, a.x2 ?? a.x]), ys = pts.flatMap(a => [a.y, a.y2 ?? a.y]), m = 40;
+  const x0 = Math.min(...xs) - m, y0 = Math.min(...ys) - m, w = Math.max(...xs) - Math.min(...xs) + 2 * m, h = Math.max(...ys) - Math.min(...ys) + 2 * m;
+  const own = $("#expCol").checked, bg = own ? $("#bgCol").value : "#fff", fg = own ? $("#fgCol").value : "#111";
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0} ${y0} ${w} ${h}" width="${Math.round(w)}" height="${Math.round(h)}" style="color:${fg};font:17px Arial,Helvetica,sans-serif"><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="${bg}"/>${drawMol()}</svg>`;
+  if (isDark(bg)) for (const [from, to] of [["2563eb","60a5fa"],["dc2626","f87171"],["16a34a","4ade80"],["b8860b","facc15"],["9a3412","fb923c"],["7c3aed","c084fc"]])
+    svg = svg.replaceAll('fill="#' + from + '"', 'fill="#' + to + '"');
+  return { svg, w: Math.round(w), h: Math.round(h) };
+}
+
+/* ---------- import and layout ---------- */
+const fragment = a => { const seen = new Set([a.id]); for (const id of seen) for (const b of deg(A(id))) { seen.add(b.a); seen.add(b.b); } return [...seen]; };
+function shift(ids, dx, dy) {
+  const set = new Set(ids);
+  for (const a of atoms) if (set.has(a.id)) { a.x += dx; a.y += dy; }
+  for (const m of marks) if (set.has(m.id)) { m.x += dx; m.y += dy; if (m.x2 != null) { m.x2 += dx; m.y2 += dy; } }
+}
+function parseSMILES(str) {
+  const g = { atoms: [], bonds: [] }, stack = [], open = {};
+  let prev = null, order = 0;
+  const link = (i, j, o) => g.bonds.push({ i, j, o: o || (g.atoms[i].ar && g.atoms[j].ar ? 1.5 : 1) });
+  const re = /\[\d*([A-Z][a-z]?|se|[bcnops])@*(?:H(\d*))?(\++\d*|-+\d*)?(?::\d+)?\]|(Cl|Br|[BCNOPSFI]|[bcnops])|([-=#:\/\\])|(\()|(\))|(\.)|%(\d\d)|(\d)/y;
+  while (re.lastIndex < str.length) {
+    const m = re.exec(str);
+    if (!m) throw new Error("Unsupported SMILES near position " + (re.lastIndex + 1));
+    const [, br, h, chg, plain, bond, lp, rp, dot, pc, digit] = m;
+    if (br || plain) {
+      const raw = br || plain, el = raw[0].toUpperCase() + raw.slice(1);
+      if (!EL[el]) throw new Error("Element " + el + " is not supported");
+      const sign = chg ? (chg[0] === "+" ? 1 : -1) * (+chg.replace(/[+-]/g, "") || chg.length) : 0;
+      g.atoms.push({ el, ch: sign, ar: raw[0] !== el[0], h: br ? +(h === "" ? 1 : h || 0) : null });
+      const i = g.atoms.length - 1;
+      if (prev != null) link(prev, i, order);
+      prev = i; order = 0;
+    } else if (bond) order = bond === "=" ? 2 : bond === "#" ? 3 : bond === ":" ? 1.5 : 1;
+    else if (lp) stack.push(prev);
+    else if (rp) prev = stack.pop();
+    else if (dot) prev = null;
+    else {
+      const n = pc || digit;
+      if (open[n]) { link(open[n].i, prev, order || open[n].o); delete open[n]; } else open[n] = { i: prev, o: order };
+      order = 0;
+    }
+  }
+  if (!g.atoms.length || Object.keys(open).length || stack.length) throw new Error("Incomplete SMILES");
+  return kekulize(g);
+}
+function kekulize(g) {
+  const ar = g.bonds.filter(b => b.o === 1.5);
+  ar.forEach(b => { b.o = 1; });
+  const need = g.atoms.map((a, i) => {
+    const used = g.bonds.reduce((t, b) => t + (b.i === i || b.j === i ? b.o : 0), a.h || 0);
+    const v = a.el === "C" ? 4 - Math.abs(a.ch) : EL[a.el].v + a.ch;
+    return ar.some(b => b.i === i || b.j === i) && v > used;
+  });
+  let steps = 0;
+  const match = () => {
+    const i = need.indexOf(true);
+    if (i < 0) return true;
+    for (const b of ar) {
+      const j = b.i === i ? b.j : b.j === i ? b.i : -1;
+      if (j < 0 || !need[j] || ++steps > 20000) continue;
+      need[i] = need[j] = false; b.o = 2;
+      if (match()) return true;
+      need[i] = need[j] = true; b.o = 1;
+    }
+    return false;
+  };
+  if (!match()) throw new Error("Could not assign the aromatic bonds");
+  return g;
+}
+// lay out a graph in 2D (regular rings, zigzag chains) and add it to the drawing
+function place(g, x, y, anchor) {
+  const nb = g.atoms.map(() => []);
+  g.bonds.forEach(b => { nb[b.i].push(b.j); nb[b.j].push(b.i); });
+  const rings = [], keys = new Set();
+  for (const b of g.bonds) {
+    const from = new Map([[b.i, null]]), q = [b.i];
+    for (const u of q) for (const v of nb[u]) if (!from.has(v) && !(u === b.i && v === b.j)) { from.set(v, u); q.push(v); }
+    if (!from.has(b.j)) continue;
+    const ring = []; for (let u = b.j; u != null; u = from.get(u)) ring.push(u);
+    const key = [...ring].sort().join();
+    if (!keys.has(key)) { keys.add(key); rings.push(ring); }
+  }
+  rings.sort((p, q) => p.length - q.length);
+  const at = [], queue = [];
+  const put = (i, px, py) => {
+    const a = addAtom(px, py, g.atoms[i].el); a.ch = g.atoms[i].ch; at[i] = a; queue.push(i);
+    for (const b of g.bonds) if ((b.i === i && at[b.j]) || (b.j === i && at[b.i])) bonds.push({ id: nid++, a: at[b.i].id, b: at[b.j].id, o: b.o, s: b.s || null });
+  };
+  for (let root = 0; root < g.atoms.length; root++) {
+    if (at[root]) continue;
+    put(root, x, y); x += 4 * L;
+    while (queue.length) {
+      const u = queue.shift(), me = at[u];
+      for (const ring of rings.filter(r => r.includes(u))) {
+        if (ring.every(i => at[i])) continue;
+        const n = ring.length, R = L / (2 * Math.sin(Math.PI / n));
+        const e = ring.findIndex((i, k) => at[i] && at[ring[(k + 1) % n]]);
+        let cx, cy, start, step, first;
+        if (e >= 0) {
+          const p = at[ring[e]], q = at[ring[(e + 1) % n]], mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2;
+          let ux = -(q.y - p.y) / L, uy = (q.x - p.x) / L;
+          const side = [p, q].flatMap(a => deg(a).map(b => other(b, a))).reduce((t, o) => t + ux * (o.x - mx) + uy * (o.y - my), 0);
+          if (side > 0) { ux = -ux; uy = -uy; }
+          const ap = R * Math.cos(Math.PI / n); cx = mx + ux * ap; cy = my + uy * ap; first = e;
+          start = Math.atan2(p.y - cy, p.x - cx);
+          step = Math.sin(Math.atan2(q.y - cy, q.x - cx) - start) > 0 ? 2 * Math.PI / n : -2 * Math.PI / n;
+        } else {
+          const t = freeAngle(me); cx = me.x + R * Math.cos(t); cy = me.y + R * Math.sin(t);
+          first = ring.indexOf(u); start = t + Math.PI; step = 2 * Math.PI / n;
+        }
+        for (let k = 0; k < n; k++) { const i = ring[(first + k) % n]; if (!at[i]) put(i, cx + R * Math.cos(start + k * step), cy + R * Math.sin(start + k * step)); }
+      }
+      for (const v of nb[u]) {
+        if (at[v]) continue;
+        const near = deg(me).map(b => other(b, me));
+        let t = freeAngle(me);
+        if (near.length === 1 && nb[u].length === 2) {
+          const back = Math.atan2(near[0].y - me.y, near[0].x - me.x);
+          if (g.bonds.some(b => (b.i === u || b.j === u) && b.o === 3)) t = back + Math.PI;
+          else {
+            const room = a => Math.min(...atoms.filter(o => o !== me).map(o => Math.hypot(o.x - me.x - L * Math.cos(a), o.y - me.y - L * Math.sin(a))));
+            const p = back + 2 * Math.PI / 3, q = back - 2 * Math.PI / 3, d = room(p) - room(q);
+            t = d > 1 || (Math.abs(d) <= 1 && Math.sin(p) + Math.sin(q) > Math.sin(p) * 2) ? p : q;
+          }
+        }
+        put(v, me.x + L * Math.cos(t), me.y + L * Math.sin(t));
+      }
+    }
+  }
+  return at;
+}
+function parseMOL(text) {
+  const l = text.split(/\r?\n/), n = +l[3]?.slice(0, 3), m = +l[3]?.slice(3, 6);
+  if (!n || l[3].includes("V3000")) throw new Error("Only V2000 MOL/SDF files are supported");
+  const list = l.slice(4, 4 + n).map(r => ({ x: +r.slice(0, 10), y: -r.slice(10, 20), el: r.slice(31, 34).trim(), ch: ({ 1:3, 2:2, 3:1, 5:-1, 6:-2, 7:-3 })[+r.slice(36, 39)] || 0, ar: false, h: null }));
+  if (list.some(a => !EL[a.el])) throw new Error("The file has an unsupported element");
+  const links = l.slice(4 + n, 4 + n + m).map(r => ({ i: r.slice(0, 3) - 1, j: r.slice(3, 6) - 1, o: +r.slice(6, 9) === 4 ? 1.5 : +r.slice(6, 9), s: +r.slice(9, 12) === 1 ? "w" : +r.slice(9, 12) === 6 ? "h" : null }));
+  for (const r of l) if (r.startsWith("M  CHG")) { const v = r.slice(9).trim().split(/\s+/).map(Number); for (let i = 0; i < v.length; i += 2) list[v[i] - 1].ch = v[i + 1]; }
+  return kekulize({ atoms: list, bonds: links });
+}
+const freeSpot = () => {
+  const r = cv.getBoundingClientRect(), mid = { x: (r.width / 2 - view.x) / view.k, y: (r.height / 2 - view.y) / view.k };
+  return atoms.length ? { x: Math.max(...atoms.map(a => a.x)) + 2 * L, y: mid.y } : mid;
+};
+function insert(smiles) {
+  const g = parseSMILES(smiles.trim()), sole = picked.size === 1 ? A([...picked][0]) : null;
+  act(() => {
+    if (sole) { // attach the fragment to the selected atom
+      const p = freeSpot(), made = place(g, p.x, p.y), first = made[0], t = freeAngle(sole);
+      shift(fragment(first), sole.x + L * Math.cos(t) - first.x, sole.y + L * Math.sin(t) - first.y);
+      addBond(sole, first, { o: 1 });
+    } else { const p = freeSpot(); picked = new Set(place(g, p.x, p.y).map(a => a.id)); }
+  });
+}
+function fit() {
+  const pts = [...atoms, ...marks], r = cv.getBoundingClientRect();
+  if (!pts.length) { view = { x: 0, y: 0, k: 1 }; return render(); }
+  const xs = pts.flatMap(o => [o.x, o.x2 ?? o.x]), ys = pts.flatMap(o => [o.y, o.y2 ?? o.y]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const k = Math.min(1.8, r.width / (x1 - x0 + 120), r.height / (y1 - y0 + 120));
+  view = { k, x: r.width / 2 - k * (x0 + x1) / 2, y: r.height / 2 - k * (y0 + y1) / 2 }; render();
+}
+function transform(fn, mirror) {
+  const set = picked.size ? picked : new Set([...atoms, ...marks].map(o => o.id));
+  const items = [...atoms, ...marks].filter(o => set.has(o.id));
+  if (!items.length) return;
+  const cx = items.reduce((t, o) => t + o.x, 0) / items.length, cy = items.reduce((t, o) => t + o.y, 0) / items.length;
+  act(() => {
+    for (const o of items) {
+      [o.x, o.y] = fn(o.x - cx, o.y - cy).map((v, i) => v + (i ? cy : cx));
+      if (o.x2 != null) [o.x2, o.y2] = fn(o.x2 - cx, o.y2 - cy).map((v, i) => v + (i ? cy : cx));
+    }
+    if (mirror) for (const b of bonds) if (b.s && set.has(b.a)) b.s = b.s === "w" ? "h" : "w"; // keeps the configuration
+  });
+}
+function copySel() {
+  const list = atoms.filter(a => picked.has(a.id)), ids = new Set(list.map(a => a.id));
+  clip = JSON.stringify({ a: list, b: bonds.filter(b => ids.has(b.a) && ids.has(b.b)), m: marks.filter(m => picked.has(m.id)) });
+}
+function paste() {
+  if (!clip) return;
+  act(() => {
+    const c = JSON.parse(clip), map = {};
+    picked = new Set();
+    for (const a of c.a) { map[a.id] = nid; a.id = nid++; atoms.push(a); picked.add(a.id); }
+    for (const b of c.b) bonds.push({ ...b, id: nid++, a: map[b.a], b: map[b.b] });
+    for (const m of c.m) { m.id = nid++; marks.push(m); picked.add(m.id); }
+    shift([...picked], 30, 30);
+  });
+}
+function cleanUp() {
+  if (!atoms.length) return;
+  act(() => {
+    const old = atoms, links = bonds, p = { x: old[0].x, y: old[0].y };
+    const g = { atoms: old, bonds: links.map(b => ({ i: old.findIndex(a => a.id === b.a), j: old.findIndex(a => a.id === b.b), o: b.o, s: b.s })) };
+    atoms = []; bonds = []; picked.clear();
+    place(g, p.x, p.y);
+  });
+  fit(); msg("Cleaned up. Check wedge and hash bonds, since geometry changed.");
+}
+function markAt(x, y) {
+  return marks.find(m => m.x2 == null ? Math.hypot(m.x - x, m.y - y) < 14 : dseg(x, y, m, { x: m.x2, y: m.y2 }) < 8);
+}
+function toCDXML() {
+  const Z = Object.fromEntries(PERIODIC.map((e, i) => [e, i + 1])), k = 14.4 / L;
+  const n = atoms.map(a => `<n id="${a.id}" p="${(a.x * k).toFixed(2)} ${(a.y * k).toFixed(2)}" Element="${Z[a.el]}" NumHydrogens="${implH(a)}"${a.ch ? ` Charge="${a.ch}"` : ""}/>`).join("");
+  const b = bonds.map(b => `<b id="${b.id}" B="${b.a}" E="${b.b}" Order="${b.o}"${b.s ? ` Display="${b.s === "w" ? "WedgeBegin" : "WedgedHashBegin"}"` : ""}/>`).join("");
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<CDXML BondLength="14.4"><page id="${nid}"><fragment id="${nid + 1}">${n}${b}</fragment></page></CDXML>\n`;
+}
+
+/* ---------- names (PubChem) ---------- */
+const PUG = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/";
+async function lookup(path, body) {
+  let res;
+  try { res = await fetch(PUG + path, { method: "POST", body: new URLSearchParams(body) }); }
+  catch (e) { throw new Error("Could not reach PubChem. Check your internet connection."); }
+  if (res.status === 404) return {};
+  if (!res.ok) throw new Error("PubChem could not process this request (" + res.status + ").");
+  return (await res.json()).PropertyTable?.Properties?.[0] || {};
+}
+async function getName() {
+  if (!atoms.length) return msg("Draw something first.");
+  if (invalid().length) return msg("Fix the valency errors before naming.");
+  const chosen = atoms.filter(a => picked.has(a.id)), seen = new Set(), groups = [];
+  if (chosen.length) groups.push([...new Set(chosen.flatMap(fragment))].map(A));
+  else for (const a of atoms) if (!seen.has(a.id)) { const ids = fragment(a); ids.forEach(i => seen.add(i)); groups.push(ids.map(A)); }
+  if (groups.length > 6) return msg("Select up to six molecules to name.");
+  const state = snap(), stereo = bonds.some(b => b.s), names = [];
+  $("#iupac").textContent = "Looking up…";
+  for (const group of groups) {
+    const p = await lookup("smiles/property/IUPACName,Title/JSON", { smiles: toSMILES(group) });
+    names.push(p.IUPACName ? p.IUPACName + (p.Title && p.Title !== p.IUPACName ? " (" + p.Title + ")" : "") : "No name found in PubChem");
+  }
+  if (snap() !== state) return;
+  namedFor = state;
+  $("#iupac").textContent = names.join("; ") + (stereo ? " — stereochemistry not included" : "");
+}
+async function fromName() {
+  const name = $("#txt").value.trim();
+  if (!name) return msg("Type a compound name in the box first.");
+  msg("Looking up " + name + "…");
+  const p = await lookup("name/property/IsomericSMILES/JSON", { name });
+  const smiles = p.SMILES || p.IsomericSMILES;
+  if (!smiles) return msg("PubChem has no structure for “" + name + "”.");
+  picked.clear(); insert(smiles); fit();
+  msg(/[@\/\\]/.test(smiles) ? "Drawn without stereochemistry. Add wedges yourself." : "");
+}
+
+/* ---------- UI plumbing ---------- */
+const msg = t => { $("#msg").textContent = t; };
+function refresh() {
+  render();
+  const bad = invalid();
+  $("#valency").textContent = bad.length ? "⚠ " + bad.map(why).join(". ") : atoms.length ? "✓ All valencies are allowed" : "–";
+  $("#valency").style.color = bad.length ? "#ef4444" : "";
+  if (namedFor !== snap()) $("#iupac").textContent = "–";
+  const chosen = atoms.filter(a => picked.has(a.id)), st = stats(chosen.length ? chosen : atoms);
+  $("#pct").textContent = atoms.length ? st.pct : "–";
+  $("#hb").textContent = atoms.length ? st.hbd + " / " + st.hba : "–";
+  $("#formula").textContent = atoms.length ? st.f : "–";
+  $("#mw").textContent = atoms.length ? st.mw.toFixed(3) + " g/mol" : "–";
+  $("#exact").textContent = atoms.length ? st.ex.toFixed(4) : "–";
+  $("#counts").textContent = atoms.length + " / " + bonds.length;
+  $("#smiles").textContent = atoms.length ? toSMILES() : "–";
+  $("#hint").textContent = atoms.length ? "" : "Empty canvas: choose the benzene ring or a bond tool, then click or drag. Drag from an atom to extend a chain.";
+  try { localStorage.setItem("chemsketch", snap()); } catch (e) {}
+}
+function act(fn) { const b = snap(); fn(); if (snap() !== b && allowEdit(b)) { hist.push(b); fut = []; } refresh(); }
+function undo() { if (!hist.length) return; fut.push(snap()); loadSnap(hist.pop()); refresh(); }
+function redo() { if (!fut.length) return; hist.push(snap()); loadSnap(fut.pop()); refresh(); }
+function setTool(id) {
+  if (!["s", "mm", "rm"].includes(id)) picked.clear();
+  tid = id; tool = id.startsWith("a-") ? "a" : id.startsWith("r") && id !== "rm" ? "r" : id;
+  if (tool === "a") sel = id.slice(2);
+  if (tool === "r") { ringN = id === "rb" ? 6 : +id.slice(1); ringArom = id === "rb"; }
+  document.querySelectorAll("#tools button").forEach(b => b.classList.toggle("on", b.dataset.id === tid));
+  const quick = document.querySelector(`#tools button[data-id="${tid}"]`), other = tool === "a" && !quick, p = document.querySelector('#tools button[data-id="pt"]');
+  p.textContent = other ? "⊞ " + sel : "⊞ Periodic table";
+  p.classList.toggle("on", other);
+}
+const TOOLS = [
+  ["Molecule", [["mm", "Drag a molecule or the selection (M)", "✥ Move"], ["rm", "Drag around a molecule to rotate it; hold Shift for 15° steps (R)", "⟳ Rotate"]]],
+  ["Bonds", [["b1", "Single bond (1)", "—"], ["b2", "Double bond (2)", "="], ["b3", "Triple bond (3)", "≡"], ["bw", "Wedge bond", "◢"], ["bh", "Hash bond", "⁞"]]],
+  ["Atoms", ["C","N","O","S","P","F","Cl","Br","I","H","B","Si","Se"].map(k => ["a-" + k, "Atom " + k, k]).concat([["pt", "Choose any element", "⊞ Periodic table"]])],
+  ["Rings", [["r3", "Cyclopropane", "△"], ["r4", "Cyclobutane", "□"], ["r5", "Cyclopentane", "⬠"], ["r6", "Cyclohexane", "⬡"], ["r7", "Cycloheptane", "7"], ["rb", "Benzene", `<svg viewBox="-12 -12 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-label="Benzene"><path d="M0 -10L8.7 -5V5L0 10L-8.7 5V-5Z M0.3 -7L5.8 -3.8 M5.8 3.8L0.3 7 M-6 3.2V-3.2"/></svg>`]]],
+  ["Draw", [["s", "Select, move (V); double-click for whole molecule", "⬚"], ["m:arrow", "Reaction arrow", "→"], ["m:eq", "Equilibrium", "⇌"], ["m:res", "Resonance", "↔"], ["m:curve", "Curved (mechanism) arrow", "↷"], ["m:plus", "Plus sign", "⊕"], ["text", "Text: type it in the box, then click", "T"]]],
+  ["Edit", [["c+", "Charge +", "+"], ["c-", "Charge −", "−"], ["m", "Move atom, or the whole drawing", "✥"], ["e", "Erase (Delete)", "⌫"]]]
+];
+$("#tools").innerHTML = TOOLS.map(([n, list]) => `<h6>${n}</h6><div class="g">${list.map(([id, t, g]) => `<button data-id="${id}" class="${["mm", "rm", "pt"].includes(id) ? "wide" : ""}" title="${t}"${EL[g] && EL[g].c ? ` style="color:${EL[g].c}"` : ""}>${g}</button>`).join("")}</div>`).join("");
+$("#tools").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.id === "pt") $("#table").hidden = false; else setTool(b.dataset.id);
+});
+PERIODIC.forEach((sym, i) => {
+  const z = i + 1, b = document.createElement("button");
+  let row, col;
+  if (z >= 57 && z <= 71) { row = 9; col = z - 54; }
+  else if (z >= 89 && z <= 103) { row = 10; col = z - 86; }
+  else {
+    const ends = [2, 10, 18, 36, 54, 86, 118];
+    row = ends.findIndex(e => z <= e) + 1;
+    const pos = z - (row > 1 ? ends[row - 2] : 0);
+    col = row === 1 ? (z === 1 ? 1 : 18) : row < 4 ? (pos > 2 ? pos + 10 : pos) : row < 6 ? pos : (pos > 2 ? pos - 14 : pos);
+  }
+  b.style.gridArea = row + " / " + col;
+  b.innerHTML = `<small>${z}</small>${sym}`;
+  b.onclick = () => { setTool("a-" + sym); $("#table").hidden = true; msg(sym + " selected. Click the canvas or an atom."); };
+  $("#grid").append(b);
+});
+$("#table").onclick = e => { if (e.target.id === "table" || e.target.id === "closeTable") $("#table").hidden = true; };
+$("#undo").onclick = undo; $("#redo").onclick = redo;
+$("#clear").onclick = () => act(() => { atoms = []; bonds = []; marks = []; picked.clear(); hover = null; });
+$("#center").onclick = fit;
+const isDark = hex => { const n = parseInt(hex.slice(1), 16); return 0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255) < 128; };
+function paintCanvas() {
+  const bg = $("#bgCol").value, fg = $("#fgCol").value, main = $("main");
+  main.style.setProperty("--canvas", bg);
+  main.style.setProperty("--dot", isDark(bg) ? "#1e293b" : "#f7d9c4");
+  cv.style.color = fg;
+  main.classList.toggle("dk", isDark(bg));
+  $("#invBtn").textContent = isDark(bg) ? "☀ Light canvas" : "☾ Dark canvas";
+  try { localStorage.setItem("chemsketch-colours-2", JSON.stringify([bg, fg])); } catch (e) {}
+}
+$("#bgCol").oninput = $("#fgCol").oninput = paintCanvas;
+$("#invBtn").onclick = () => { [$("#bgCol").value, $("#fgCol").value] = isDark($("#bgCol").value) ? ["#fff6ee", "#2b1d16"] : ["#05070c", "#ffdab9"]; paintCanvas(); };
+try { const c = JSON.parse(localStorage.getItem("chemsketch-colours-2")); if (c) [$("#bgCol").value, $("#fgCol").value] = c; } catch (e) {}
+paintCanvas();
+$("#nameBtn").onclick = () => getName().catch(e => { $("#iupac").textContent = "–"; msg(e.message); });
+$("#fromName").onclick = () => fromName().catch(e => msg(e.message));
+$("#strict").onchange = () => refresh();
+const guard = f => { try { f(); } catch (e) { msg(e.message); } };
+$("#ins").onclick = () => guard(() => { msg(""); insert($("#txt").value); fit(); });
+$("#txt").addEventListener("keydown", e => { if (e.key === "Enter" && tool !== "text") $("#ins").click(); });
+$("#lib").onchange = e => { if (e.target.value) guard(() => { picked.clear(); insert(e.target.value); fit(); }); e.target.value = ""; };
+$("#file").onchange = e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (f) f.text().then(t => guard(() => { const g = parseMOL(t); act(() => {
+    const links = g.bonds, len = links.reduce((n, b) => n + Math.hypot(g.atoms[b.i].x - g.atoms[b.j].x, g.atoms[b.i].y - g.atoms[b.j].y), 0) / (links.length || 1) || 1.5;
+    const p = freeSpot(), x0 = Math.min(...g.atoms.map(a => a.x)), ids = g.atoms.map(a => { const n = addAtom(p.x + (a.x - x0) * L / len, p.y + (a.y - g.atoms[0].y) * L / len, a.el); n.ch = a.ch; return n; });
+    for (const b of links) bonds.push({ id: nid++, a: ids[b.i].id, b: ids[b.j].id, o: b.o, s: b.s });
+  }); fit(); }));
+};
+$("#rot").onclick = () => { const c = Math.cos(Math.PI / 12), n = Math.sin(Math.PI / 12); transform((x, y) => [x * c - y * n, x * n + y * c]); };
+$("#flipH").onclick = () => transform((x, y) => [-x, y], true);
+$("#flipV").onclick = () => transform((x, y) => [x, -y], true);
+$("#clean").onclick = cleanUp;
+$("#dup").onclick = () => { copySel(); paste(); };
+$("#exC").onclick = () => need(() => save("structure.cdxml", toCDXML()));
+addEventListener("keydown", e => {
+  if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  const k = e.key, mod = e.ctrlKey || e.metaKey;
+  if (mod && k.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if (mod && k.toLowerCase() === "y") { e.preventDefault(); redo(); return; }
+  if (mod && "acvd".includes(k.toLowerCase())) {
+    e.preventDefault();
+    if (k === "a") { picked = new Set([...atoms, ...marks].map(o => o.id)); refresh(); }
+    else if (k === "v") paste(); else { copySel(); if (k === "d") paste(); }
+    return;
+  }
+  if ((k === "Delete" || k === "Backspace") && picked.size) {
+    e.preventDefault();
+    act(() => { atoms.filter(a => picked.has(a.id)).forEach(a => erase(a)); marks = marks.filter(m => !picked.has(m.id)); picked.clear(); });
+    return;
+  }
+  if (k === "v") { setTool("s"); return; }
+  if (k === "m" || k === "r") { setTool(k + "m" === "mm" ? "mm" : "rm"); return; }
+  const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
+  if (step && picked.size) { e.preventDefault(); const d = e.shiftKey ? 20 : 4; act(() => shift([...picked], step[0] * d, step[1] * d)); return; }
+  if (k === "Escape") { $("#table").hidden = true; picked.clear(); refresh(); return; }
+  if (mod) return;
+  if ((k === "Delete" || k === "Backspace") && hover) { e.preventDefault(); act(() => erase(hover.at, hover.bd)); return; }
+  if (/^[123]$/.test(k)) { if (hover && hover.bd) act(() => { hover.bd.o = +k; hover.bd.s = null; }); else setTool("b" + k); return; }
+  const el = { c: "C", n: "N", o: "O", s: "S", p: "P", f: "F", l: "Cl", b: "Br", i: "I", h: "H" }[k.toLowerCase()];
+  if (el) { if (hover && hover.at) act(() => { hover.at.el = el; }); else setTool("a-" + el); }
+});
+async function save(name, data) {
+  try {
+    const d = window.claude && await claude.use("downloads");
+    if (d) { await d.save({ filename: name, data }); return; }
+    const a = document.createElement("a"), url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data]));
+    a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (e) { if (!e || e.code !== "declined") msg("Could not save the file here."); }
+}
+async function copy(t) {
+  try { await navigator.clipboard.writeText(t); msg("Copied."); }
+  catch (e) {
+    const ta = document.createElement("textarea"); ta.value = t; document.body.append(ta); ta.select();
+    try { document.execCommand("copy"); msg("Copied."); } catch (e2) { msg("Copy failed; select the SMILES text manually."); }
+    ta.remove();
+  }
+}
+const need = f => { if (!atoms.length && !marks.length) return msg("Draw something first."); f(); };
+$("#cpS").onclick = () => need(() => copy(toSMILES()));
+$("#cpM").onclick = () => need(() => copy(toMOL()));
+$("#exS").onclick = () => need(() => save("structure.svg", svgDoc().svg));
+$("#exM").onclick = () => need(() => save("structure-mol.txt", toMOL()));
+$("#exP").onclick = () => need(() => {
+  const { svg, w, h } = svgDoc(), img = new Image();
+  img.onload = () => {
+    const c = document.createElement("canvas"); c.width = w * 4; c.height = h * 4;
+    const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+    c.toBlob(b => save("structure.png", b), "image/png");
+  };
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+});
+try { const s = localStorage.getItem("chemsketch"); if (s) loadSnap(s); } catch (e) {}
+setTool("b1"); refresh();
+addEventListener("resize", render);
+</script>
+</body>
+</html>
