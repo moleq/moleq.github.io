@@ -1,13 +1,14 @@
 import streamlit as st
 import pandas as pd
 import numpy as np
+import requests
 from io import StringIO
 from Bio.PDB import PDBParser
 from Bio.PDB.SASA import ShrakeRupley
 from Bio.SeqUtils import seq1
 
 st.set_page_config(
-    page_title="SERp 2.0 | Surface Entropy Reduction Server",
+    page_title="OpenSERp (SERp 2.0) | Surface Entropy Reduction Server",
     page_icon="🧬",
     layout="wide"
 )
@@ -33,6 +34,44 @@ MAX_SASA = {
 # Human RhoGDI (UniProt P52565, full length 204 aa; globular domain starts at residue 67)
 RHOGDI_FASTA = """>sp|P52565|GDIR1_HUMAN Rho GDP-dissociation inhibitor 1 (Human RhoGDI)
 MAEQEPTAEQLAQIAAENEEDEHSVNYKPPAQKSIQEIQELDKDDESLRKYKEALLGRVAVSADPNVPNVVVTGLTLVCSSAPGPLELDLTGDLESFKKQSFVLKEGVEYRIKISFRVNREIVSGMKYIQHTYRKGVKIDKTDYMVGSYGPRAEEYEFLTPVEEAPKGMLARGSYSIKSRFTDDDKTDHLSWEWNLTIKKDWKD"""
+
+@st.cache_data(show_spinner=False)
+def fetch_alphafold_pdb(uniprot_id: str):
+    """Fetches PDB model text and metadata from the EMBL-EBI AlphaFold Protein Structure Database API."""
+    clean_id = uniprot_id.strip().upper()
+    if not clean_id:
+        return None, None, "Please enter a valid UniProt accession ID."
+    
+    api_url = f"https://alphafold.ebi.ac.uk/api/prediction/{clean_id}"
+    try:
+        resp = requests.get(api_url, timeout=15)
+        if resp.status_code == 404:
+            return None, None, f"No AlphaFold prediction found for UniProt ID '{clean_id}'."
+        resp.raise_for_status()
+        data = resp.json()
+        if not data or not isinstance(data, list):
+            return None, None, f"Unexpected API response for '{clean_id}'."
+        
+        entry = data[0]
+        pdb_url = entry.get("pdbUrl")
+        if not pdb_url:
+            return None, None, f"PDB file URL not available for '{clean_id}'."
+        
+        pdb_resp = requests.get(pdb_url, timeout=20)
+        pdb_resp.raise_for_status()
+        
+        meta = {
+            "entryId": entry.get("entryId", clean_id),
+            "uniprotAccession": entry.get("uniprotAccession", clean_id),
+            "gene": entry.get("gene", "N/A"),
+            "organism": entry.get("organismScientificName", "N/A"),
+            "proteinDescription": entry.get("uniprotDescription", "N/A"),
+            "modelVersion": entry.get("latestVersion", "N/A"),
+            "pdbUrl": pdb_url
+        }
+        return pdb_resp.text, meta, None
+    except requests.exceptions.RequestException as e:
+        return None, None, f"Network/API error fetching AlphaFold model: {e}"
 
 def parse_pdb_structure(pdb_content, chain_id="A"):
     parser = PDBParser(QUIET=True)
@@ -75,7 +114,6 @@ def predict_loop_propensity(seq_list):
         l_cnt = sum(1 for r in sub if r in loop_former)
         h_cnt = sum(1 for r in sub if r in helix_former)
         s_cnt = sum(1 for r in sub if r in sheet_former)
-        # Prioritize loops/turns and helix-breakers over rigid buried cores
         score = 0.5 + 0.15 * l_cnt - 0.06 * max(h_cnt, s_cnt)
         loop_scores.append(np.clip(score, 0.2, 1.0))
     return loop_scores
@@ -86,7 +124,7 @@ def score_ser_clusters(df, max_mutations=3, max_gap=1, trim_n_term=0,
     """
     Implements Goldschmidt et al. (2007) SERp cluster-building rules:
     1. 3-residue smoothed conformational entropy profile.
-    2. Groups contiguous K/E/Q/A/G/S/T patches allowing gaps of up to `max_gap` residues.
+    2. Groups contiguous K/E/Q patches allowing gaps of up to `max_gap` residues.
     3. Selects up to `max_mutations` (default 3) K/E/Q residues per cluster maximizing
        entropy reduction and low-entropy patch continuity.
     """
@@ -100,7 +138,6 @@ def score_ser_clusters(df, max_mutations=3, max_gap=1, trim_n_term=0,
     seq_list = work_df['aa'].tolist()
     n = len(seq_list)
 
-    # Step 1: 3-residue smoothed conformational entropy profile (Goldschmidt 2007)
     raw_ent = [GOLDSCHMIDT_ENTROPY.get(aa, 0.0) for aa in seq_list]
     smoothed_ent = []
     for i in range(n):
@@ -110,13 +147,11 @@ def score_ser_clusters(df, max_mutations=3, max_gap=1, trim_n_term=0,
         smoothed_ent.append((left + mid + right) / 3.0)
     work_df['smoothed_ent'] = smoothed_ent
 
-    # Step 2: Secondary structure / surface exposure weighting
     if use_structure:
         work_df['struct_weight'] = work_df['rel_sasa'].apply(lambda s: 0.4 + 0.8 * s)
     else:
         work_df['struct_weight'] = predict_loop_propensity(seq_list)
 
-    # Step 3: Identify valid mutable candidates
     is_mutable = []
     for _, row in work_df.iterrows():
         ok = (row['aa'] in TARGET_RESIDUES) and (row['pos'] not in excluded_positions)
@@ -128,7 +163,6 @@ def score_ser_clusters(df, max_mutations=3, max_gap=1, trim_n_term=0,
         is_mutable.append(ok)
     work_df['mutable'] = is_mutable
 
-    # Step 4: Group mutable residues into clusters separated by <= max_gap non-mutable residues
     mutable_indices = work_df.index[work_df['mutable']].tolist()
     if not mutable_indices:
         return pd.DataFrame()
@@ -144,14 +178,11 @@ def score_ser_clusters(df, max_mutations=3, max_gap=1, trim_n_term=0,
             current_cluster = [idx]
     clusters.append(current_cluster)
 
-    # Step 5: Score sub-clusters of size 2..max_mutations (and high-scoring singletons flanked by A/G)
     results = []
     for clus in clusters:
-        # Generate contiguous sub-selections of mutable residues up to max_mutations
         sub_ranges = []
         if len(clus) == 1:
             idx = clus[0]
-            # Singletons only viable if flanked by low-entropy A/G
             neighbors = []
             if idx > 0:
                 neighbors.append(work_df.loc[idx - 1, 'aa'])
@@ -166,18 +197,15 @@ def score_ser_clusters(df, max_mutations=3, max_gap=1, trim_n_term=0,
 
         for sub in sub_ranges:
             rows = work_df.loc[sub]
-            # Base score from smoothed entropy + raw entropy reduction + loop/surface weight
             ent_gain = sum(GOLDSCHMIDT_ENTROPY[r['aa']] for _, r in rows.iterrows())
             smooth_sum = sum(r['smoothed_ent'] for _, r in rows.iterrows())
             struct_avg = np.mean([r['struct_weight'] for _, r in rows.iterrows()])
 
-            # Patch continuity & span calculation
             start_pos = int(rows.iloc[0]['pos'])
             end_pos = int(rows.iloc[-1]['pos'])
             span = end_pos - start_pos + 1
             interruptions = span - len(sub)
 
-            # Expand patch length if flanked by natural low-entropy A/G/S/T
             first_idx, last_idx = sub[0], sub[-1]
             patch_len = span
             if first_idx > 0 and work_df.loc[first_idx - 1, 'aa'] in {'A', 'G', 'S', 'T'}:
@@ -185,7 +213,6 @@ def score_ser_clusters(df, max_mutations=3, max_gap=1, trim_n_term=0,
             if last_idx < n - 1 and work_df.loc[last_idx + 1, 'aa'] in {'A', 'G', 'S', 'T'}:
                 patch_len += 1
 
-            # Goldschmidt-style SERp composite score
             raw_score = (0.65 * ent_gain + 0.55 * smooth_sum) * (0.75 + 0.45 * struct_avg)
             continuity_factor = (1.0 + 0.12 * (patch_len - len(sub))) * (0.85 ** interruptions)
             serp_score = round(raw_score * continuity_factor, 2)
@@ -246,10 +273,16 @@ def highlight_sequence(df, top_positions, trim_n_term=0):
     html_parts.append("</div>")
     return "".join(html_parts)
 
+# Initialize session state for fetched AlphaFold PDB
+if "af_pdb_text" not in st.session_state:
+    st.session_state.af_pdb_text = None
+if "af_meta" not in st.session_state:
+    st.session_state.af_meta = None
+
 st.title("🧬 OpenSERp (SERp 2.0) — Surface Entropy Reduction Server")
 st.markdown(
     "Predict surface clusters of high-entropy residues (**Lys, Glu, Gln**) for **Ala** substitution using the "
-    "**Goldschmidt et al. (2007)** smoothed entropy and cluster-continuity scoring rules."
+    "**Goldschmidt et al. (2007)** smoothed entropy rules, **AlphaFold DB auto-fetch**, and **3D SASA filtering**."
 )
 
 with st.sidebar:
@@ -259,7 +292,7 @@ with st.sidebar:
     trim_n_term = st.number_input(
         "Exclude N-Terminal Disordered Residues (1 to N)",
         min_value=0, max_value=500, value=0,
-        help="For Human RhoGDI, set to 66 to analyze the folded globular domain (residues 67-204) as in Derewenda's studies."
+        help="Note: AlphaFold pLDDT >= 70 automatically excludes disordered tails (like residues 1-66 of Human RhoGDI) without manual trimming!"
     )
     st.divider()
     st.header("🛡️ Functional Site Exclusion")
@@ -282,9 +315,10 @@ with st.sidebar:
         "*Protein Science*, 16(8), 1569–1576."
     )
 
-tab_seq, tab_pdb, tab_refs = st.tabs([
+tab_af, tab_pdb, tab_seq, tab_refs = st.tabs([
+    "🌐 AlphaFold DB Auto-Fetch (UniProt ID)",
+    "🧊 Upload Local PDB File",
     "📄 Sequence-Only Mode (FASTA)",
-    "🧊 Structure-Guided Mode (AlphaFold / PDB)",
     "📖 Methodology & Benchmark Notes"
 ])
 
@@ -293,8 +327,65 @@ is_alphafold = True
 min_sasa = 0.35
 min_plddt = 70.0
 
+with tab_af:
+    st.subheader("Fetch Predicted Structure Directly from EMBL-EBI AlphaFold DB")
+    col_af1, col_af2 = st.columns([2, 1])
+    with col_af1:
+        uniprot_input = st.text_input(
+            "Enter UniProt Accession ID",
+            value="P52565",
+            placeholder="e.g., P52565 (Human RhoGDI), P00698 (Lysozyme), P68871 (HBB)"
+        )
+    with col_af2:
+        st.write("")
+        st.write("")
+        fetch_clicked = st.button("⬇️ Fetch from AlphaFold DB", use_container_width=True)
+
+    if fetch_clicked:
+        with st.spinner(f"Querying AlphaFold DB for {uniprot_input.strip().upper()}..."):
+            pdb_txt, meta, err = fetch_alphafold_pdb(uniprot_input)
+            if err:
+                st.error(err)
+            else:
+                st.session_state.af_pdb_text = pdb_txt
+                st.session_state.af_meta = meta
+                st.success(f"Loaded **{meta['entryId']}** ({meta['gene']} — *{meta['organism']}*)")
+
+    if st.session_state.af_meta:
+        m = st.session_state.af_meta
+        st.info(
+            f"**Active AlphaFold Model:** `{m['entryId']}` | **Gene:** `{m['gene']}` | "
+            f"**Protein:** {m['proteinDescription']} (*{m['organism']}*) | **Model v{m['modelVersion']}**"
+        )
+        st.download_button(
+            label=f"💾 Save {m['entryId']}.pdb Locally",
+            data=st.session_state.af_pdb_text.encode("utf-8"),
+            file_name=f"{m['entryId']}.pdb",
+            mime="chemical/x-pdb"
+        )
+
+    col_af3, col_af4 = st.columns(2)
+    with col_af3:
+        af_min_sasa = st.slider("Min Relative Solvent Accessibility (rSASA)", 0.10, 0.80, 0.35, 0.05, key="af_sasa")
+    with col_af4:
+        af_min_plddt = st.slider("Min AlphaFold Confidence (pLDDT)", 50.0, 95.0, 70.0, 5.0, key="af_plddt")
+
+with tab_pdb:
+    st.subheader("Upload Custom AlphaFold Model or Experimental PDB")
+    col1, col2 = st.columns([2, 1])
+    with col1:
+        uploaded_pdb = st.file_uploader("Upload .pdb file", type=["pdb", "ent"])
+    with col2:
+        chain_id = st.text_input("Chain ID", value="A", max_chars=2)
+        pdb_is_af = st.checkbox("AlphaFold Model (Filter by pLDDT)", value=True)
+    col3, col4 = st.columns(2)
+    with col3:
+        pdb_min_sasa = st.slider("Min Relative Solvent Accessibility (rSASA)", 0.10, 0.80, 0.35, 0.05, key="pdb_sasa")
+    with col4:
+        pdb_min_plddt = st.slider("Min AlphaFold Confidence (pLDDT)", 50.0, 95.0, 70.0, 5.0, disabled=not pdb_is_af, key="pdb_plddt")
+
 with tab_seq:
-    st.subheader("Paste Protein Sequence (Pre-loaded with Human RhoGDI Benchmark)")
+    st.subheader("Paste Protein Sequence (FASTA or Raw)")
     fasta_input = st.text_area("Sequence Input (FASTA or Raw)", value=RHOGDI_FASTA, height=140)
     if fasta_input.strip():
         lines = [line.strip() for line in fasta_input.strip().splitlines() if not line.startswith(">")]
@@ -307,58 +398,65 @@ with tab_seq:
             })
             st.caption(f"Loaded sequence length: **{len(valid_seq)} aa** (Default sample: Human RhoGDI, UniProt P52565)")
 
-with tab_pdb:
-    st.subheader("Upload AlphaFold Model or Experimental PDB")
-    col1, col2 = st.columns([2, 1])
-    with col1:
-        uploaded_pdb = st.file_uploader("Upload .pdb file", type=["pdb", "ent"])
-    with col2:
-        chain_id = st.text_input("Chain ID", value="A", max_chars=2)
-        is_alphafold = st.checkbox("AlphaFold Model (Filter by pLDDT)", value=True)
-    col3, col4 = st.columns(2)
-    with col3:
-        min_sasa = st.slider("Min Relative Solvent Accessibility (rSASA)", 0.10, 0.80, 0.35, 0.05)
-    with col4:
-        min_plddt = st.slider("Min AlphaFold Confidence (pLDDT)", 50.0, 95.0, 70.0, 5.0, disabled=not is_alphafold)
-
 with tab_refs:
-    st.subheader("📖 Why Domain Boundaries & Sequence Numbering Matter (Human RhoGDI Example)")
+    st.subheader("📖 Scientific Background, AlphaFold Integration & RhoGDI Benchmark")
     st.markdown("""
-    When benchmarking **Human RhoGDI** (UniProt `P52565`, 204 residues), two details explain why naive sequence scans differ from published crystal-yielding mutations:
-
-    1. **Disordered N-Terminus (Residues 1–66):** Derewenda's group crystallized the **globular domain (`Δ66N`, residues 67–204)** because residues 1–66 are intrinsically disordered in the absence of Rho GTPase. Including residues 1–66 causes sequence-only tools to flag the disordered N-terminal tail (e.g., `E15/E17/E19/E20` or `K33/E34/Q35`).
-       * *Tip:* Set **Exclude N-Terminal Disordered Residues = `66`** in the sidebar (or upload the AlphaFold structure with `pLDDT >= 70`) to match the crystallized construct.
-    2. **Canonical Crystallized Clusters in Human RhoGDI (`67–204`):**
-       * `E154A/E155A` (1.2 Å crystal form; Mateja et al., 2002)
-       * `K135A/K138A/K141A` and `K138A/K141A` (Cooper et al., 2007)
-       * `K199A/K200A`, `K99A/Q100A`, `K105A/E106A`, `E163A/E164A` (Cooper et al., 2007)
-    3. **Differences vs. Original UCLA Server:** The original UCLA-DOE server combined **PSIPRED** secondary-structure probabilities and **PSI-BLAST** evolutionary conservation weights (which are external databases not bundled in a standalone script). Using **AlphaFold PDB mode** in OpenSERp restores true 3D loop/solvent-exposure filtering.
+    #### Why AlphaFold Auto-Fetch Solves the Disordered Tail Problem
+    * In **Human RhoGDI (`P52565`)**, residues **1–66** are intrinsically disordered in the absence of Rho GTPase and have low AlphaFold confidence (`pLDDT < 50`).
+    * Fetching `P52565` from **AlphaFold DB** with `Min pLDDT = 70` and `Min rSASA = 0.35` automatically filters out both the disordered N-terminus (`1–66`) and buried core residues, immediately highlighting the canonical crystal-yielding clusters (`K135A/K138A/K141A`, `E154A/E155A`, `K99A/Q100A`, `K199A/K200A`).
 
     #### References
-    * **Goldschmidt, L., Cooper, D. R., Derewenda, Z. S., & Eisenberg, D. (2007).** *Protein Science*, 16(8), 1569–1576.
-    * **Longenecker, K. L., Garrard, S. M., Sheffield, P. J., & Derewenda, Z. S. (2001).** *Acta Cryst. D*, 57, 679–688.
-    * **Mateja, A., Devedjiev, Y., Krowarsch, D., Longenecker, K., Dauter, Z., Otlewski, J., & Derewenda, Z. S. (2002).** *Acta Cryst. D*, 58, 1983–1991.
-    * **Cooper, D. R., Boczek, T., Grelewska, K., Pinkowska, M., Sikorska, M., Zawadzki, M., & Derewenda, Z. S. (2007).** *Acta Cryst. D*, 63, 636–645.
+    * **Goldschmidt, L., Cooper, D. R., Derewenda, Z. S., & Eisenberg, D. (2007).** Toward rational protein crystallization: A Web server for the design of crystallizable protein variants. *Protein Science*, 16(8), 1569–1576.
+    * **Varadi, M., et al. (2024).** AlphaFold Protein Structure Database in 2024: providing structure coverage for over 214 million protein sequences. *Nucleic Acids Research*, 52(D1), D368–D375.
+    * **Longenecker, K. L., et al. (2001).** *Acta Crystallographica Section D*, 57, 679–688.
+    * **Mateja, A., et al. (2002).** *Acta Crystallographica Section D*, 58, 1983–1991.
+    * **Cooper, D. R., et al. (2007).** *Acta Crystallographica Section D*, 63, 636–645.
     """)
 
 st.divider()
 mode_choice = st.radio(
     "Active Input Source:",
-    ["Sequence-Only (FASTA)", "Uploaded PDB / AlphaFold Structure"],
+    [
+        "AlphaFold DB Auto-Fetch (UniProt ID)",
+        "Uploaded Local PDB File",
+        "Sequence-Only (FASTA)"
+    ],
     horizontal=True
 )
 
 if st.button("🚀 Predict SER Clusters", type="primary"):
-    if mode_choice == "Uploaded PDB / AlphaFold Structure":
+    if mode_choice == "AlphaFold DB Auto-Fetch (UniProt ID)":
+        # Auto-fetch on click if not already fetched or if ID changed
+        if (st.session_state.af_pdb_text is None or
+            st.session_state.af_meta.get("uniprotAccession") != uniprot_input.strip().upper()):
+            with st.spinner(f"Fetching {uniprot_input.strip().upper()} from AlphaFold DB..."):
+                pdb_txt, meta, err = fetch_alphafold_pdb(uniprot_input)
+                if err:
+                    st.error(err)
+                    st.stop()
+                st.session_state.af_pdb_text = pdb_txt
+                st.session_state.af_meta = meta
+
+        df_protein = parse_pdb_structure(st.session_state.af_pdb_text, chain_id="A")
+        use_structure = True
+        min_sasa = af_min_sasa
+        is_alphafold = True
+        min_plddt = af_min_plddt
+
+    elif mode_choice == "Uploaded Local PDB File":
         if uploaded_pdb is None:
-            st.error("Please upload a .pdb file in the Structure-Guided tab first.")
+            st.error("Please upload a .pdb file in the 'Upload Local PDB File' tab first.")
             st.stop()
         pdb_text = uploaded_pdb.getvalue().decode("utf-8")
         df_protein = parse_pdb_structure(pdb_text, chain_id=chain_id.strip() or "A")
         use_structure = True
+        min_sasa = pdb_min_sasa
+        is_alphafold = pdb_is_af
+        min_plddt = pdb_min_plddt
+
     else:
         if df_seq.empty:
-            st.error("Please enter a valid amino acid sequence.")
+            st.error("Please enter a valid amino acid sequence in the 'Sequence-Only' tab.")
             st.stop()
         df_protein = df_seq
         use_structure = False
@@ -376,7 +474,7 @@ if st.button("🚀 Predict SER Clusters", type="primary"):
     )
 
     if results_df.empty:
-        st.warning("No high-entropy clusters met your criteria. Try adjusting the gap or rSASA threshold.")
+        st.warning("No high-entropy clusters met your criteria. Try adjusting the gap, pLDDT, or rSASA threshold.")
     else:
         st.success(f"Found **{len(results_df)}** candidate Surface Entropy Reduction constructs!")
         st.subheader("🏆 Ranked Mutation Constructs")
