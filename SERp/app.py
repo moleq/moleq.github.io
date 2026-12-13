@@ -170,7 +170,18 @@ with st.sidebar:
         except ValueError:
             st.warning("Enter valid integer residue numbers separated by commas.")
 
-tab_seq, tab_pdb = st.tabs(["📄 Sequence-Only Mode (FASTA)", "🧊 Structure-Guided Mode (AlphaFold / PDB)"])
+    st.divider()
+    st.header("📚 Primary Citation")
+    st.caption(
+        "Goldschmidt, L., Cooper, D. R., Derewenda, Z. S., & Eisenberg, D. (2007). "
+        "*Protein Science*, 16(8), 1569–1576."
+    )
+
+tab_seq, tab_pdb, tab_refs = st.tabs([
+    "📄 Sequence-Only Mode (FASTA)",
+    "🧊 Structure-Guided Mode (AlphaFold / PDB)",
+    "📖 Methodology & References"
+])
 
 df_seq = pd.DataFrame()
 is_alphafold = True
@@ -205,6 +216,26 @@ with tab_pdb:
         min_sasa = st.slider("Min Relative Solvent Accessibility (rSASA)", 0.10, 0.80, 0.35, 0.05)
     with col4:
         min_plddt = st.slider("Min AlphaFold Confidence (pLDDT)", 50.0, 95.0, 70.0, 5.0, disabled=not is_alphafold)
+
+with tab_refs:
+    st.subheader("📖 Scientific Background & References")
+    st.markdown("""
+    This server implements the **Surface Entropy Reduction (SER)** prediction strategy, which identifies solvent-exposed clusters of high conformational entropy residues (**Lys, Glu, Gln**) whose mutation to **Ala** reduces the entropic barrier to crystal lattice formation.
+
+    #### 1. Primary SERp Algorithm
+    * **Goldschmidt, L., Cooper, D. R., Derewenda, Z. S., & Eisenberg, D. (2007).** Toward rational protein crystallization: A Web server for the design of crystallizable protein variants. *Protein Science*, 16(8), 1569–1576. [PubMed](https://pubmed.ncbi.nlm.nih.gov/17656576/) | [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC2203352/)
+
+    #### 2. Foundational SER Experimental Studies
+    * **Longenecker, K. L., Garrard, S. M., Sheffield, P. J., & Derewenda, Z. S. (2001).** Protein crystallization by rational mutagenesis of surface residues: Lys to Ala mutations promote crystallization of RhoGDI. *Acta Crystallographica Section D*, 57(5), 679–688.
+    * **Cooper, D. R., Boczek, T., Grelewska, K., Pinkowska, M., Sikorska, M., Zawadzki, M., & Derewenda, Z. S. (2007).** Protein crystallization by surface entropy reduction: Optimization of the SER strategy. *Acta Crystallographica Section D*, 63(5), 636–645. [PubMed](https://pubmed.ncbi.nlm.nih.gov/17452789/)
+    * **Derewenda, Z. S. (2004).** Rational protein crystallization by mutational surface engineering. *Structure*, 12(4), 529–535.
+    * **Goldschmidt, L., Eisenberg, D., & Derewenda, Z. S. (2014).** Salvage or recovery of failed targets by mutagenesis to reduce surface entropy. *Methods in Molecular Biology*, 1140, 201–209. [PubMed](https://pubmed.ncbi.nlm.nih.gov/24590720/)
+
+    #### 3. Structural & Thermodynamic Scales Used in SERp 2.0
+    * **Conformational Entropy Scale:** Creamer, T. P. (2000). Side-chain conformational entropy in protein unfolded states. *Proteins*, 40(3), 443–450.
+    * **Solvent Accessible Surface Area (SASA):** Shrake, A., & Rupley, J. A. (1973). Environment and exposure to solvent of protein atoms. *Journal of Molecular Biology*, 79(2), 351–371.
+    * **Relative SASA Normalization (Max SASA):** Tien, M. Z., Meyer, A. G., Sydykova, D. K., Spielman, S. J., & Wilke, C. O. (2013). Maximum allowed solvent accessibilities of residues in proteins. *PLoS ONE*, 8(11), e80635.
+    """)
 
 st.divider()
 mode_choice = st.radio(
@@ -264,3 +295,10 @@ if st.button("🚀 Predict SER Clusters", type="primary"):
 
         st.markdown(highlight_sequence(df_protein, top_positions), unsafe_allow_html=True)
         st.caption("🟥 **Red highlight**: Top 3 ranked SER cluster sites | 🟥 **Red text**: Other K/E/Q residues")
+
+st.divider()
+st.caption(
+    "**How to cite this method:** Goldschmidt, L., Cooper, D. R., Derewenda, Z. S., & Eisenberg, D. (2007). "
+    "Toward rational protein crystallization: A Web server for the design of crystallizable protein variants. "
+    "*Protein Science*, 16(8), 1569–1576."
+)
