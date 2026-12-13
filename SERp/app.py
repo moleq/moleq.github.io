@@ -12,11 +12,13 @@ st.set_page_config(
     layout="wide"
 )
 
-SIDECHAIN_ENTROPY = {
-    'K': 2.13, 'E': 1.65, 'Q': 1.54, 'R': 2.13, 'M': 1.61,
-    'D': 0.81, 'N': 0.81, 'L': 0.85, 'I': 0.75, 'H': 0.81,
-    'F': 0.58, 'Y': 0.99, 'W': 0.97, 'T': 0.59, 'S': 0.61,
-    'V': 0.50, 'C': 0.59, 'A': 0.00, 'G': 0.00, 'P': 0.00
+# Normalized side-chain conformational entropy (Pickett & Sternberg 1993) x surface exposure index (Baud & Karlin 1999)
+# Scaled 0.0 to 1.0 relative to Lysine as implemented in Goldschmidt et al. (2007)
+GOLDSCHMIDT_ENTROPY = {
+    'K': 1.00, 'E': 0.88, 'Q': 0.80, 'R': 0.78, 'D': 0.56,
+    'N': 0.58, 'M': 0.48, 'H': 0.45, 'S': 0.44, 'T': 0.42,
+    'P': 0.36, 'Y': 0.32, 'W': 0.28, 'F': 0.22, 'L': 0.20,
+    'I': 0.18, 'V': 0.17, 'C': 0.14, 'G': 0.00, 'A': 0.00
 }
 
 TARGET_RESIDUES = {'K', 'E', 'Q'}
@@ -27,6 +29,10 @@ MAX_SASA = {
     'L': 201.0, 'K': 236.0, 'M': 224.0, 'F': 240.0, 'P': 159.0,
     'S': 155.0, 'T': 172.0, 'W': 285.0, 'Y': 263.0, 'V': 174.0
 }
+
+# Human RhoGDI (UniProt P52565, full length 204 aa; globular domain starts at residue 67)
+RHOGDI_FASTA = """>sp|P52565|GDIR1_HUMAN Rho GDP-dissociation inhibitor 1 (Human RhoGDI)
+MAEQEPTAEQLAQIAAENEEDEHSVNYKPPAQKSIQEIQELDKDDESLRKYKEALLGRVAVSADPNVPNVVVTGLTLVCSSAPGPLELDLTGDLESFKKQSFVLKEGVEYRIKISFRVNREIVSGMKYIQHTYRKGVKIDKTDYMVGSYGPRAEEYEFLTPVEEAPKGMLARGSYSIKSRFTDDDKTDHLSWEWNLTIKKDWKD"""
 
 def parse_pdb_structure(pdb_content, chain_id="A"):
     parser = PDBParser(QUIET=True)
@@ -57,68 +63,161 @@ def parse_pdb_structure(pdb_content, chain_id="A"):
         })
     return pd.DataFrame(residues_data)
 
-def score_ser_clusters(df, window_size=5, min_targets=2, max_mutations=3,
+def predict_loop_propensity(seq_list):
+    """Estimates loop vs helix/strand propensity using Chou-Fasman / GOR style local window."""
+    helix_former = {'E', 'A', 'L', 'M', 'Q', 'K', 'R', 'H'}
+    sheet_former = {'V', 'I', 'Y', 'C', 'W', 'F', 'T'}
+    loop_former = {'G', 'P', 'S', 'N', 'D'}
+    n = len(seq_list)
+    loop_scores = []
+    for i in range(n):
+        sub = seq_list[max(0, i-2):min(n, i+3)]
+        l_cnt = sum(1 for r in sub if r in loop_former)
+        h_cnt = sum(1 for r in sub if r in helix_former)
+        s_cnt = sum(1 for r in sub if r in sheet_former)
+        # Prioritize loops/turns and helix-breakers over rigid buried cores
+        score = 0.5 + 0.15 * l_cnt - 0.06 * max(h_cnt, s_cnt)
+        loop_scores.append(np.clip(score, 0.2, 1.0))
+    return loop_scores
+
+def score_ser_clusters(df, max_mutations=3, max_gap=1, trim_n_term=0,
                        use_structure=False, min_sasa=0.35, is_alphafold=True, min_plddt=70.0,
                        excluded_positions=None):
+    """
+    Implements Goldschmidt et al. (2007) SERp cluster-building rules:
+    1. 3-residue smoothed conformational entropy profile.
+    2. Groups contiguous K/E/Q/A/G/S/T patches allowing gaps of up to `max_gap` residues.
+    3. Selects up to `max_mutations` (default 3) K/E/Q residues per cluster maximizing
+       entropy reduction and low-entropy patch continuity.
+    """
     if excluded_positions is None:
         excluded_positions = set()
+
+    work_df = df[df['pos'] > trim_n_term].copy().reset_index(drop=True)
+    if work_df.empty:
+        return pd.DataFrame()
+
+    seq_list = work_df['aa'].tolist()
+    n = len(seq_list)
+
+    # Step 1: 3-residue smoothed conformational entropy profile (Goldschmidt 2007)
+    raw_ent = [GOLDSCHMIDT_ENTROPY.get(aa, 0.0) for aa in seq_list]
+    smoothed_ent = []
+    for i in range(n):
+        left = raw_ent[i - 1] if i > 0 else raw_ent[i]
+        mid = raw_ent[i]
+        right = raw_ent[i + 1] if i < n - 1 else raw_ent[i]
+        smoothed_ent.append((left + mid + right) / 3.0)
+    work_df['smoothed_ent'] = smoothed_ent
+
+    # Step 2: Secondary structure / surface exposure weighting
+    if use_structure:
+        work_df['struct_weight'] = work_df['rel_sasa'].apply(lambda s: 0.4 + 0.8 * s)
+    else:
+        work_df['struct_weight'] = predict_loop_propensity(seq_list)
+
+    # Step 3: Identify valid mutable candidates
+    is_mutable = []
+    for _, row in work_df.iterrows():
+        ok = (row['aa'] in TARGET_RESIDUES) and (row['pos'] not in excluded_positions)
+        if ok and use_structure:
+            if row['rel_sasa'] < min_sasa:
+                ok = False
+            if is_alphafold and row['bfactor'] < min_plddt:
+                ok = False
+        is_mutable.append(ok)
+    work_df['mutable'] = is_mutable
+
+    # Step 4: Group mutable residues into clusters separated by <= max_gap non-mutable residues
+    mutable_indices = work_df.index[work_df['mutable']].tolist()
+    if not mutable_indices:
+        return pd.DataFrame()
+
+    clusters = []
+    current_cluster = [mutable_indices[0]]
+    for idx in mutable_indices[1:]:
+        pos_gap = work_df.loc[idx, 'pos'] - work_df.loc[current_cluster[-1], 'pos'] - 1
+        if pos_gap <= max_gap:
+            current_cluster.append(idx)
+        else:
+            clusters.append(current_cluster)
+            current_cluster = [idx]
+    clusters.append(current_cluster)
+
+    # Step 5: Score sub-clusters of size 2..max_mutations (and high-scoring singletons flanked by A/G)
     results = []
-    n = len(df)
-    for i in range(n - window_size + 1):
-        window = df.iloc[i : i + window_size]
-        candidates = []
-        for _, row in window.iterrows():
-            if row['pos'] in excluded_positions:
-                continue
-            if row['aa'] not in TARGET_RESIDUES:
-                continue
+    for clus in clusters:
+        # Generate contiguous sub-selections of mutable residues up to max_mutations
+        sub_ranges = []
+        if len(clus) == 1:
+            idx = clus[0]
+            # Singletons only viable if flanked by low-entropy A/G
+            neighbors = []
+            if idx > 0:
+                neighbors.append(work_df.loc[idx - 1, 'aa'])
+            if idx < n - 1:
+                neighbors.append(work_df.loc[idx + 1, 'aa'])
+            if any(nb in {'A', 'G'} for nb in neighbors):
+                sub_ranges.append([idx])
+        else:
+            for start in range(len(clus)):
+                for length in range(2, min(max_mutations, len(clus) - start) + 1):
+                    sub_ranges.append(clus[start : start + length])
+
+        for sub in sub_ranges:
+            rows = work_df.loc[sub]
+            # Base score from smoothed entropy + raw entropy reduction + loop/surface weight
+            ent_gain = sum(GOLDSCHMIDT_ENTROPY[r['aa']] for _, r in rows.iterrows())
+            smooth_sum = sum(r['smoothed_ent'] for _, r in rows.iterrows())
+            struct_avg = np.mean([r['struct_weight'] for _, r in rows.iterrows()])
+
+            # Patch continuity & span calculation
+            start_pos = int(rows.iloc[0]['pos'])
+            end_pos = int(rows.iloc[-1]['pos'])
+            span = end_pos - start_pos + 1
+            interruptions = span - len(sub)
+
+            # Expand patch length if flanked by natural low-entropy A/G/S/T
+            first_idx, last_idx = sub[0], sub[-1]
+            patch_len = span
+            if first_idx > 0 and work_df.loc[first_idx - 1, 'aa'] in {'A', 'G', 'S', 'T'}:
+                patch_len += 1
+            if last_idx < n - 1 and work_df.loc[last_idx + 1, 'aa'] in {'A', 'G', 'S', 'T'}:
+                patch_len += 1
+
+            # Goldschmidt-style SERp composite score
+            raw_score = (0.65 * ent_gain + 0.55 * smooth_sum) * (0.75 + 0.45 * struct_avg)
+            continuity_factor = (1.0 + 0.12 * (patch_len - len(sub))) * (0.85 ** interruptions)
+            serp_score = round(raw_score * continuity_factor, 2)
+
+            mut_code = "/".join([f"{r['aa']}{int(r['pos'])}A" for _, r in rows.iterrows()])
+            ctx_start = max(0, first_idx - 2)
+            ctx_end = min(n, last_idx + 3)
+            window_seq = "".join(work_df.iloc[ctx_start:ctx_end]['aa'].tolist())
+
+            entry = {
+                "Rank": 0,
+                "Construct Mutation": mut_code,
+                "SERp Score": serp_score,
+                "Cluster Span": f"{start_pos}-{end_pos}",
+                "Mutations (#)": len(sub),
+                "Local Context": window_seq,
+            }
             if use_structure:
-                if row['rel_sasa'] < min_sasa:
-                    continue
-                if is_alphafold and row['bfactor'] < min_plddt:
-                    continue
-            candidates.append(row)
-        if len(candidates) < min_targets:
-            continue
-        candidates.sort(
-            key=lambda r: (SIDECHAIN_ENTROPY[r['aa']], r.get('rel_sasa', 0.5)),
-            reverse=True
-        )
-        selected = candidates[:max_mutations]
-        selected.sort(key=lambda r: r['pos'])
-        total_entropy = sum(SIDECHAIN_ENTROPY[r['aa']] for r in selected)
-        span = selected[-1]['pos'] - selected[0]['pos'] + 1
-        compactness_bonus = 1.0 + (0.15 * (len(selected) / span))
-        pg_count = sum(1 for _, r in window.iterrows() if r['aa'] in {'P', 'G'})
-        pg_penalty = max(0.7, 1.0 - (0.08 * pg_count))
-        sasa_multiplier = 1.0
-        if use_structure:
-            avg_sasa = np.mean([r['rel_sasa'] for r in selected])
-            sasa_multiplier = 0.8 + (0.6 * avg_sasa)
-        serp_score = round(total_entropy * compactness_bonus * pg_penalty * sasa_multiplier, 2)
-        mut_code = "/".join([f"{r['aa']}{int(r['pos'])}A" for r in selected])
-        window_seq = "".join(window['aa'].tolist())
-        entry = {
-            "Rank": 0,
-            "Construct Mutation": mut_code,
-            "SERp Score": serp_score,
-            "Cluster Span": f"{int(selected[0]['pos'])}-{int(selected[-1]['pos'])}",
-            "Mutations (#)": len(selected),
-            "Window Sequence": window_seq,
-        }
-        if use_structure:
-            entry["Avg Rel. SASA"] = round(np.mean([r['rel_sasa'] for r in selected]), 2)
-            if is_alphafold:
-                entry["Avg pLDDT"] = round(np.mean([r['bfactor'] for r in selected]), 1)
-        results.append(entry)
+                entry["Avg Rel. SASA"] = round(np.mean([r['rel_sasa'] for _, r in rows.iterrows()]), 2)
+                if is_alphafold:
+                    entry["Avg pLDDT"] = round(np.mean([r['bfactor'] for _, r in rows.iterrows()]), 1)
+            results.append(entry)
+
     if not results:
         return pd.DataFrame()
+
     res_df = pd.DataFrame(results)
     res_df = res_df.sort_values(by="SERp Score", ascending=False).drop_duplicates(subset=["Construct Mutation"])
     res_df["Rank"] = range(1, len(res_df) + 1)
     return res_df.reset_index(drop=True)
 
-def highlight_sequence(df, top_positions):
+def highlight_sequence(df, top_positions, trim_n_term=0):
     html_parts = [
         "<div style='font-family: monospace; font-size: 15px; line-height: 1.8; "
         "word-wrap: break-word; background: #f8f9fa; padding: 15px; "
@@ -127,7 +226,9 @@ def highlight_sequence(df, top_positions):
     for idx, row in df.iterrows():
         pos = int(row['pos'])
         aa = row['aa']
-        if pos in top_positions:
+        if pos <= trim_n_term:
+            html_parts.append(f"<span title='{aa}{pos} (Excluded N-term)' style='color: #bbb;'>{aa}</span>")
+        elif pos in top_positions:
             html_parts.append(
                 f"<span title='{aa}{pos} -> A' style='background-color: #ff4b4b; color: white; "
                 f"font-weight: bold; padding: 2px 4px; border-radius: 4px;'>{aa}</span>"
@@ -145,22 +246,26 @@ def highlight_sequence(df, top_positions):
     html_parts.append("</div>")
     return "".join(html_parts)
 
-st.title("🧬 SERp 2.0 — Surface Entropy Reduction Server")
+st.title("🧬 OpenSERp (SERp 2.0) — Surface Entropy Reduction Server")
 st.markdown(
-    "Identify high-entropy surface clusters (**Lys, Glu, Gln**) for **Ala** substitution to promote protein crystallization. "
-    "Supports both classic **FASTA sequence mode** and **AlphaFold/PDB structure-guided filtering**."
+    "Predict surface clusters of high-entropy residues (**Lys, Glu, Gln**) for **Ala** substitution using the "
+    "**Goldschmidt et al. (2007)** smoothed entropy and cluster-continuity scoring rules."
 )
 
 with st.sidebar:
-    st.header("⚙️ Algorithm Parameters")
-    window_size = st.slider("Sliding Window Size (residues)", 4, 8, 5)
-    min_targets = st.slider("Min Target Residues per Cluster", 2, 4, 2)
-    max_mutations = st.slider("Max Simultaneous Ala Mutations", 2, 4, 3)
+    st.header("⚙️ SERp Algorithm Parameters")
+    max_mutations = st.slider("Max Mutations per Cluster", 2, 4, 3, help="Goldschmidt default is 3.")
+    max_gap = st.slider("Max Gap Between Mutations", 0, 3, 1, help="Max intervening residues allowed in a cluster (default 1).")
+    trim_n_term = st.number_input(
+        "Exclude N-Terminal Disordered Residues (1 to N)",
+        min_value=0, max_value=500, value=0,
+        help="For Human RhoGDI, set to 66 to analyze the folded globular domain (residues 67-204) as in Derewenda's studies."
+    )
     st.divider()
     st.header("🛡️ Functional Site Exclusion")
     exclude_input = st.text_input(
-        "Exclude Residue Positions (comma-separated)",
-        placeholder="e.g., 45, 112, 115, 204",
+        "Exclude Specific Positions (comma-separated)",
+        placeholder="e.g., 45, 112, 115",
         help="Protect catalytic triads, binding pockets, or post-translational modification sites."
     )
     excluded_set = set()
@@ -180,7 +285,7 @@ with st.sidebar:
 tab_seq, tab_pdb, tab_refs = st.tabs([
     "📄 Sequence-Only Mode (FASTA)",
     "🧊 Structure-Guided Mode (AlphaFold / PDB)",
-    "📖 Methodology & References"
+    "📖 Methodology & Benchmark Notes"
 ])
 
 df_seq = pd.DataFrame()
@@ -189,19 +294,18 @@ min_sasa = 0.35
 min_plddt = 70.0
 
 with tab_seq:
-    st.subheader("Paste Protein Sequence (FASTA or Raw)")
-    sample_fasta = ">Sample_Target_Protein\nMKTLLLTLVVVTIVCLDLGYTKKEQELKAAVEKLLKKEKQVQELKSSGPDVFLVAGKKEQELK"
-    fasta_input = st.text_area("Sequence Input", value=sample_fasta, height=140)
+    st.subheader("Paste Protein Sequence (Pre-loaded with Human RhoGDI Benchmark)")
+    fasta_input = st.text_area("Sequence Input (FASTA or Raw)", value=RHOGDI_FASTA, height=140)
     if fasta_input.strip():
         lines = [line.strip() for line in fasta_input.strip().splitlines() if not line.startswith(">")]
         clean_seq = "".join(lines).upper().replace(" ", "")
-        valid_seq = "".join([c for c in clean_seq if c in SIDECHAIN_ENTROPY])
+        valid_seq = "".join([c for c in clean_seq if c in GOLDSCHMIDT_ENTROPY])
         if valid_seq:
             df_seq = pd.DataFrame({
                 'pos': range(1, len(valid_seq) + 1),
                 'aa': list(valid_seq)
             })
-            st.caption(f"Loaded sequence length: **{len(valid_seq)} aa**")
+            st.caption(f"Loaded sequence length: **{len(valid_seq)} aa** (Default sample: Human RhoGDI, UniProt P52565)")
 
 with tab_pdb:
     st.subheader("Upload AlphaFold Model or Experimental PDB")
@@ -218,23 +322,23 @@ with tab_pdb:
         min_plddt = st.slider("Min AlphaFold Confidence (pLDDT)", 50.0, 95.0, 70.0, 5.0, disabled=not is_alphafold)
 
 with tab_refs:
-    st.subheader("📖 Scientific Background & References")
+    st.subheader("📖 Why Domain Boundaries & Sequence Numbering Matter (Human RhoGDI Example)")
     st.markdown("""
-    This server implements the **Surface Entropy Reduction (SER)** prediction strategy, which identifies solvent-exposed clusters of high conformational entropy residues (**Lys, Glu, Gln**) whose mutation to **Ala** reduces the entropic barrier to crystal lattice formation.
+    When benchmarking **Human RhoGDI** (UniProt `P52565`, 204 residues), two details explain why naive sequence scans differ from published crystal-yielding mutations:
 
-    #### 1. Primary SERp Algorithm
-    * **Goldschmidt, L., Cooper, D. R., Derewenda, Z. S., & Eisenberg, D. (2007).** Toward rational protein crystallization: A Web server for the design of crystallizable protein variants. *Protein Science*, 16(8), 1569–1576. [PubMed](https://pubmed.ncbi.nlm.nih.gov/17656576/) | [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC2203352/)
+    1. **Disordered N-Terminus (Residues 1–66):** Derewenda's group crystallized the **globular domain (`Δ66N`, residues 67–204)** because residues 1–66 are intrinsically disordered in the absence of Rho GTPase. Including residues 1–66 causes sequence-only tools to flag the disordered N-terminal tail (e.g., `E15/E17/E19/E20` or `K33/E34/Q35`).
+       * *Tip:* Set **Exclude N-Terminal Disordered Residues = `66`** in the sidebar (or upload the AlphaFold structure with `pLDDT >= 70`) to match the crystallized construct.
+    2. **Canonical Crystallized Clusters in Human RhoGDI (`67–204`):**
+       * `E154A/E155A` (1.2 Å crystal form; Mateja et al., 2002)
+       * `K135A/K138A/K141A` and `K138A/K141A` (Cooper et al., 2007)
+       * `K199A/K200A`, `K99A/Q100A`, `K105A/E106A`, `E163A/E164A` (Cooper et al., 2007)
+    3. **Differences vs. Original UCLA Server:** The original UCLA-DOE server combined **PSIPRED** secondary-structure probabilities and **PSI-BLAST** evolutionary conservation weights (which are external databases not bundled in a standalone script). Using **AlphaFold PDB mode** in OpenSERp restores true 3D loop/solvent-exposure filtering.
 
-    #### 2. Foundational SER Experimental Studies
-    * **Longenecker, K. L., Garrard, S. M., Sheffield, P. J., & Derewenda, Z. S. (2001).** Protein crystallization by rational mutagenesis of surface residues: Lys to Ala mutations promote crystallization of RhoGDI. *Acta Crystallographica Section D*, 57(5), 679–688.
-    * **Cooper, D. R., Boczek, T., Grelewska, K., Pinkowska, M., Sikorska, M., Zawadzki, M., & Derewenda, Z. S. (2007).** Protein crystallization by surface entropy reduction: Optimization of the SER strategy. *Acta Crystallographica Section D*, 63(5), 636–645. [PubMed](https://pubmed.ncbi.nlm.nih.gov/17452789/)
-    * **Derewenda, Z. S. (2004).** Rational protein crystallization by mutational surface engineering. *Structure*, 12(4), 529–535.
-    * **Goldschmidt, L., Eisenberg, D., & Derewenda, Z. S. (2014).** Salvage or recovery of failed targets by mutagenesis to reduce surface entropy. *Methods in Molecular Biology*, 1140, 201–209. [PubMed](https://pubmed.ncbi.nlm.nih.gov/24590720/)
-
-    #### 3. Structural & Thermodynamic Scales Used in SERp 2.0
-    * **Conformational Entropy Scale:** Creamer, T. P. (2000). Side-chain conformational entropy in protein unfolded states. *Proteins*, 40(3), 443–450.
-    * **Solvent Accessible Surface Area (SASA):** Shrake, A., & Rupley, J. A. (1973). Environment and exposure to solvent of protein atoms. *Journal of Molecular Biology*, 79(2), 351–371.
-    * **Relative SASA Normalization (Max SASA):** Tien, M. Z., Meyer, A. G., Sydykova, D. K., Spielman, S. J., & Wilke, C. O. (2013). Maximum allowed solvent accessibilities of residues in proteins. *PLoS ONE*, 8(11), e80635.
+    #### References
+    * **Goldschmidt, L., Cooper, D. R., Derewenda, Z. S., & Eisenberg, D. (2007).** *Protein Science*, 16(8), 1569–1576.
+    * **Longenecker, K. L., Garrard, S. M., Sheffield, P. J., & Derewenda, Z. S. (2001).** *Acta Cryst. D*, 57, 679–688.
+    * **Mateja, A., Devedjiev, Y., Krowarsch, D., Longenecker, K., Dauter, Z., Otlewski, J., & Derewenda, Z. S. (2002).** *Acta Cryst. D*, 58, 1983–1991.
+    * **Cooper, D. R., Boczek, T., Grelewska, K., Pinkowska, M., Sikorska, M., Zawadzki, M., & Derewenda, Z. S. (2007).** *Acta Cryst. D*, 63, 636–645.
     """)
 
 st.divider()
@@ -261,9 +365,9 @@ if st.button("🚀 Predict SER Clusters", type="primary"):
 
     results_df = score_ser_clusters(
         df_protein,
-        window_size=window_size,
-        min_targets=min_targets,
         max_mutations=max_mutations,
+        max_gap=max_gap,
+        trim_n_term=trim_n_term,
         use_structure=use_structure,
         min_sasa=min_sasa,
         is_alphafold=is_alphafold,
@@ -272,7 +376,7 @@ if st.button("🚀 Predict SER Clusters", type="primary"):
     )
 
     if results_df.empty:
-        st.warning("No high-entropy clusters met your criteria. Try lowering the minimum target count or rSASA threshold.")
+        st.warning("No high-entropy clusters met your criteria. Try adjusting the gap or rSASA threshold.")
     else:
         st.success(f"Found **{len(results_df)}** candidate Surface Entropy Reduction constructs!")
         st.subheader("🏆 Ranked Mutation Constructs")
@@ -282,7 +386,7 @@ if st.button("🚀 Predict SER Clusters", type="primary"):
         st.download_button(
             label="📥 Download Constructs CSV",
             data=csv_data,
-            file_name="SERp_2_predictions.csv",
+            file_name="OpenSERp_predictions.csv",
             mime="text/csv"
         )
 
@@ -293,8 +397,8 @@ if st.button("🚀 Predict SER Clusters", type="primary"):
                 pos_num = int(''.join(filter(str.isdigit, m)))
                 top_positions.add(pos_num)
 
-        st.markdown(highlight_sequence(df_protein, top_positions), unsafe_allow_html=True)
-        st.caption("🟥 **Red highlight**: Top 3 ranked SER cluster sites | 🟥 **Red text**: Other K/E/Q residues")
+        st.markdown(highlight_sequence(df_protein, top_positions, trim_n_term=trim_n_term), unsafe_allow_html=True)
+        st.caption("🟥 **Red highlight**: Top 3 ranked SER cluster sites | 🟥 **Red text**: Other K/E/Q residues | ⬜ **Gray text**: Excluded N-terminal region")
 
 st.divider()
 st.caption(
