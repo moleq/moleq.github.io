@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Drug-Likeness &amp; ADME Calculator</title>
+<meta name="claude:search" content="Paste a list of SMILES strings and get a table of molecular descriptors (MW, LogP, TPSA, HBD, HBA, rotatable bonds, rings, Fsp3, ESOL solubility) with Lipinski, Veber, Egan, BBB and lead-likeness checks. Runs fully in the browser with its own SMILES parser. Similar to SwissADME or an RDKit descriptor sheet.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#1A1A1A;--card:#242627;--el:#313436;--tx:#DDDCDB;--mu:#BDBBB9;--bd:#474B4E;--ac:#FD7B41;--soft:#EDBF9B;--teal:#2EC4B6;--ink:#202224;--okb:#12403c;--okt:#2EC4B6;--wb:#4a3524;--wt:#EDBF9B;--nb:#4a2420;--nt:#ff9a8a;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1200px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.5rem;margin:0 0 4px}
+.sub{color:var(--mu);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px}
+textarea{width:100%;min-height:150px;resize:vertical;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:10px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+button{background:var(--ac);color:var(--bg);border:0;border-radius:8px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}
+button.g{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+.sum{color:var(--mu);margin-left:auto;font-size:.9rem}
+.wrap{overflow-x:auto;margin-top:16px;border:1px solid var(--bd);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
+th,td{padding:7px 10px;border-bottom:1px solid var(--bd);text-align:right}
+th{position:sticky;top:0;background:var(--card);color:var(--mu);font-weight:600;font-size:12px}
+td.l,th.l{text-align:left}
+td.smi{max-width:220px;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--mu)}
+.b{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600}
+.ok{background:var(--okb);color:var(--okt)}.wn{background:var(--wb);color:var(--wt)}.no{background:var(--nb);color:var(--nt)}
+.err{color:var(--nt);text-align:left!important;white-space:normal}
+.vi{color:var(--nt);font-weight:600}
+details{margin-top:16px;color:var(--mu);font-size:.88rem}
+summary{cursor:pointer;color:var(--soft)}
+h1{color:var(--soft);padding-bottom:8px;border-bottom:2px solid var(--teal)}
+h1::first-letter{color:var(--ac)}
+a{color:var(--teal)}
+button{color:var(--ink);border:1px solid var(--ac)}
+button.g{background:var(--el);color:var(--tx);border:1px solid var(--bd)}
+button:hover{border-color:var(--teal)}
+textarea{background:var(--bg)}
+th{color:var(--teal);background:var(--card)}
+td.smi{color:var(--mu)}
+:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.sum{color:var(--soft)}
+td.st{padding:2px 6px;text-align:center;min-width:128px;height:90px}
+td.st svg,.cd svg{display:block;margin:auto}
+.ck{color:var(--mu);font-size:.88rem;display:flex;gap:6px;align-items:center}
+input[type=checkbox]{accent-color:var(--teal)}
+#ref{flex:1;min-width:240px;background:var(--el);color:var(--tx);border:1px solid var(--bd);border-radius:6px;padding:7px 10px;font:12px ui-monospace,Menlo,monospace}
+td .b,.cd h3 .b{margin-left:6px;font-size:11px;vertical-align:middle}
+#hist{margin-top:18px}#hist h2{font-size:1.05rem;color:var(--soft);margin:0 0 8px}
+.hg{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.hc{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px;break-inside:avoid}
+.ht{font-size:12px;color:var(--soft);margin:0 0 2px 4px}
+@media print{.hg{grid-template-columns:1fr 1fr}}
+#t.hp :is(th,td:not(.err)):nth-child(n+3):nth-child(-n+14),#t.hp :is(th,td):nth-child(19){display:none}
+#t:not(.hp) .chev,#t:not(.hp) tr.dt{display:none}
+.chev{cursor:pointer;color:var(--teal);display:inline-block;width:14px;user-select:none}
+tr.dt td{white-space:normal;text-align:left;background:var(--bg)}
+.ch{display:inline-block;margin:2px 16px 2px 0;font-size:12px;color:var(--mu)}
+.ch b{color:var(--teal);font-weight:600}.ch i{font-style:normal;color:var(--tx)}.ch i.vi{color:var(--nt);font-weight:600}
+#sm{background:var(--el);color:var(--tx);border:1px solid var(--bd);border-radius:6px;padding:7px 8px;font:inherit;font-size:12px}
+#rep{display:none;margin-top:16px}
+body.rep #rep{display:block}
+body.rep .wrap{display:none}
+.rh{color:var(--mu);font-size:.85rem;margin:0 0 10px}
+.cds{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
+.cd{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px;break-inside:avoid;display:grid;grid-template-columns:150px 1fr;gap:10px}
+.cd h3{margin:0;font-size:1rem;color:var(--soft)}
+.cd .sm{font:11px ui-monospace,Menlo,monospace;color:var(--mu);word-break:break-all;margin:2px 0 6px}
+.kv{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:1px 10px;font-size:12px}
+.kv span:nth-child(4n+1),.kv span:nth-child(4n+3){color:var(--mu)}
+.pl{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+@media print{@page{size:A4;margin:12mm}
+:root{--bg:#fff;--card:#fff;--el:#fff;--tx:#1c2321;--mu:#555;--bd:#c9ced0;--soft:#7a3b12;--teal:#0f766e;--ac:#c2410c;--okb:#dcf3e6;--okt:#14532d;--wb:#fdf0cc;--wt:#7a4b00;--nb:#fbdcdc;--nt:#8a1c1c;color-scheme:light}
+body{background:#fff}.bar,.sub,details,.noprint{display:none!important}
+body:not(.rep) table{font-size:9px;white-space:normal}
+.cds{grid-template-columns:1fr 1fr}.cd{border-color:#c9ced0}}
+</style></head><body><main>
+<h1>Drug-Likeness &amp; ADME Calculator</h1>
+<p class="sub">Paste SMILES (one per line, optional name after a space), or upload / drop a .smi, .txt, .csv or .tsv file. Results update automatically.</p>
+<div class="card">
+<textarea id="in" spellcheck="false" aria-label="SMILES list"></textarea>
+<div class="bar"><button id="upb">Upload file</button><input type="file" id="up" accept=".smi,.smiles,.txt,.csv,.tsv" hidden><button class="g" id="ex">Load examples</button><button class="g" id="cp">Copy CSV</button><button class="g" id="cl">Clear</button><button class="g" id="rp">Report view</button><button id="pdf">Save PDF</button><button class="g" id="tp">Show all properties</button><span class="sum" id="sum"></span></div>
+<div class="bar"><label class="ck"><input type="checkbox" id="ss" checked> Strip salts (keep largest fragment)</label><label class="ck"><input type="checkbox" id="dd"> Hide duplicates</label><input id="ref" placeholder="Similarity: reference SMILES or molecule name" spellcheck="false"><select id="sm" aria-label="Similarity method"><option value="fp">Fingerprint (Tanimoto)</option><option value="mcs" selected>Max. common substructure</option></select><span class="ck" id="rf"></span></div>
+</div>
+<div class="wrap"><table id="t" class="hp"></table></div>
+<div id="rep"><p class="rh noprint">Use the Save PDF button and choose “Save as PDF” as the destination in the print dialog. The report prints on a white background.</p><div class="rh" id="rh"></div><div class="cds" id="cds"></div></div>
+<section id="hist"></section>
+<details><summary>Rules and methods</summary>
+<p><b>Lipinski</b>: MW ≤ 500, LogP ≤ 5, HBD ≤ 5, HBA (N+O) ≤ 10; pass with ≤ 1 violation. <b>Veber</b>: rotatable bonds ≤ 10 and TPSA ≤ 140 Å². <b>Egan</b>: TPSA ≤ 131.6 and LogP ≤ 5.88 (predicts high GI absorption). <b>BBB</b>: BOILED-Egg style cut-off, TPSA ≤ 79 and LogP ≤ 6. <b>Lead-like</b>: MW 250–350, LogP ≤ 3.5, rotatable bonds ≤ 7. <b>Ro3</b> (fragments): MW ≤ 300, LogP ≤ 3, HBD ≤ 3, HBA ≤ 3, rotatable bonds ≤ 3, TPSA ≤ 60 Å²; the cell shows the number of violations. Structures are drawn by an automatic layout and may differ from conventional depictions.</p><p>Salt stripping keeps the largest fragment of each dotted SMILES. Duplicates are found with a connectivity hash (atom types, charges, hydrogens and bond orders; stereochemistry is ignored). Similarity is the Tanimoto coefficient on a 1024-bit Morgan-style fingerprint (radius 2) built by this page, so values will differ from RDKit. MCS similarity finds the largest connected substructure shared with the reference (same elements, aromaticity and bond orders; bonded atoms must stay bonded) and reports MCS atoms ÷ (atoms in both molecules − MCS atoms). The search has a short time limit per molecule, so large or highly symmetric molecules may get a slightly smaller match than the true maximum, and molecules over 60 heavy atoms are skipped. The shared part is shaded in the structure drawings.</p>
+<p>TPSA uses Ertl fragment contributions for N and O (S and P excluded). LogP is a Wildman–Crippen-style atom-contribution estimate with a simplified atom typing, so expect deviations of a few tenths from RDKit or SwissADME. logS is the ESOL equation. Kekulé six-membered aromatic rings are detected; aromatic five-membered rings should be written in lowercase. Use these values for screening, not as a replacement for validated tools.</p></details>
+</main>
+<script>
+const SYM={H:1,Li:3,B:5,C:6,N:7,O:8,F:9,Na:11,Mg:12,Al:13,Si:14,P:15,S:16,Cl:17,K:19,Ca:20,Fe:26,Cu:29,Zn:30,Se:34,Br:35,Sn:50,I:53,Pt:78};
+const MASS={1:1.008,3:6.94,5:10.81,6:12.011,7:14.007,8:15.999,9:18.998,11:22.99,12:24.305,13:26.982,14:28.085,15:30.974,16:32.06,17:35.45,19:39.098,20:40.078,26:55.845,29:63.546,30:65.38,34:78.971,35:79.904,50:118.71,53:126.904,78:195.084};
+const NAME=Object.fromEntries(Object.entries(SYM).map(([k,v])=>[v,k]));
+const ORG={c:6,n:7,o:8,s:16,p:15,B:5,C:6,N:7,O:8,P:15,S:16,F:9,I:53,Cl:17,Br:35};
+const VAL={5:[3],6:[4],7:[3,5],8:[2],9:[1],15:[3,5],16:[2,4,6],17:[1],35:[1],53:[1]};
+const oth=(A,b,a)=>A[b.a===a.i?b.b:b.a];
+
+function parse(s){
+  const A=[],B=[],R={},st=[];let p=-1,bo=0;
+  const link=(a,b,o)=>{const imp=!o;if(imp)o=(A[a].ar&&A[b].ar)?1.5:1;const bd={k:B.length,a,b,o,imp};B.push(bd);A[a].bs.push(bd);A[b].bs.push(bd)};
+  const add=(z,ar,h,q)=>{const a={i:A.length,z,ar,h,q:q||0,bs:[]};A.push(a);if(p>=0)link(p,a.i,bo);p=a.i;bo=0};
+  for(let i=0;i<s.length;){
+    const c=s[i];let m;
+    if(c==='('){if(p<0)throw'branch without atom';st.push(p);i++}
+    else if(c===')'){if(!st.length)throw'unbalanced )';p=st.pop();i++}
+    else if(c==='.'){p=-1;i++}
+    else if('-=#:/\\'.includes(c)){bo={'-':1,'=':2,'#':3,':':1.5,'/':1,'\\':1}[c];i++}
+    else if(/[0-9%]/.test(c)){let d=c;i++;if(c==='%'){d=s.substr(i,2);i+=2}
+      if(p<0)throw'ring digit without atom';
+      if(R[d]){const r=R[d];link(r.a,p,bo||r.bo);delete R[d]}else R[d]={a:p,bo};bo=0}
+    else if(c==='['){
+      m=/^\[(\d+)?([A-Za-z][a-z]?)(@{1,2})?(?:H(\d*))?([+-]+\d*)?(?::\d+)?\]/.exec(s.slice(i));
+      if(!m)throw'bad bracket atom';
+      const ar=m[2][0]===m[2][0].toLowerCase(),z=SYM[m[2][0].toUpperCase()+m[2].slice(1)];
+      if(!z)throw'unknown element '+m[2];
+      const h=m[4]===undefined?0:m[4]===''?1:+m[4];let q=0;
+      if(m[5]){const r=m[5].slice(1);q=(m[5][0]==='+'?1:-1)*(/^\d+$/.test(r)?+r:m[5].length)}
+      add(z,ar,h,q);i+=m[0].length}
+    else if((m=/^(Cl|Br|[BCNOPSFIcnops])/.exec(s.slice(i)))){
+      add(ORG[m[1]],m[1]===m[1].toLowerCase(),undefined,0);i+=m[1].length}
+    else throw'unexpected "'+c+'"';
+  }
+  if(st.length)throw'unbalanced (';if(Object.keys(R).length)throw'unclosed ring';if(!A.length)throw'empty';
+  return{A,B};
+}
+
+function ringsOf(A,B){
+  const cyc=[];
+  B.forEach(e=>{
+    const prev=new Map([[e.a,null]]),q=[e.a];
+    for(let h=0;h<q.length&&!prev.has(e.b);h++){const u=q[h];
+      for(const bd of A[u].bs){if(bd===e)continue;const v=bd.a===u?bd.b:bd.a;if(!prev.has(v)){prev.set(v,[u,bd]);q.push(v)}}}
+    if(!prev.has(e.b))return;
+    const set=[e];let c=e.b;while(c!==e.a){const[pu,bd]=prev.get(c);set.push(bd);c=pu}
+    cyc.push(set);
+  });
+  cyc.sort((x,y)=>x.length-y.length);
+  const basis=[],out=[],E=B.length;
+  for(const c of cyc){const v=new Uint8Array(E);c.forEach(b=>v[b.k]=1);
+    for(const[p,bv]of basis)if(v[p])for(let i=0;i<E;i++)v[i]^=bv[i];
+    const p=v.indexOf(1);if(p>=0){basis.push([p,v]);out.push(c)}}
+  return out;
+}
+
+function tpsa(A){let t=0;
+  for(const a of A){const d=a.bs.length,db=a.bs.some(b=>b.o===2),tr=a.bs.some(b=>b.o===3),h=a.h,q=a.q;
+    if(a.z===7){
+      if(a.ar)t+=q>0?(h?14.14:3.88):h?15.79:d===2?12.89:4.93;
+      else if(q>0)t+=(db&&d===3)?11.68:db?13.6:({0:0,1:4.44,2:16.61,3:27.64}[h]||0);
+      else if(tr)t+=23.79;
+      else if(db)t+=d===3?11.68:h?23.85:12.36;
+      else t+={0:3.24,1:12.03,2:26.02,3:27.64}[h]||0;
+    }else if(a.z===8){
+      t+=a.ar?13.14:q<0?23.06:h>0?20.23:db?17.07:9.23;
+    }}
+  return t}
+
+const T=[null,{0:-.1444,1:.1551,2:-.2051,3:-.2035},{0:-.0516,1:.0017,2:-.2783},{0:.1193,1:.08452},{0:-.0967}];
+function logp(A){let s=0;
+  for(const a of A){const N=a.bs.map(b=>oth(A,b,a)),X=N.filter(n=>n.z!==6).length,db=a.bs.some(b=>b.o===2),tr=a.bs.some(b=>b.o===3),ha=N.some(n=>n.ar),h=a.h,z=a.z;
+    let c=0,hc=.1125;
+    if(z===6){
+      if(a.ar){if(h)c=.1581;else{const ex=a.bs.filter(b=>b.o!==1.5).map(b=>oth(A,b,a));c=!ex.length?.2955:ex.every(n=>n.z===6)?.136:.1}}
+      else if(a.bs.some(b=>b.o===2&&oth(A,b,a).z!==6))c=-.27;
+      else if(db||tr)c=.1;
+      else c=X===0?(h>=2?.1441:0):(T[X]&&T[X][h])||0;
+      if(!X)hc=.123;
+    }else if(z===7){hc=.2142;
+      c=a.ar?-.3239:tr?-.1:db?.08:a.q>0?-.3:h===2?(ha?-1.027:-1.019):h===1?(ha?-.5188:-.7096):(ha?-.2:-.3187);
+    }else if(z===8){
+      const acid=N.some(n=>n.z===6&&n.bs.some(b=>b.o===2&&oth(A,b,n).z===8));
+      hc=acid?.298:-.2677;
+      c=a.ar?.1552:a.q<0?-1:db?-.1526:h>0?(acid?-.3:-.2893):ha?-.35:-.0684;
+    }else c={9:.4202,17:.6895,35:.8456,53:.8857,16:a.ar?.6237:.6482,15:.8612}[z]||0;
+    s+=c+h*hc;}
+  return s}
+
+function calc(smi){
+  const{A,B}=parse(smi),cyc=ringsOf(A,B),rb=new Set(cyc.flat());
+  B.forEach(b=>{if(b.imp&&!rb.has(b))b.o=1});
+  for(const a of A)if(a.h===undefined){
+    const d=a.bs.length;
+    if(a.ar)a.h=Math.max(0,(a.z===6?4:(a.z===16||a.z===8)?2:3)-d-((a.z===6||a.z===7||a.z===15)?1:0));
+    else{const sum=a.bs.reduce((t,b)=>t+b.o,0),v=(VAL[a.z]||[0]).find(x=>x>=sum-1e-9);a.h=v===undefined?0:Math.round(v-sum)}
+  }
+  const keke=[];
+  for(const c of cyc)if(c.length===6){const at=new Set();c.forEach(b=>{at.add(b.a);at.add(b.b)});
+    if(at.size===6&&c.filter(b=>b.o===2).length===3&&[...at].every(i=>A[i].bs.some(b=>b.o===2&&at.has(b.a)&&at.has(b.b))))keke.push([c,at])}
+  keke.forEach(([c,at])=>{at.forEach(i=>A[i].ar=true);c.forEach(b=>b.o=1.5)});
+  const n=A.length;let mw=0,H=0;const cnt={};
+  A.forEach(a=>{mw+=MASS[a.z]+a.h*1.008;H+=a.h;cnt[a.z]=(cnt[a.z]||0)+1});
+  let f=(cnt[6]?'C'+(cnt[6]>1?cnt[6]:''):'')+(H?'H'+(H>1?H:''):'');
+  Object.keys(cnt).map(Number).filter(z=>z!==6).map(z=>NAME[z]).sort().forEach(e=>{const k=cnt[SYM[e]];f+=e+(k>1?k:'')});
+  const hbd=A.filter(a=>(a.z===7||a.z===8)&&a.h>0).length,hba=A.filter(a=>a.z===7||a.z===8).length;
+  let rot=0;
+  for(const b of B){if(b.o!==1||rb.has(b))continue;const x=A[b.a],y=A[b.b];
+    if(x.bs.length<2||y.bs.length<2||x.bs.some(e=>e.o===3)||y.bs.some(e=>e.o===3))continue;
+    const am=(c,nn)=>c.z===6&&nn.z===7&&c.bs.some(e=>e.o===2&&oth(A,e,c).z===8);
+    if(am(x,y)||am(y,x))continue;rot++}
+  const arR=cyc.filter(c=>c.every(b=>A[b.a].ar&&A[b.b].ar)).length;
+  const cs=A.filter(a=>a.z===6),sp3=cs.filter(a=>!a.ar&&a.bs.every(b=>b.o===1)).length;
+  const lp=logp(A),tp=tpsa(A),ap=A.filter(a=>a.ar).length/n;
+  const logS=.16-.63*lp-.0062*mw+.066*rot-.74*ap;
+  const viol=[mw>500,lp>5,hbd>5,hba>10].filter(Boolean).length;
+  const fp=wlfp(A);return{key:fp.key,bits:fp.bits,formula:f,mw,lp,tp,hbd,hba,rot,rings:cyc.length,arR,fsp3:cs.length?sp3/cs.length:0,n,logS,viol,
+    ro3:[mw>300,lp>3,hbd>3,hba>3,rot>3,tp>60].filter(Boolean).length,g:{A,B,cyc},veber:rot<=10&&tp<=140,egan:tp<=131.6&&lp<=5.88,bbb:tp<=79&&lp<=6,lead:mw>=250&&mw<=350&&lp<=3.5&&rot<=7};
+}
+
+const EX=`CC(=O)Oc1ccccc1C(=O)O Aspirin
+Cn1cnc2c1c(=O)n(C)c(=O)n2C Caffeine
+CC(C)Cc1ccc(cc1)C(C)C(=O)O Ibuprofen
+CC(=O)Nc1ccc(O)cc1 Paracetamol
+CN1C(=O)CN=C(c2ccccc2)c2cc(Cl)ccc12 Diazepam
+CN(C)C(=N)N=C(N)N Metformin
+CC(C)c1c(C(=O)Nc2ccccc2)c(-c2ccccc2)c(-c2ccc(F)cc2)n1CCC(O)CC(O)CC(=O)O Atorvastatin
+c1ccccc1 Benzene`;
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pill=(ok,txt,warn)=>`<span class="b ${ok?'ok':warn?'wn':'no'}">${txt}</span>`;
+let rows=[];
+function run(){
+  rows=[];
+  $('in').value.split(/\n/).map(l=>l.trim()).filter(l=>l&&l[0]!=='#').forEach((l,i)=>{
+    const[smi,...r]=l.split(/\s+/),name=r.join(' ')||'Mol '+(i+1);
+    try{const u=$('ss').checked?strip(smi):{s:smi,n:0};rows.push({ix:rows.length,name,smi,us:u.s,strip:u.n>0,r:calc(u.s)})}catch(e){rows.push({ix:rows.length,name,smi,err:String(e)})}
+  });
+  const seen=new Map();rows.forEach(o=>{if(!o.r)return;const k=o.r.key;if(seen.has(k))o.dup=seen.get(k);else seen.set(k,o.ix)});
+  REF=null;job++;$('rf').textContent='';const rv=$('ref').value.trim();
+  if(rv){try{const q=rows.find(o=>o.r&&o.name.toLowerCase()===rv.toLowerCase()),s0=rv.split(/\s+/)[0];
+    REF=q?q.r:calc($('ss').checked?strip(s0).s:s0);simAll(q?q.us:($('ss').checked?strip(s0).s:s0))}catch(e){REF=null;$('rf').textContent='Invalid reference'}}
+  const hd=['Structure','Name','SMILES','Formula','MW','LogP','TPSA','HBD','HBA','RotB','Rings','Ar.rings','Fsp3','logS','Lipinski','Ro3','Veber','Egan (GI)','BBB','Lead-like'];if(REF)hd.push($('sm').value==='mcs'?'MCS sim. (atoms)':'Tanimoto');
+  let h='<thead><tr>'+hd.map((x,i)=>`<th class="${i<4?'l':''}">${x}</th>`).join('')+'</tr></thead><tbody>';
+  for(const o of vis()){
+    if(o.err){h+=`<tr><td></td><td class="l">${esc(o.name)}</td><td class="err" colspan="${5+(REF?1:0)}">Invalid SMILES “${esc(o.smi)}”: ${esc(o.err)}</td></tr>`;continue}
+    const r=o.r,v=(c)=>c?' class="vi"':'';
+    h+=`<tr><td class="st" data-i="${o.ix}"></td><td class="l"><span class="chev" role="button" tabindex="0" aria-label="Show properties" data-x="${o.ix}">▸</span>${esc(o.name)}${tag(o)}</td><td class="l smi" title="${esc(o.smi)}">${esc(o.smi)}</td><td class="l">${r.formula.replace(/(\d+)/g,'<sub>$1</sub>')}</td>`+
+    `<td${v(r.mw>500)}>${r.mw.toFixed(2)}</td><td${v(r.lp>5)}>${r.lp.toFixed(2)}</td><td>${r.tp.toFixed(1)}</td><td${v(r.hbd>5)}>${r.hbd}</td><td${v(r.hba>10)}>${r.hba}</td><td>${r.rot}</td><td>${r.rings}</td><td>${r.arR}</td><td>${r.fsp3.toFixed(2)}</td><td>${r.logS.toFixed(2)}</td>`+
+    `<td>${r.viol===0?pill(1,'Pass (0)'):r.viol===1?pill(0,'Pass (1)',1):pill(0,'Fail ('+r.viol+')')}</td><td>${r.ro3===0?pill(1,'Pass'):pill(0,'Fail ('+r.ro3+')')}</td><td>${pill(r.veber,r.veber?'Pass':'Fail')}</td><td>${pill(r.egan,r.egan?'High':'Low')}</td><td>${pill(r.bbb,r.bbb?'Yes':'No')}</td><td>${pill(r.lead,r.lead?'Yes':'No')}</td>${REF?`<td>${o.sim==null?'':o.sim.toFixed(2)+(o.mcsn!=null?' ('+o.mcsn+')':'')}</td>`:''}</tr>`;
+  }
+  $('t').innerHTML=rows.length?h+'</tbody>':'';
+  thumbs();hist();if(document.body.classList.contains('rep'))buildRep();
+  const all=rows.filter(o=>o.r),ok=vis().filter(o=>o.r),pass=ok.filter(o=>o.r.viol<=1).length,nd=all.filter(o=>o.dup!=null).length,ns=all.filter(o=>o.strip).length;
+  $('sum').textContent=rows.length?`${all.length} of ${rows.length} parsed · ${pass} of ${ok.length} pass Lipinski`+(nd?` · ${nd} duplicate${nd>1?'s':''}`:'')+(ns?` · ${ns} salt-stripped`:''):'';
+}
+function csv(){
+  const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
+  const L=['Name,SMILES,Formula,MW,LogP,TPSA,HBD,HBA,RotB,Rings,AromRings,Fsp3,HeavyAtoms,logS,LipinskiViolations,Ro3Violations,Veber,Egan,BBB,LeadLike,DuplicateOf,Similarity,MCSAtoms'];
+  vis().filter(o=>o.r).forEach(({name,smi,r,dup,sim,mcsn})=>L.push([q(name),q(smi),r.formula,r.mw.toFixed(2),r.lp.toFixed(2),r.tp.toFixed(1),r.hbd,r.hba,r.rot,r.rings,r.arR,r.fsp3.toFixed(2),r.n,r.logS.toFixed(2),r.viol,r.ro3,r.veber?'Pass':'Fail',r.egan?'Pass':'Fail',r.bbb?'Yes':'No',r.lead?'Yes':'No',q(dup!=null?rows[dup].name:''),sim==null?'':sim.toFixed(3),mcsn==null?'':mcsn].join(',')));
+  return L.join('\n');
+}
+function fromText(txt){
+  const L=txt.replace(/\r/g,'').split('\n').filter(l=>l.trim());
+  if(!L.length)return'';
+  const dl=L[0].includes('\t')?'\t':L[0].includes(',')?',':L[0].includes(';')?';':null;
+  const sp=l=>dl?l.split(dl).map(x=>x.trim().replace(/^"|"$/g,'')):l.trim().split(/\s+/);
+  const h=sp(L[0]).map(x=>x.toLowerCase());
+  const hi=h.findIndex(x=>/^(canonical[_ ]?|isomeric[_ ]?)?smiles?$/.test(x));
+  let si=0,ni=1,st=0;
+  if(hi>=0){si=hi;st=1;ni=h.findIndex((x,i)=>i!==hi&&/name|id|title|compound|label/.test(x))}
+  return L.slice(st).map(l=>{const c=sp(l),nm=dl?(ni>=0?c[ni]||'':''):c.filter((_,i)=>i!==si).join(' ');
+    return(c[si]||'')+(nm?' '+nm.replace(/\s+/g,' '):'')}).filter(x=>x.trim()).join('\n');
+}
+function loadFile(f){if(!f)return;const r=new FileReader();
+  r.onload=()=>{$('in').value=fromText(String(r.result));run();if(rows.length)$('sum').textContent=f.name+' · '+$('sum').textContent};
+  r.onerror=()=>{$('sum').textContent='Could not read file'};r.readAsText(f)}
+$('upb').onclick=()=>$('up').click();
+$('up').onchange=e=>{loadFile(e.target.files[0]);e.target.value=''};
+$('in').addEventListener('dragover',e=>e.preventDefault());
+$('in').addEventListener('drop',e=>{if(e.dataTransfer&&e.dataTransfer.files.length){e.preventDefault();loadFile(e.dataTransfer.files[0])}});
+let REF=null,job=0;const MC=new Map();
+function mcs(gA,gB,tl){
+  const A=gA.A,B=gB.A,na=A.length,nb=B.length,lab=a=>a.z+(a.ar?'a':'');
+  const mk=(g,n)=>{const m=Array.from({length:n},()=>new Float32Array(n));g.B.forEach(b=>{m[b.a][b.b]=m[b.b][b.a]=b.o});return m};
+  const mA=mk(gA,na),mB=mk(gB,nb),nbr=a=>a.bs.map(b=>b.a===a.i?b.b:b.a),nA=A.map(nbr),nB=B.map(nbr),la=A.map(lab),lb=B.map(lab);
+  const cA={},cB={};la.forEach(l=>cA[l]=(cA[l]||0)+1);lb.forEach(l=>cB[l]=(cB[l]||0)+1);
+  const ub=Object.keys(cA).reduce((t,l)=>t+Math.min(cA[l],cB[l]||0),0);
+  let best=[],bestN=0,cnt=0,stop=false,seedI=0;const t0=Date.now(),ex=new Set(),uA=new Uint8Array(na),uB=new Uint8Array(nb);
+  const okp=(x,y,mp)=>{if(la[x]!==lb[y])return false;for(const[p,q]of mp)if(mA[x][p]!==mB[y][q])return false;return true};
+  function ext(mp,cand){
+    if(mp.length>bestN){bestN=mp.length;best=mp.slice()}
+    if(bestN>=ub||stop||(++cnt%256===0&&Date.now()-t0>tl)){stop=true;return}
+    const added=[];
+    for(let k=0;k<cand.length&&!stop;k++){
+      const[u,v]=cand[k];
+      mp.push([u,v]);uA[u]=1;uB[v]=1;
+      const nc=[],seen=new Set(),put=(x,y)=>{const key=x*nb+y;if(!seen.has(key)&&!ex.has(key)){seen.add(key);nc.push([x,y])}};
+      for(let m=k+1;m<cand.length;m++){const[x,y]=cand[m];if(x!==u&&y!==v&&mA[x][u]===mB[y][v])put(x,y)}
+      for(const x of nA[u])if(!uA[x]&&x>=seedI)for(const y of nB[v])if(!uB[y]&&okp(x,y,mp))put(x,y);
+      ext(mp,nc);
+      mp.pop();uA[u]=0;uB[v]=0;
+      const key=u*nb+v;ex.add(key);added.push(key)}
+    added.forEach(k=>ex.delete(k))}
+  for(let i=0;i<na&&!stop;i++){
+    if(na-i<=bestN)break;seedI=i;
+    for(let j=0;j<nb&&!stop;j++){if(la[i]!==lb[j])continue;
+      const mp=[[i,j]],c=[];uA[i]=1;uB[j]=1;
+      for(const x of nA[i])if(x>i)for(const y of nB[j])if(la[x]===lb[y]&&mA[x][i]===mB[y][j])c.push([x,y]);
+      ext(mp,c);uA[i]=0;uB[j]=0;ex.clear()}}
+  return{n:bestN,hl:new Set(best.map(p=>p[1]))}}
+function simAll(rs){
+  const tok=job;
+  if($('sm').value!=='mcs'){rows.forEach(o=>{if(o.r)o.sim=tani(REF.bits,o.r.bits)});return}
+  if(REF.n>60){$('rf').textContent='Reference too large for MCS (limit 60 atoms)';return}
+  const todo=[];let tot=0;
+  rows.forEach(o=>{if(!o.r||o.r.n>60)return;tot++;
+    const c=MC.get(rs+'|'+(o.us||o.smi));
+    if(c){o.sim=c.sim;o.mcsn=c.n;o.hl=c.hl}else todo.push(o)});
+  $('rf').textContent=todo.length?`MCS ${tot-todo.length}/${tot}…`:tot?'Shaded = shared with reference':'';
+  if(todo.length)setTimeout(()=>mcsJob(tok,todo,rs),0)}
+function mcsJob(tok,todo,rs){
+  const t0=Date.now();
+  for(const o of todo){
+    if(tok!==job)return;
+    const m=mcs(REF.g,o.r.g,100);
+    MC.set(rs+'|'+(o.us||o.smi),{n:m.n,sim:m.n/(REF.n+o.r.n-m.n),hl:m.hl});
+    if(Date.now()-t0>250){setTimeout(()=>{if(tok===job)run()},0);return}}
+  if(tok===job)run()}
+const tag=o=>(o.strip?' <span class="b wn">salt stripped</span>':'')+(o.dup!=null?' <span class="b no">duplicate of '+esc(rows[o.dup].name)+'</span>':'');
+function strip(s){if(!s.includes('.'))return{s,n:0};
+  const f=s.split('.').filter(x=>x.trim());let best=null,bs=-1;
+  for(const x of f){try{const{A}=parse(x),sc=A.length*1e4+A.reduce((t,a)=>t+MASS[a.z],0);if(sc>bs){bs=sc;best=x}}catch(e){return{s,n:0}}}
+  return best&&f.length>1?{s:best,n:f.length-1}:{s,n:0}}
+function wlfp(A){
+  const H=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
+  let L=A.map(a=>H([a.z,a.ar?1:0,a.q,a.h,a.bs.length].join()));const bits=new Set();
+  for(let r=0;r<5;r++){if(r<=2)L.forEach(x=>bits.add(x%1024));
+    L=A.map((a,i)=>H(L[i]+'|'+a.bs.map(b=>b.o+':'+L[b.a===i?b.b:b.a]).sort().join(',')))}
+  return{key:A.length+':'+L.slice().sort((x,y)=>x-y).join('.'),bits}}
+function tani(a,b){let i=0;a.forEach(x=>{if(b.has(x))i++});const u=a.size+b.size-i;return u?i/u:0}
+function vis(){const dd=$('dd').checked,v=rows.filter(o=>!(dd&&o.dup!=null));if(REF)v.sort((a,b)=>(b.sim??-1)-(a.sim??-1));return v}
+function hist(){
+  const ok=vis().filter(o=>o.r),el=$('hist');
+  if(!ok.length){el.innerHTML='';return}
+  const defs=[['Molecular weight',r=>r.mw,500,0],['LogP',r=>r.lp,5,0],['TPSA (Å²)',r=>r.tp,140,0],['H-bond donors',r=>r.hbd,5,1],['H-bond acceptors',r=>r.hba,10,1],['Rotatable bonds',r=>r.rot,10,1]];
+  el.innerHTML='<h2>Distributions</h2><div class="hg">'+defs.map(([t,f,lim,int])=>{
+    const v=ok.map(o=>f(o.r)),lo=int?0:Math.floor(Math.min(...v)),hi=Math.max(Math.ceil(Math.max(...v)),lim);
+    const w=int?Math.max(1,Math.ceil((hi-lo+1)/16)):((hi-lo)/10||1),nb=int?Math.ceil((hi-lo+1)/w):10,c=new Array(nb).fill(0);
+    v.forEach(x=>c[Math.max(0,Math.min(nb-1,Math.floor((x-lo)/w)))]++);
+    const mc=Math.max(...c),W=260,H=120,L=26,R=8,T=16,Bm=22,pw=W-L-R,ph=H-T-Bm,bw=pw/nb;
+    let s=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`;
+    c.forEach((n,i)=>{const bh=n/mc*ph,hot=lo+i*w>=lim;s+=`<rect x="${(L+i*bw+1).toFixed(1)}" y="${(T+ph-bh).toFixed(1)}" width="${Math.max(1,bw-2).toFixed(1)}" height="${bh.toFixed(1)}" style="fill:${hot?'var(--nt)':'var(--teal)'}"><title>${n} molecule${n===1?'':'s'}</title></rect>`});
+    const lx=Math.max(L,Math.min(W-R,L+(lim-lo)/(nb*w)*pw));
+    s+=`<line x1="${L}" y1="${T+ph}" x2="${W-R}" y2="${T+ph}" style="stroke:var(--bd)"/><line x1="${lx.toFixed(1)}" y1="${T-4}" x2="${lx.toFixed(1)}" y2="${T+ph}" stroke-dasharray="3 2" style="stroke:var(--ac)"/>`+
+    `<g style="fill:var(--mu);font:10px system-ui,sans-serif"><text x="${L}" y="${H-8}">${lo}</text><text x="${W-R}" y="${H-8}" text-anchor="end">${Math.round(lo+nb*w)}</text><text x="${L-4}" y="${T+8}" text-anchor="end">${mc}</text><text x="${Math.min(lx+3,W-60).toFixed(1)}" y="${T-5}" style="fill:var(--ac)">limit ${lim}</text></g></svg>`;
+    return`<div class="hc"><div class="ht">${t}</div>${s}</div>`}).join('')+'</div>'}
+$('ss').onchange=$('dd').onchange=$('sm').onchange=run;
+function detail(o){const r=o.r;
+  return[['SMILES',esc(o.us||o.smi)],['Formula',r.formula.replace(/(\d+)/g,'<sub>$1</sub>')],['MW',r.mw.toFixed(2),r.mw>500],['LogP',r.lp.toFixed(2),r.lp>5],['TPSA',r.tp.toFixed(1)],['HBD',r.hbd,r.hbd>5],['HBA',r.hba,r.hba>10],['RotB',r.rot],['Rings',r.rings+' ('+r.arR+' aromatic)'],['Fsp3',r.fsp3.toFixed(2)],['logS',r.logS.toFixed(2)],['Heavy atoms',r.n],['BBB',r.bbb?'yes':'no']]
+    .map(([k,x,bad])=>`<span class="ch"><b>${k}</b> <i${bad?' class="vi"':''}>${x}</i></span>`).join('')}
+function toggleRow(c){const tr=c.closest('tr'),nx=tr.nextElementSibling;
+  if(nx&&nx.classList.contains('dt')){nx.remove();c.textContent='▸';return}
+  const d=document.createElement('tr');d.className='dt';
+  d.innerHTML=`<td></td><td class="l" colspan="${6+(REF?1:0)}">${detail(rows[+c.dataset.x])}</td>`;tr.after(d);c.textContent='▾'}
+$('t').addEventListener('click',e=>{const c=e.target.closest('.chev');if(c)toggleRow(c)});
+$('t').addEventListener('keydown',e=>{const c=e.target.closest&&e.target.closest('.chev');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggleRow(c)}});
+$('tp').onclick=()=>{const hp=$('t').classList.toggle('hp');$('tp').textContent=hp?'Show all properties':'Hide properties'};
+$('ref').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(run,250)});
+const LC=new Map();
+function layout(g){
+  if(g.P)return g.P;
+  const{A,B,cyc}=g,n=A.length;
+  const D=A.map((_,s)=>{const d=new Array(n).fill(1e9);d[s]=0;const q=[s];for(let h=0;h<q.length;h++){const u=q[h];for(const b of A[u].bs){const v=b.a===u?b.b:b.a;if(d[v]>1e8){d[v]=d[u]+1;q.push(v)}}}return d});
+  const T=D.map(r=>r.map(x=>x>1e8?-1:x<2?x:x===2?1.73:1.73+(x-2)*.9));
+  const W=T.map(r=>r.map(t=>t>0?1/(t*t):0));
+  for(const c of cyc){const m=c.length,ord=[];let cur=c[0].a,pb=null;
+    for(let k=0;k<m;k++){ord.push(cur);const nb=c.find(b=>b!==pb&&(b.a===cur||b.b===cur));pb=nb;cur=nb.a===cur?nb.b:nb.a}
+    for(let i=0;i<m;i++)for(let j=i+1;j<m;j++){const k=Math.min(j-i,m-j+i),t=Math.sin(k*Math.PI/m)/Math.sin(Math.PI/m);
+      T[ord[i]][ord[j]]=T[ord[j]][ord[i]]=t;W[ord[i]][ord[j]]=W[ord[j]][ord[i]]=3/(t*t)}}
+  const P=A.map((_,i)=>[Math.cos(i*2.4)*Math.sqrt(i+1)*.9,Math.sin(i*2.4)*Math.sqrt(i+1)*.9]);
+  for(let it=0;it<250;it++){const lr=.5*(1-it/250)+.1,M=P.map(()=>[0,0,0]);
+    for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
+      const dx=P[i][0]-P[j][0],dy=P[i][1]-P[j][1],d=Math.hypot(dx,dy)||.01;let w=W[i][j],t=T[i][j];
+      if(w===0){if(d>=1.1)continue;w=.3;t=1.1}
+      const f=w*(t-d)/d;M[i][0]+=f*dx;M[i][1]+=f*dy;M[j][0]-=f*dx;M[j][1]-=f*dy;M[i][2]+=w;M[j][2]+=w}
+    for(let i=0;i<n;i++)if(M[i][2]){P[i][0]+=lr*M[i][0]/M[i][2];P[i][1]+=lr*M[i][1]/M[i][2]}}
+  let cx=0,cy=0;P.forEach(p=>{cx+=p[0];cy+=p[1]});cx/=n;cy/=n;
+  let sxx=0,syy=0,sxy=0;P.forEach(p=>{p[0]-=cx;p[1]-=cy;sxx+=p[0]*p[0];syy+=p[1]*p[1];sxy+=p[0]*p[1]});
+  const a=-.5*Math.atan2(2*sxy,sxx-syy),co=Math.cos(a),si=Math.sin(a);
+  P.forEach(p=>{const x=p[0]*co-p[1]*si,y=p[0]*si+p[1]*co;p[0]=x;p[1]=y});
+  return g.P=P}
+const EC={8:'#ff6b5e',7:'#6aa8ff',16:'#f2cf5b',9:'#7bd88f',17:'#7bd88f',35:'#7bd88f',53:'#7bd88f',15:'#FD7B41'};
+function draw(g,w,h,hl){
+  const{A,B,cyc}=g;if(A.length>150)return'<span style="color:var(--mu)">too large</span>';
+  const P=layout(g);let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;
+  P.forEach(p=>{mnx=Math.min(mnx,p[0]);mxx=Math.max(mxx,p[0]);mny=Math.min(mny,p[1]);mxy=Math.max(mxy,p[1])});
+  const s=Math.min(26,(w-24)/((mxx-mnx)||1),(h-24)/((mxy-mny)||1)),ox=w/2-(mnx+mxx)/2*s,oy=h/2-(mny+mxy)/2*s;
+  const X=i=>P[i][0]*s+ox,Y=i=>P[i][1]*s+oy;
+  const ln=(a,b,c,d,da)=>`<line x1="${a.toFixed(1)}" y1="${b.toFixed(1)}" x2="${c.toFixed(1)}" y2="${d.toFixed(1)}"${da?' stroke-dasharray="3 2"':''}/>`;
+  let o=`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><g style="stroke:var(--tx);stroke-width:1.3;fill:none;stroke-linecap:round">`;
+  for(const b of B){const ax=X(b.a),ay=Y(b.a),bx=X(b.b),by=Y(b.b),dx=bx-ax,dy=by-ay,l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l;
+    let sg=0;const rc=cyc.find(c=>c.includes(b));
+    if(rc){const at=[...new Set(rc.flatMap(e=>[e.a,e.b]))],mx=at.reduce((t,i)=>t+X(i),0)/at.length,my=at.reduce((t,i)=>t+Y(i),0)/at.length;sg=((mx-(ax+bx)/2)*nx+(my-(ay+by)/2)*ny)>0?1:-1}
+    const inner=(k,da)=>{const f=.14,q=4*k;return ln(ax+dx*f+nx*q,ay+dy*f+ny*q,bx-dx*f+nx*q,by-dy*f+ny*q,da)};
+    if(b.o===2)o+=sg?ln(ax,ay,bx,by)+inner(sg):ln(ax+nx*2,ay+ny*2,bx+nx*2,by+ny*2)+ln(ax-nx*2,ay-ny*2,bx-nx*2,by-ny*2);
+    else if(b.o===3)o+=ln(ax,ay,bx,by)+ln(ax+nx*3,ay+ny*3,bx+nx*3,by+ny*3)+ln(ax-nx*3,ay-ny*3,bx-nx*3,by-ny*3);
+    else if(b.o===1.5)o+=ln(ax,ay,bx,by)+inner(sg||1,1);
+    else o+=ln(ax,ay,bx,by)}
+  o+='</g>';
+  for(const a of A)if(a.z!==6||a.q){
+    const t=(NAME[a.z]||'?')+(a.h?'H'+(a.h>1?a.h:''):'')+(a.q?(a.q>0?'+':'−'):''),x=X(a.i).toFixed(1),y=Y(a.i).toFixed(1);
+    o+=`<circle cx="${x}" cy="${y}" r="${Math.max(7,t.length*3.6+3)}" style="fill:var(--card);stroke:none"/><text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="600" style="fill:${EC[a.z]||'var(--soft)'};font-family:system-ui,sans-serif">${t}</text>`}
+  let hs='';
+  if(hl&&hl.size){for(const b of B)if(hl.has(b.a)&&hl.has(b.b))hs+=ln(X(b.a),Y(b.a),X(b.b),Y(b.b)).replace('<line','<line style="stroke:var(--teal);stroke-width:9;opacity:.35;stroke-linecap:round"');
+    for(const i of hl)hs+=`<circle cx="${X(i).toFixed(1)}" cy="${Y(i).toFixed(1)}" r="5" style="fill:var(--teal);opacity:.35"/>`}
+  return(hs?o.replace('<g style="stroke:var(--tx)',hs+'<g style="stroke:var(--tx)'):o)+'</svg>'}
+function drawRow(o,w,h){const g=o.r.g,k=o.us||o.smi;if(LC.has(k))g.P=LC.get(k);const s=draw(g,w,h,o.hl);if(g.P&&g.A.length<=150)LC.set(k,g.P);return s}
+let io;
+function thumbs(){
+  if(io)io.disconnect();
+  const cells=document.querySelectorAll('td.st');
+  if(typeof IntersectionObserver==='undefined'){cells.forEach(td=>{td.innerHTML=drawRow(rows[+td.dataset.i],120,84)});return}
+  io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const td=e.target;io.unobserve(td);td.innerHTML=drawRow(rows[+td.dataset.i],120,84)}}),{rootMargin:'200px'});
+  cells.forEach(td=>io.observe(td))}
+function buildRep(){
+  const all=vis().filter(o=>o.r),ok=all.slice(0,300);
+  $('rh').textContent='Drug-likeness report · '+new Date().toLocaleDateString()+' · '+all.length+' molecule'+(all.length===1?'':'s')+(all.length>300?' (first 300 shown)':'');
+  $('cds').innerHTML=ok.map(o=>{const r=o.r;
+    const kv=[['Formula',r.formula.replace(/(\d+)/g,'<sub>$1</sub>')],['MW',r.mw.toFixed(2)],['LogP',r.lp.toFixed(2)],['TPSA',r.tp.toFixed(1)],['HBD',r.hbd],['HBA',r.hba],['RotB',r.rot],['Rings',r.rings+' ('+r.arR+' ar.)'],['Fsp3',r.fsp3.toFixed(2)],['logS',r.logS.toFixed(2)]].map(([k,v])=>`<span>${k}</span><span>${v}</span>`).join('');
+    const pl=(r.viol===0?pill(1,'Lipinski 0 viol.'):r.viol===1?pill(0,'Lipinski 1 viol.',1):pill(0,'Lipinski '+r.viol+' viol.'))+pill(r.ro3===0,'Ro3 '+r.ro3+' viol.',r.ro3===1)+pill(r.veber,'Veber '+(r.veber?'pass':'fail'))+pill(r.egan,'GI '+(r.egan?'high':'low'))+pill(r.bbb,'BBB '+(r.bbb?'yes':'no'))+pill(r.lead,'Lead-like '+(r.lead?'yes':'no'));
+    return`<div class="cd"><div>${drawRow(o,150,120)}</div><div><h3>${esc(o.name)}${tag(o)}</h3><div class="sm">${esc(o.smi)}</div><div class="kv">${kv}</div>${REF&&o.sim!=null?`<div class="sm">Similarity ${o.sim.toFixed(2)}${o.mcsn!=null?' · MCS '+o.mcsn+' atoms':''}</div>`:''}<div class="pl">${pl}</div></div></div>`}).join('')}
+$('rp').onclick=()=>{const on=document.body.classList.toggle('rep');$('rp').textContent=on?'Table view':'Report view';if(on)buildRep()};
+let sw=false;
+$('pdf').onclick=()=>{if(!rows.some(o=>o.r)){$('sum').textContent='Nothing to export yet';return}
+  if(!document.body.classList.contains('rep')){document.body.classList.add('rep');$('rp').textContent='Table view';sw=true}
+  buildRep();setTimeout(()=>window.print(),150)};
+window.addEventListener('afterprint',()=>{if(sw){document.body.classList.remove('rep');$('rp').textContent='Report view';sw=false}});
+let tm;$('in').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(run,150)});
+$('ex').onclick=()=>{$('in').value=EX;run()};
+$('cl').onclick=()=>{$('in').value='';run()};
+$('cp').onclick=async()=>{const b=$('cp');
+  try{await navigator.clipboard.writeText(csv());b.textContent='Copied'}
+  catch(e){const t=$('in');t.value=csv();t.select();b.textContent='CSV placed in box'}
+  setTimeout(()=>b.textContent='Copy CSV',1800)};
+$('in').value=EX;run();
+</script></body></html>
