@@ -1,0 +1,66 @@
+/* Calcite theme: link this on any page with <link rel="stylesheet" href="calcite.css"> */
+:root {
+  /* palette */
+  --calcite-stone: #DDDCDB;
+  --calcite-orange: #FD7B41;
+  --calcite-peach: #EDBF9B;
+  --calcite-slate: #242627;
+  --calcite-deep: #1A1A1A;
+  --calcite-ink: #202224;
+
+  /* roles (change these to restyle every page) */
+  --bg: var(--calcite-deep);
+  --panel: var(--calcite-slate);
+  --fg: var(--calcite-stone);
+  --muted: #BDBBB9;
+  --line: #474B4E;
+  --accent: var(--calcite-orange);
+  --soft: var(--calcite-peach);
+  color-scheme: dark;
+
+  /* names used by the molecule viewer and editor */
+  --bg-dark: var(--bg);        --bg-panel: var(--panel);      --bg-elevated: #313436;
+  --border-subtle: var(--line);--text-main: var(--fg);        --text-muted: var(--muted);
+  --color-orange: var(--accent); --color-cyan: var(--accent); --color-peach: var(--soft); --color-yellow: var(--soft);
+  --canvas: var(--calcite-deep); --dot: #303233; --orange: var(--accent); --cyan: var(--line); --green: var(--soft);
+}
+body { background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { background: var(--panel); border-color: var(--line); }
+a, h1, h2, h3 { color: var(--soft); }
+button, select, input:not([type=checkbox]):not([type=range]):not([type=color]):not([type=file]) {
+  background-color: #313436; color: var(--fg); border: 1px solid var(--line); border-radius: 6px;
+}
+button:hover, select:hover { border-color: var(--accent); }
+input[type=checkbox], input[type=range] { accent-color: var(--accent); }
+/* highlighted buttons: dark text on orange stays readable */
+.primary, label.btn, button.on, button.on:hover, button.active, .side-tabs button.active,
+#ins, #fromName, #nameBtn, #invBtn, #file::file-selector-button {
+  background: var(--accent) !important; border-color: var(--accent) !important; color: var(--calcite-ink) !important; font-weight: 600;
+}
+header input#txt { background: #313436 !important; border-color: var(--line) !important; }
+#exS, #exP, #exM, #exC { color: var(--soft) !important; border-color: var(--line) !important; }
+.command-bar, .cmd-bar, footer { background: var(--calcite-ink) !important; border-color: var(--line) !important; }
+.seq-chain-header { color: var(--soft) !important; }
+#tools button[data-id^="a-"]:not(.on) { filter: brightness(1.45); }
+/* teal: active tools, focus, selection and section headings */
+:root { --calcite-teal: #2EC4B6; --accent: var(--calcite-orange); }
+#tools button.on, #tools button.on:hover, .menu[open] summary, .menu summary:hover { border-color: var(--calcite-teal) !important; }
+#tools button.on, #tools button.on:hover { background: var(--calcite-teal) !important; color: #06201D !important; }
+#tools h6, #info dt, .menu h6 { color: var(--calcite-teal) !important; }
+button:hover, select:hover, .menu .panel button:hover { border-color: var(--calcite-teal) !important; }
+:focus-visible { outline: 2px solid var(--calcite-teal); outline-offset: 1px; }
+input[type=checkbox], input[type=range] { accent-color: var(--calcite-teal); }
+header:first-of-type { border-bottom: 2px solid var(--calcite-teal) !important; }
+header + header { border-bottom: 1px solid var(--line) !important; }
+header b { color: var(--calcite-orange) !important; }
+#smiles, a { color: var(--calcite-teal) !important; }
+
+/* component rules shared with the 2D editor */
+.ttool, dialog, .tedit { border-color: var(--line); }
+header select { background: #313436 !important; color: var(--fg) !important; }
+#tools button { height: 21.5px; padding-top: 0; padding-bottom: 0; }
+#tools h6 { margin: 2px 0 0; line-height: 1.1; }
+
+/* PDB viewer: same teal / orange roles on the viewer's own selectors */
+.sidebar-title { color: var(--calcite-teal) !important; }
+.brand { color: var(--calcite-orange) !important; }

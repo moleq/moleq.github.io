@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <title>ProtGo - Protein/Gene Search</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="./protgo-icon.svg">
+  <link rel="stylesheet" href="./calcite.css">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header>
+    <img src="./protgo-icon.svg" alt="" width="26" height="26">
+    <div><b>ProtGo</b><small>Protein/Gene Search</small></div>
+  </header>
+
+  <main class="container-lg">
+    <form id="searchForm" class="row g-2 align-items-end" autocomplete="off">
+      <div class="col-12 col-md-5">
+        <label class="form-label" for="query">Gene, protein or UniProt ID</label>
+        <input type="text" id="query" class="form-control" placeholder="TP53, insulin, P04637" required>
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label" for="field">Search in</label>
+        <select id="field" class="form-select">
+          <option value="gene">Gene name</option>
+          <option value="protein">Protein name</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-4 position-relative">
+        <label class="form-label" for="organism">Organism (optional)</label>
+        <input type="text" id="organism" class="form-control" placeholder="Homo sapiens">
+        <div id="organismList" class="list-group position-absolute w-100" hidden></div>
+      </div>
+      <div class="col-12 d-flex flex-wrap align-items-center gap-3 mt-3">
+        <button type="submit" class="btn btn-primary px-4">Search</button>
+        <div class="form-check form-switch m-0">
+          <input class="form-check-input" type="checkbox" id="reviewed" checked>
+          <label class="form-check-label" for="reviewed">Reviewed entries only (Swiss-Prot)</label>
+        </div>
+        <span class="examples">Try
+          <button type="button" class="chip-btn" data-ex="TP53|gene">TP53</button>
+          <button type="button" class="chip-btn" data-ex="insulin|protein">insulin</button>
+          <button type="button" class="chip-btn" data-ex="P04637|gene">P04637</button>
+        </span>
+      </div>
+    </form>
+
+    <p id="status" class="status" role="status">Search a gene or protein to see its structures, domains and sequence.</p>
+    <div id="results"></div>
+    <button id="more" class="btn btn-outline-secondary d-block mx-auto my-3" hidden>Load more results</button>
+  </main>
+
+  <div class="modal fade" id="sequenceModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="seqTitle">Sequence</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body"><pre id="sequenceContent"></pre></div>
+        <div class="modal-footer">
+          <button class="btn btn-outline-secondary" id="copySeq">Copy FASTA</button>
+          <button class="btn btn-primary" id="dlSeq">Download FASTA</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="./scripts.js"></script>
+</body>
+</html>
