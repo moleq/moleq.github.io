@@ -56,6 +56,17 @@
   #emptyState .es-title { font-size: 18px; font-weight: 600; color: var(--color-peach); }
   #emptyState .es-hint { font-size: 12.5px; opacity: .8; }
   .menu { position: relative; }
+  #cmp2Form { min-width: 270px; margin: 0; gap: 6px; padding: 10px; font-size: 12.5px; }
+  #cmp2Menu > summary, header #cmp2Form #cmp2Go { background: #0f766e !important; border-color: #2dd4bf !important; color: #fff !important; font-weight: 600; }
+  #cmp2Menu > summary:hover, header #cmp2Form #cmp2Go:hover { background: #115e59 !important; }
+  #cmp2Form { width: 300px; max-width: 90vw; max-height: 75vh; overflow-y: auto; }
+  .cmp2-tools { display: flex; flex-wrap: wrap; gap: 4px; }
+  header #cmp2Form .cmp2-tools button { width: auto; flex: 1 0 auto; text-align: center; border-color: var(--border-subtle); }
+  header #cmp2Form #cmp2Out button { padding: 3px 6px; font-size: 12px; }
+  .cmp2-row { display: flex; align-items: center; gap: 6px; }
+  .cmp2-row > label[for] { width: 78px; }
+  .cmp2-row input[type="text"] { flex: 1; min-width: 0; padding: 5px 8px; }
+  header #cmp2Form #cmp2Go { text-align: center; border-color: var(--border-subtle); }
   .menu > summary { list-style: none; cursor: pointer; height: 28px; box-sizing: border-box; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--border-subtle); border-radius: 5px; background: var(--bg-elevated); color: var(--text-main); font-size: 12.5px; user-select: none; }
   .menu > summary::-webkit-details-marker { display: none; }
   .menu > summary::after { content: ""; width: 5px; height: 5px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg) translateY(-2px); }
@@ -366,6 +377,26 @@ header select { background: #313436 !important; color: var(--fg) !important; }
       <input id="pdbCode" type="text" maxlength="4" placeholder="PDB code" autocomplete="off" spellcheck="false" aria-label="PDB code">
       <button type="submit" id="fetchBtn">Fetch</button>
     </form>
+
+    <details class="menu" id="cmp2Menu">
+      <summary>Compare</summary>
+      <form class="panel" id="cmp2Form">
+        <div class="cmp2-row"><label for="cmp2Code1">Structure 1</label><input id="cmp2Code1" type="text" maxlength="4" placeholder="PDB code" autocomplete="off" spellcheck="false"><label class="btn">File<input type="file" id="cmp2File1" accept=".pdb,.ent,.cif,.mmcif"></label></div>
+        <div class="cmp2-row"><label for="cmp2Code2">Structure 2</label><input id="cmp2Code2" type="text" maxlength="4" placeholder="PDB code" autocomplete="off" spellcheck="false"><label class="btn">File<input type="file" id="cmp2File2" accept=".pdb,.ent,.cif,.mmcif"></label></div>
+        <div>Align only part (optional), e.g. A:10-120</div>
+        <div class="cmp2-row"><label for="cmp2Part1">Structure 1</label><input id="cmp2Part1" type="text" placeholder="whole structure" autocomplete="off"></div>
+        <div class="cmp2-row"><label for="cmp2Part2">Structure 2</label><input id="cmp2Part2" type="text" placeholder="whole structure" autocomplete="off"></div>
+        <button type="submit" id="cmp2Go">Align and compare</button>
+        <div id="cmp2Msg" role="status">Enter a PDB code or choose a file for each.</div>
+        <div>Tools (after aligning)</div>
+        <div class="cmp2-tools">
+          <button type="button" data-show="1">Show 1</button><button type="button" data-show="2">Show 2</button><button type="button" data-show="0">Show both</button>
+          <button type="button" id="cmp2Morph">Play morph</button><button type="button" id="cmp2Diff">Sequence differences</button>
+          <button type="button" id="cmp2Tm">TM-score</button><button type="button" id="cmp2Save">Save aligned PDB</button>
+        </div>
+        <div id="cmp2Out"></div>
+      </form>
+    </details>
 
     <div class="control-group">
       <span>Show:</span>
@@ -811,13 +842,17 @@ header select { background: #313436 !important; color: var(--fg) !important; }
       return a => { const v = sub(raw(a), cm); return R.map((row, i) => dot(row, v) + cr[i]); };
     }
 
-    function addStructure(text, name) {
+    function inPart(a, part) {
+      return !part || ((!part.chain || a.chain === part.chain) && a.resSeq >= part.from && a.resSeq <= part.to);
+    }
+
+    function addStructure(text, name, part) {
       if (!atoms.length) return loadText(text, name);
       const base = atoms, model = sources.length + 1;
       const moving = parsePDB(text);
       const traces = list => [...Map.groupBy(list.filter(a => !a.isHet && a.name === "CA"), a => a.chain).values()].filter(c => c.length >= 3 && c.length < 4000);
       let best = null;
-      for (const ref of traces(base.filter(a => a.model === 1))) for (const mob of traces(moving)) {
+      for (const ref of traces(base.filter(a => a.model === 1 && inPart(a, part?.ref)))) for (const mob of traces(moving.filter(a => inPart(a, part?.mob)))) {
         const r = pairUp(ref, mob);
         if (!best || r.score > best.score) best = r;
       }
@@ -836,7 +871,7 @@ header select { background: #313436 !important; color: var(--fg) !important; }
       moving.forEach((a, i) => { [a.rawX, a.rawY, a.rawZ] = placed[i]; a.model = model; a.chain = model + ":" + a.chain; a.resKey = model + ":" + a.resKey; });
       atoms = base.concat(moving);
       normalize(atoms);
-      sources.push({ text, name });
+      sources.push({ text, name, part });
       buildTopology(atoms);
       sele = new Set(); contacts = []; measuredAtoms = []; pocket = null; pivot = null;
       colorModeEl.value = "chain"; styleVersion++; meshKey = "";
@@ -844,6 +879,7 @@ header select { background: #313436 !important; color: var(--fg) !important; }
       const msg = name + ": RMSD " + rmsd.toFixed(2) + " Å over " + used.length + " of " + best.pairs.length + " CA pairs, " + Math.round(100 * same / best.pairs.length) + "% identity";
       document.getElementById("alignInfo").textContent = msg;
       cmdStatus.textContent = msg;
+      return { r: best.pairs[0][1].chain, m: best.pairs[0][0].chain, msg };
     }
 
     // smooth Gaussian molecular surface, meshed by marching tetrahedra
@@ -1748,7 +1784,7 @@ header select { background: #313436 !important; color: var(--fg) !important; }
         [selColor, selOn] = d.hl || ["#e879f9", true];
         byId("selPick").value = selColor; byId("selOn").checked = selOn;
         if (d.asm) buildAssembly(d.asm);
-        extra.forEach(x => addStructure(x.text, x.name));
+        extra.forEach(x => addStructure(x.text, x.name, x.part));
         CONTROLS.forEach((id, i) => { const el = document.getElementById(id); if (d.controls[i] !== undefined) el[el.type === "checkbox" ? "checked" : "value"] = d.controls[i]; });
         [rotX, rotY, zoom, panX, panY] = d.view;
         bgColor = d.bgColor; opacity = d.opacity; Object.assign(SS_COLORS, d.ss);
@@ -2031,7 +2067,7 @@ header select { background: #313436 !important; color: var(--fg) !important; }
         if (Math.hypot(e.clientX - downX, e.clientY - downY) > 4) moved = true;
         if (before) zoom = Math.max(0.15, Math.min(12, zoom * gap() / before));
         else if (dragMode === "pan") { pivot = null; panX += dx; panY += dy; }
-        else { rotY -= dx * 0.008 * (byId("invX").checked ? -1 : 1); rotX += dy * 0.008 * (byId("invY").checked ? -1 : 1); }
+        else { rotY -= dx * 0.008 * (byId("invX").checked !== sources.length > 1 ? -1 : 1); rotX += dy * 0.008 * (byId("invY").checked ? -1 : 1); }
         render();
         return;
       }
@@ -3131,6 +3167,7 @@ $("diagBtn").onclick = safe(() => {
     const others = names.filter(n => n !== names[0]), added = others.filter(n => n.includes(":")), pick = added.length ? added : others.slice(0, 1);
     [...$("cmpMob").options].forEach(o => { o.selected = pick.includes(o.value); });
   }, 700);
+  window.cmpSync = () => { const names = [...chains().keys()]; sig = names.join("|"); for (const id of ["cmpRef", "cmpMob"]) $(id).replaceChildren(...names.map(n => new Option(n, n))); };
   $("cmpAll").onclick = () => [...$("cmpMob").options].forEach(o => { o.selected = o.value !== $("cmpRef").value; });
   $("cmpGo").onclick = guard(() => {
     const ref = $("cmpRef").value, mobs = [...$("cmpMob").selectedOptions].map(o => o.value).filter(m => m !== ref).slice(0, 12);
@@ -3536,6 +3573,179 @@ $("diagBtn").onclick = safe(() => {
     return "Side chains coloured";
   }));
   button(group, "Reset selected colour", need(() => { picked().forEach(a => { a.sideCol = null; }); return "Colour reset"; }));
+})();
+</script>
+<script>
+// load two structures, superpose the second on the first, then plot the deviation
+(() => {
+  const $ = id => document.getElementById(id), msg = t => { $("cmp2Msg").textContent = t; };
+  for (const i of [1, 2]) {
+    const code = $("cmp2Code" + i), file = $("cmp2File" + i);
+    file.addEventListener("change", () => { if (file.files[0]) { code.value = ""; code.placeholder = file.files[0].name; } });
+    code.addEventListener("input", () => { file.value = ""; code.placeholder = "PDB code"; });
+  }
+  // "A:10-120", "10-120" or "A"; empty means everything
+  function readPart(i) {
+    const v = $("cmp2Part" + i).value.replace(/\s/g, "");
+    if (!v) return undefined;
+    const range = v.match(/^(?:(\w+):)?(-?\d+)-(-?\d+)$/);
+    if (range) return { chain: range[1], from: +range[2], to: +range[3] };
+    if (/^[A-Za-z0-9]{1,4}$/.test(v)) return { chain: v, from: -Infinity, to: Infinity };
+    throw new Error("Write the part as A:10-120, 10-120 or A");
+  }
+  async function read(i) {
+    const code = $("cmp2Code" + i).value.trim().toUpperCase(), file = $("cmp2File" + i).files[0];
+    let text, name;
+    if (code) {
+      if (!/^[0-9][A-Z0-9]{3}$/.test(code)) throw new Error(code + " is not a 4-character PDB code");
+      const res = await fetch("https://files.rcsb.org/download/" + code + ".cif").catch(() => null);
+      if (!res || !res.ok) throw new Error("Could not fetch " + code + ". Check the code and your connection.");
+      text = await res.text(); name = code;
+    } else if (file) { text = await file.text(); name = file.name; }
+    else throw new Error("Enter a PDB code or choose a file for both structures");
+    const part = readPart(i);
+    if (parsePDB(text).filter(a => !a.isHet && a.name === "CA" && inPart(a, part)).length < 3) throw new Error(name + ": fewer than 3 protein residues to align. Check the chain and range.");
+    return { text, name, part };
+  }
+  $("cmp2Form").addEventListener("submit", async e => {
+    e.preventDefault();
+    $("cmp2Go").disabled = true; msg("Loading both structures…");
+    try {
+      const [a, b] = await Promise.all([read(1), read(2)]);   // both must load before the view changes
+      loadText(a.text, a.name);
+      // open-ended bounds do not survive a saved session, so use large numbers
+      const bound = p => p && { ...p, from: Math.max(p.from, -1e9), to: Math.min(p.to, 1e9) };
+      const best = addStructure(b.text, b.name, { ref: bound(a.part), mob: bound(b.part) });
+      window.cmpSync();
+      $("cmpRef").value = best.r;
+      for (const o of $("cmpMob").options) o.selected = o.value === best.m;
+      $("cmpGo").click();
+      if (a.part || b.part) $("cmpInfo").prepend("Aligned on the chosen part. " + best.msg + ". The figures below cover the whole chains.");
+      document.querySelector('[data-tab="Add-on"]')?.click();
+      $("cmpInfo").closest("details").open = true;
+      msg("Enter a PDB code or choose a file for each.");
+    } catch (err) { msg(err.message); }
+    $("cmp2Go").disabled = false;
+  });
+})();
+</script>
+<script>
+// tools for two aligned structures, all inside the Compare menu
+(() => {
+  const $ = id => document.getElementById(id), out = $("cmp2Out");
+  const line = (text, onclick) => { const n = document.createElement(onclick ? "button" : "div"); n.textContent = text; if (onclick) { n.type = "button"; n.onclick = onclick; } out.append(n); };
+  const redraw = () => { styleVersion++; meshKey = ""; render(); };
+  const ready = () => { out.replaceChildren(); if (sources.length > 1) return true; line("Align two structures first."); return false; };
+  const centre = c => ["rawX", "rawY", "rawZ"].map(k => c.reduce((t, a) => t + a[k], 0) / c.length);
+  // one-to-one chain matches: best sequence score first, then the nearest in space
+  function matches() {
+    const traces = m => [...Map.groupBy(atoms.filter(a => a.model === m && !a.isHet && a.name === "CA"), a => a.chain).values()].filter(c => c.length >= 3 && c.length < 4000);
+    const all = [];
+    for (const A of traces(1)) for (const B of traces(2)) {
+      const { score, pairs } = pairUp(A, B), p = centre(A), q = centre(B);
+      if (score > 0) all.push({ A, B, score, pairs: pairs.reverse(), gap: Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) });
+    }
+    const used = new Set();
+    return all.sort((x, y) => y.score - x.score || x.gap - y.gap).filter(m => {
+      if (used.has(m.A[0].chain) || used.has(m.B[0].chain)) return false;
+      used.add(m.A[0].chain); used.add(m.B[0].chain); return true;
+    });
+  }
+  function show(model) {
+    visibleChains = new Set(atoms.filter(a => !model || a.model === model).map(a => a.chain));
+    updateSidebar(); redraw();
+  }
+  let morph = null;
+  function stopMorph() {
+    if (!morph) return;
+    clearInterval(morph.timer);
+    morph.moves.forEach(([a, from]) => { [a.x, a.y, a.z] = from; });
+    if (morph.list === atoms) show(0);
+    morph = null; $("cmp2Morph").textContent = "Play morph";
+  }
+  function playMorph() {
+    if (morph) return stopMorph();
+    if (!ready()) return;
+    const byRes = Map.groupBy(atoms, a => a.resKey), moves = [];
+    for (const m of matches()) for (const [b, a] of m.pairs) {
+      const target = new Map(byRes.get(b.resKey).map(t => [t.name, t]));
+      for (const x of byRes.get(a.resKey)) {
+        const t = target.get(x.name);   // atoms with no partner follow their CA
+        moves.push([x, [x.x, x.y, x.z], t ? [t.x, t.y, t.z] : [x.x + b.x - a.x, x.y + b.y - a.y, x.z + b.z - a.z]]);
+      }
+    }
+    if (!moves.length) return line("No matching residues to morph.");
+    show(1);
+    let k = 0;
+    morph = { moves, list: atoms, timer: setInterval(() => {
+      if (morph.list !== atoms) return stopMorph();
+      const f = (1 - Math.cos(++k / 20 * Math.PI)) / 2;
+      moves.forEach(([a, p, q]) => { a.x = p[0] + (q[0] - p[0]) * f; a.y = p[1] + (q[1] - p[1]) * f; a.z = p[2] + (q[2] - p[2]) * f; });
+      redraw();
+    }, 80) };
+    $("cmp2Morph").textContent = "Stop morph";
+    line("Morphing 1 towards 2. In-between shapes are for viewing only.");
+  }
+  function differences() {
+    if (!ready()) return;
+    const tag = a => a.resName + " " + a.resSeq;
+    const pick = keys => () => { keys.forEach((k, i) => pickResidue(k, i > 0)); zoomTo(sele); render(); };
+    let n = 0;
+    for (const m of matches()) {
+      const inA = new Set(m.pairs.map(p => p[1])), inB = new Set(m.pairs.map(p => p[0]));
+      const rows = [
+        ...m.pairs.filter(([b, a]) => a.resName !== b.resName).map(([b, a]) => [tag(a) + " → " + tag(b), [a.resKey, b.resKey]]),
+        ...m.A.filter(a => !inA.has(a)).map(a => ["Only in 1: " + tag(a), [a.resKey]]),
+        ...m.B.filter(b => !inB.has(b)).map(b => ["Only in 2: " + tag(b), [b.resKey]])];
+      line("Chain " + m.A[0].chain + " vs " + m.B[0].chain + ": " + rows.length + " difference(s)");
+      rows.slice(0, 100).forEach(([t, keys]) => line(t, pick(keys)));
+      if (rows.length > 100) line("First 100 shown.");
+      n++;
+    }
+    if (!n) line("No matching chains.");
+  }
+  function tmScore() {
+    if (!ready()) return;
+    for (const m of matches()) {
+      const L = m.A.length, d0 = Math.max(0.5, 1.24 * Math.cbrt(Math.max(L - 15, 0)) - 1.8), P = m.pairs;
+      let top = 0;
+      // try several starting fragments and refine each on the well-fitting residues
+      for (const size of [P.length, Math.ceil(P.length / 2), Math.ceil(P.length / 4)]) {
+        for (let start = 0; start + size <= P.length && size >= 3; start += Math.max(1, size >> 1)) {
+          let used = P.slice(start, start + size);
+          for (let c = 0; c < 6 && used.length >= 3; c++) {
+            const move = fit(used), d = P.map(([b, a]) => { const v = move(b); return Math.hypot(v[0] - a.rawX, v[1] - a.rawY, v[2] - a.rawZ); });
+            top = Math.max(top, d.reduce((t, x) => t + 1 / (1 + (x / d0) ** 2), 0) / L);
+            used = P.filter((_, i) => d[i] < Math.max(d0, 4.5));
+          }
+        }
+      }
+      line("Chain " + m.A[0].chain + " vs " + m.B[0].chain + ": TM-score about " + top.toFixed(3));
+    }
+    line("Scaled to the Structure 1 chain length. Above 0.5 usually means the same fold.");
+  }
+  function savePdb() {
+    if (!ready()) return;
+    const f = (v, w, d) => v.toFixed(d).padStart(w);
+    const rows = atoms.filter(a => a.model === 2).map((a, i) => {
+      const icode = a.resKey.slice((a.chain + ":" + a.resSeq).length + 2).slice(0, 1) || " ";
+      const name = a.name.length < 4 && a.element.length < 2 ? " " + a.name : a.name;
+      return (a.isHet ? "HETATM" : "ATOM  ") + String((i + 1) % 100000).padStart(5) + " " + name.padEnd(4).slice(0, 4) + " " + a.resName.slice(-3).padStart(3) + " " +
+        a.chain.split(":").pop().slice(0, 1) + String(a.resSeq).padStart(4).slice(-4) + icode + "   " + f(a.rawX, 8, 3) + f(a.rawY, 8, 3) + f(a.rawZ, 8, 3) + "  1.00" + f(a.bFactor, 6, 2) + "          " + a.element.padStart(2);
+    });
+    download("structure2_aligned.pdb", rows.join("\n") + "\nEND\n");
+    line("Saved structure2_aligned.pdb");
+  }
+  $("cmp2Form").addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b || b.closest("#cmp2Out")) return;
+    if (b.id === "cmp2Morph") return playMorph();
+    stopMorph();
+    if (b.dataset.show) { if (ready()) show(+b.dataset.show); }
+    else if (b.id === "cmp2Diff") differences();
+    else if (b.id === "cmp2Tm") tmScore();
+    else if (b.id === "cmp2Save") savePdb();
+  });
 })();
 </script>
 </body>
