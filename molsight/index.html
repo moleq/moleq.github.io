@@ -484,6 +484,10 @@ header select { background: #313436 !important; color: var(--fg) !important; }
         <div class="toggle-row"><label for="sideMode">Selected side chains</label><select id="sideMode"><option value="sticks">Sticks</option><option value="lines">Lines</option><option value="off">Off</option></select></div>
         <div class="toggle-row"><label for="labels">Label selected residues</label><input type="checkbox" id="labels" checked /></div>
         <div class="toggle-row"><label for="measureKind">Measure</label><select id="measureKind"><option value="2">Distance</option><option value="3">Angle</option><option value="4">Dihedral</option></select></div>
+        <div class="toggle-row"><label for="rdMode">Residue distance</label><select id="rdMode"><option value="closest">Closest atoms</option><option value="ca">CA to CA</option><option value="centre">Residue centres</option></select></div>
+        <div class="toggle-row" style="gap:6px"><input id="rdA" type="text" placeholder="Residue 1, e.g. A:45" autocomplete="off" style="flex:1;min-width:0"><input id="rdB" type="text" placeholder="Residue 2, e.g. A:112" autocomplete="off" style="flex:1;min-width:0"></div>
+        <div class="toggle-row" style="gap:6px"><button id="rdGo" style="flex:1">Measure residues</button><button id="rdSel" style="flex:1" title="Fill the boxes from two selected residues">Use selection</button></div>
+        <div id="rdOut" role="status" style="font-size:12px"></div>
         <button id="contactBtn">Polar contacts</button>
       </details>
       <details class="sidebar-section" open>
@@ -3728,7 +3732,7 @@ $("diagBtn").onclick = safe(() => {
     if (!ready()) return;
     const f = (v, w, d) => v.toFixed(d).padStart(w);
     const rows = atoms.filter(a => a.model === 2).map((a, i) => {
-      const icode = a.resKey.slice((a.chain + ":" + a.resSeq).length + 2).slice(0, 1) || " ";
+      const icode = a.resKey.slice((a.chain + ":" + a.resSeq).length).slice(0, 1) || " ";
       const name = a.name.length < 4 && a.element.length < 2 ? " " + a.name : a.name;
       return (a.isHet ? "HETATM" : "ATOM  ") + String((i + 1) % 100000).padStart(5) + " " + name.padEnd(4).slice(0, 4) + " " + a.resName.slice(-3).padStart(3) + " " +
         a.chain.split(":").pop().slice(0, 1) + String(a.resSeq).padStart(4).slice(-4) + icode + "   " + f(a.rawX, 8, 3) + f(a.rawY, 8, 3) + f(a.rawZ, 8, 3) + "  1.00" + f(a.bFactor, 6, 2) + "          " + a.element.padStart(2);
@@ -3746,6 +3750,59 @@ $("diagBtn").onclick = safe(() => {
     else if (b.id === "cmp2Tm") tmScore();
     else if (b.id === "cmp2Save") savePdb();
   });
+})();
+</script>
+<script>
+// distance between two residues, typed as chain:number (second structure: 2:A:45) or taken from the selection
+(() => {
+  const $ = id => document.getElementById(id), out = $("rdOut");
+  function residue(text) {
+    const m = text.trim().match(/^(?:(.+):)?(-?\d+)([A-Za-z]?)$/);
+    if (!m) throw new Error("Write residues as A:45, 45 or 2:A:45");
+    const hit = atoms.filter(a => !a.isHet && a.resSeq === +m[2] && (!m[1] || a.chain === m[1]) && (!m[3] || a.resKey.endsWith(m[3])));
+    if (!hit.length) throw new Error("Residue " + text.trim() + " not found");
+    const key = hit[0].resKey;
+    return hit.filter(a => a.resKey === key);
+  }
+  const label = r => r[0].resName + " " + r[0].resSeq + " (" + r[0].chain + ")";
+  const mid = r => ["rawX", "rawY", "rawZ"].map(k => r.reduce((t, a) => t + a[k], 0) / r.length);
+  const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+  const xyz = a => [a.rawX, a.rawY, a.rawZ];
+  $("rdGo").onclick = () => {
+    try {
+      const A = residue($("rdA").value), B = residue($("rdB").value), mode = $("rdMode").value;
+      let pair = null, d;
+      if (mode === "centre") d = dist(mid(A), mid(B));
+      else if (mode === "ca") {
+        const x = A.find(a => a.name === "CA"), y = B.find(a => a.name === "CA");
+        if (!x || !y) throw new Error("A chosen residue has no CA atom");
+        pair = [x, y]; d = dist(xyz(x), xyz(y));
+      } else {
+        d = Infinity;
+        for (const x of A) for (const y of B) { const t = dist(xyz(x), xyz(y)); if (t < d) { d = t; pair = [x, y]; } }
+      }
+      out.textContent = label(A) + " to " + label(B) + ": " + d.toFixed(2) + " Å" + (mode === "closest" ? " (" + pair[0].name + " to " + pair[1].name + ")" : "");
+      $("measureKind").value = "2";
+      measuredAtoms = pair || [];          // draws the line when two atoms define it
+      measureHud.style.display = "block"; measureHud.textContent = "Result: " + d.toFixed(2) + " Å";
+      render();
+    } catch (e) { out.textContent = e.message; }
+  };
+  $("rdSel").onclick = () => {
+    const keys = [...new Set([...sele].map(i => atoms[i].resKey))];
+    if (keys.length !== 2) { out.textContent = "Select exactly two residues first (click one, shift-click the other). Now: " + keys.length; return; }
+    const name = k => { const a = atoms.find(x => x.resKey === k); return a.chain + ":" + a.resSeq + (k.slice((a.chain + ":" + a.resSeq).length)); };
+    $("rdA").value = name(keys[0]); $("rdB").value = name(keys[1]); $("rdGo").click();
+  };
+  for (const id of ["rdA", "rdB"]) $(id).addEventListener("keydown", e => { if (e.key === "Enter") $("rdGo").click(); });
+})();
+</script>
+<script>
+// close the Compare menu when clicking elsewhere or pressing Escape
+(() => {
+  const menu = document.getElementById("cmp2Menu");
+  document.addEventListener("pointerdown", e => { if (menu.open && !menu.contains(e.target)) menu.open = false; }, true);
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary").focus(); } });
 })();
 </script>
 </body>
