@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MolTable – chemical structure table</title>
+<meta name="claude:search" content="A browser-based table for chemical compound lists, in the spirit of DataWarrior. Load SMILES, CSV or SDF files, see 2D structures with calculated MW, logP, logS, TPSA and H-bond counts, filter by ranges or substructure, and select compounds by dragging on a linked scatter plot.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Crect width='32' height='32' rx='7' fill='%231A1A1A'/%3E%3Cpath d='M16 3l11.3 6.5v13L16 29 4.7 22.5v-13z' stroke='%23FD7B41' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M10 12.5h12M10 19.5h12M15 9.5v13' stroke='%232EC4B6' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdn.jsdelivr.net/npm/openchemlib@7.5.0/dist/openchemlib-full.js"></script>
+<script>window.OCL||document.write('<script src="https://cdn.jsdelivr.net/npm/openchemlib@7.4.3/dist/openchemlib-full.js"><\/script>')</script>
+<style>
+:root{--bg:#1A1A1A;--sf:#242627;--el:#313436;--ink:#DDDCDB;--mut:#BDBBB9;--ln:#474B4E;--ac:#2EC4B6;--or:#FD7B41;--pe:#EDBF9B;--onor:#202224;--hl:#2EC4B6;--hlbg:#173a3a;--inv:invert(.92) hue-rotate(180deg);color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:14px 20px;border-bottom:2px solid var(--ac);background:var(--sf)}
+h1{font-size:19px;margin:0;font-weight:600;color:var(--or);display:flex;align-items:center;gap:10px}
+h1 svg{width:30px;height:30px;flex:none}
+.sub{color:var(--mut);flex:1;min-width:140px}
+h2{font-size:13px;font-weight:600;margin:0 0 8px;color:var(--ac)}
+button,.btn,select,input[type=text],input[type=search]{font:inherit;color:var(--ink);background:var(--el);border:1px solid var(--ln);border-radius:6px;padding:5px 10px}
+button,.btn{cursor:pointer}button:hover,.btn:hover{border-color:var(--ac)}
+button:focus-visible,.btn:focus-within,input:focus-visible,select:focus-visible,canvas:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+button.p,label.btn{background:var(--or);color:var(--onor);border-color:var(--or);font-weight:600}
+input[type=checkbox]{accent-color:var(--ac)}
+#msg{padding:0 20px}#msg p{margin:10px 0 0;padding:8px 12px;border-left:3px solid var(--or);background:var(--el)}
+main{display:grid;grid-template-columns:minmax(280px,360px) minmax(0,1fr);gap:16px;padding:16px 20px;align-items:start}
+@media (max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+aside{display:grid;gap:16px}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:12px}
+.card input[type=search]{width:100%;margin-bottom:8px}
+.fr{display:grid;grid-template-columns:48px 1fr 1fr;gap:6px;align-items:center;margin-bottom:5px}
+.fr span{color:var(--mut)}
+.fr input{width:100%;padding:3px 6px;border:1px solid var(--ln);border-radius:5px;background:var(--el);color:var(--ink);font:inherit;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.axes{display:flex;gap:6px;margin-bottom:6px}.axes select{flex:1;min-width:0}
+canvas{width:100%;height:300px;display:block;touch-action:none;cursor:crosshair}
+.hint{color:var(--mut);font-size:12px;margin:6px 0 0}
+.qbox{border:1px dashed var(--ln);border-radius:8px;min-height:112px;display:flex;align-items:center;justify-content:center;color:var(--mut);padding:6px;text-align:center;font-size:12px;margin-bottom:6px}
+.qbox.over{border-color:var(--ac);background:var(--el)}
+#qprev svg{display:block;filter:var(--inv)}
+#edlg{width:min(760px,94vw)}
+.edw{border:1px solid var(--ln);border-radius:6px;overflow:hidden;margin-bottom:10px}
+#edit{background:#fff;color:#202224;color-scheme:light;filter:invert(.9) hue-rotate(180deg) brightness(1.1)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+#edlg{border-color:var(--ac)}
+#edit svg,#edit canvas{background:#fff}
+.th[draggable=true]{cursor:grab}
+#qmode{width:100%;margin-bottom:8px}
+#simc{display:grid;gap:6px;margin-bottom:8px}#simc select{width:100%}
+#simc label{color:var(--mut);font-size:12px}#simc label b{color:var(--ink)}
+#thr{width:100%;accent-color:var(--ac)}
+.sl{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;max-height:340px;overflow:auto}
+.sc{position:relative;padding:4px;background:var(--el);border:1px solid var(--ln);border-radius:6px;cursor:pointer}
+.sc.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
+.sc svg{display:block;width:100%;height:auto;filter:var(--inv)}
+.sc b{position:absolute;top:3px;right:6px;font-size:12px;color:var(--or)}
+#count{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:8px;color:var(--mut)}
+.tw{overflow:auto;max-height:calc(100vh - 130px);border:1px solid var(--ln);border-radius:8px;background:var(--sf)}
+table{border-collapse:collapse;width:100%}
+th,td{padding:6px 10px;text-align:left;border-bottom:1px solid var(--ln);vertical-align:middle;white-space:nowrap}
+th{font-weight:600;font-size:13px;cursor:pointer;user-select:none;position:sticky;top:0;background:var(--sf)}
+th.ns{cursor:default}
+td.n{text-align:right;font-variant-numeric:tabular-nums}th.n{text-align:right}
+tr.sel td{background:var(--hlbg)}tbody tr{cursor:pointer}tbody tr:hover td{background:var(--bg)}tbody tr.sel:hover td{background:var(--hlbg)}
+.th{width:132px;padding:2px 6px}.th svg{display:block;width:120px;height:84px;filter:var(--inv)}
+tbody tr[data-i]{height:90px}td.sp{padding:0;border:0;cursor:default}
+.tiles{display:flex;flex-wrap:wrap}
+td.gal{padding:4px;border:0;white-space:normal}tbody tr:hover td.gal{background:transparent}
+#fdet{margin-bottom:6px}#fdet summary{cursor:pointer;font-weight:600;color:var(--ac);padding:4px 0;margin-bottom:6px;user-select:none}
+#fdet summary:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.tile{position:relative;width:150px;height:118px;display:flex;align-items:center;justify-content:center;border:1px solid var(--ln);border-radius:8px;cursor:pointer;background:var(--sf)}
+.tile:hover{border-color:var(--ac)}.tile.sel{background:var(--hlbg);border-color:var(--ac)}.tile.act{outline:2px solid var(--or);outline-offset:-2px}
+.tile svg{display:block;width:120px;height:84px;filter:var(--inv);pointer-events:none}
+.tk{position:absolute;top:6px;left:6px;width:16px;height:16px;accent-color:var(--ac);cursor:pointer}
+.detail{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(360px,calc(100vw - 32px));max-height:calc(100vh - 100px);overflow:auto;background:var(--sf);border:1px solid var(--ac);border-radius:10px;padding:12px;box-shadow:0 8px 28px rgba(0,0,0,.5);z-index:5}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.dh b{color:var(--pe);overflow:hidden;text-overflow:ellipsis}
+.dsvg svg{display:block;margin:0 auto 8px;filter:var(--inv)}
+.detail dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0 0 10px}.detail dt{color:var(--mut)}
+.detail dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}.detail dd.sm{word-break:break-all;font-size:12px;text-align:left}
+.nm{max-width:220px;overflow:hidden;text-overflow:ellipsis}.nm small{display:block;color:var(--mut);font-size:11px;overflow:hidden;text-overflow:ellipsis}
+#pg{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:10px}
+.empty{padding:48px 16px;text-align:center;color:var(--mut)}.empty .row{justify-content:center}
+dialog{border:1px solid var(--ln);border-radius:10px;background:var(--sf);color:var(--ink);width:min(560px,92vw)}
+dialog textarea{width:100%;height:220px;font:13px/1.4 ui-monospace,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--ln);border-radius:6px;padding:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 3l11.3 6.5v13L16 29 4.7 22.5v-13z" stroke="#FD7B41" stroke-width="2" stroke-linejoin="round"/><path d="M10 12.5h12M10 19.5h12M15 9.5v13" stroke="#2EC4B6" stroke-width="1.8" stroke-linecap="round"/></svg>MolTable</h1><span class="sub">Chemical structure table</span>
+  <div class="row" style="margin:0">
+    <button id="bPaste">Paste SMILES</button>
+    <label class="btn">Open file<input id="file" type="file" accept=".smi,.txt,.csv,.tsv,.sdf" hidden></label>
+    <button id="bSample">Sample set</button>
+    <button id="bView">Show all columns</button>
+    <button id="bExp" class="p">Export CSV</button>
+  </div>
+</header>
+<div id="msg"></div>
+<main>
+  <aside>
+    <section class="card">
+      <h2>Filters</h2>
+      <input type="search" id="q" placeholder="Search name or SMILES" aria-label="Search name or SMILES">
+      <select id="sortSel" aria-label="Sort by" style="width:100%;margin-bottom:8px"></select>
+      <select id="qmode" aria-label="Query mode"><option value="sub">Substructure match</option><option value="sim">Similarity search</option><option value="scaf">Scaffold match</option></select>
+      <div id="simc" hidden>
+        <select id="smeth" aria-label="Similarity method">
+          <option value="morgan">Circular (ECFP-like, radius 2)</option>
+          <option value="ocl">OpenChemLib FragFp (substructure keys)</option>
+          <option value="ap">Atom pairs</option>
+          <option value="path">Linear paths (up to 6 bonds)</option>
+          <option value="desc">Physicochemical properties</option>
+        </select>
+        <label>Minimum similarity: <b id="thv">0.40</b><input type="range" id="thr" min="0" max="1" step="0.05" value="0.4"></label>
+      </div>
+      <div id="qbox" class="qbox"><div id="qprev">Drop a structure from the table here, or draw one</div></div>
+      <div class="row" style="margin:0 0 8px"><button id="bDraw">Draw query…</button><button id="bQclr">Clear query</button></div>
+      <input type="search" id="sub" placeholder="Substructure SMILES, e.g. c1ccccc1C(=O)O" aria-label="Substructure SMILES">
+      <details id="fdet"><summary id="fsum">Property filters</summary><div id="flt"></div></details>
+      <div class="row">
+        <label><input type="checkbox" id="onlySel"> Selected only</label>
+        <button id="bClr">Clear filters</button><button id="bDesel">Clear selection</button>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Scaffolds</h2>
+      <div class="row" style="margin:0 0 8px"><button id="bScaf">Analyze scaffolds</button><button id="bScafClr" hidden>Clear scaffold filter</button></div>
+      <div id="scaflist" class="sl"></div>
+    </section>
+    <section class="card">
+      <h2>Plot</h2>
+      <div class="axes"><select id="px" aria-label="X axis"></select><select id="py" aria-label="Y axis"></select></div>
+      <canvas id="plot" tabindex="0" aria-label="Scatter plot of compounds"></canvas>
+      <p class="hint">Drag to select, Shift adds to the selection, click a point to toggle it. Faded points are filtered out.</p>
+    </section>
+  </aside>
+  <section>
+    <div id="count"></div>
+    <div class="tw"><table id="t"></table></div>
+    <div id="pg"></div>
+  </section>
+</main>
+<div id="detail" class="detail" hidden></div>
+<dialog id="edlg">
+  <h2>Draw a substructure query</h2>
+  <div class="edw"><div id="edit" style="width:100%;height:480px"></div></div>
+  <div class="row"><button id="eOk" class="p">Search</button><button id="eX">Cancel</button></div>
+</dialog>
+<dialog id="dlg">
+  <h2>Paste compounds</h2>
+  <textarea id="ta" placeholder="One per line: SMILES followed by an optional name&#10;CC(=O)Oc1ccccc1C(=O)O aspirin"></textarea>
+  <div class="row"><button id="dOk" class="p">Load</button><button id="dX">Cancel</button></div>
+</dialog>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const BASE=[['mw','MW',1],['logp','logP',2],['logs','logS',2],['tpsa','TPSA',1],['hbd','HBD',0],['hba','HBA',0],['rot','RotB',0]];
+const SAMPLE=`CC(=O)Oc1ccccc1C(=O)O Aspirin
+Cn1cnc2c1c(=O)n(C)c(=O)n2C Caffeine
+CC(C)Cc1ccc(cc1)C(C)C(=O)O Ibuprofen
+CC(=O)Nc1ccc(O)cc1 Paracetamol
+CN(C)C(=N)NC(=N)N Metformin
+CN1C(=O)CN=C(c2ccccc2)c2cc(Cl)ccc21 Diazepam
+CN1CCC23C4C1CC5=C2C(=C(C=C5)O)OC3C(C=C4)O Morphine
+CCCc1nn(C)c2c1nc([nH]c2=O)-c1cc(ccc1OCC)S(=O)(=O)N1CCN(C)CC1 Sildenafil
+OC(=O)C1=CN(C2CC2)c2cc(N3CCNCC3)c(F)cc2C1=O Ciprofloxacin
+CC(C)c1c(C(=O)Nc2ccccc2)c(-c2ccccc2)c(-c2ccc(F)cc2)n1CCC(O)CC(O)CC(=O)O Atorvastatin
+COc1ccc2[nH]c(nc2c1)S(=O)Cc1ncc(C)c(OC)c1C Omeprazole
+CC(C)NCC(O)COc1cccc2ccccc12 Propranolol
+Cc1ccc(NC(=O)c2ccc(CN3CCN(C)CC3)cc2)cc1Nc1nccc(n1)-c1cccnc1 Imatinib
+CC(=O)CC(c1ccccc1)c1c(O)c2ccccc2oc1=O Warfarin
+NCCc1ccc(O)c(O)c1 Dopamine`;
+
+let num=[],txt=[],rows=[],view=[],sel=new Set(),fl={},sk=null,sd=1,page=0,subKey='',subHit=null;
+const PS=50;
+
+function msg(t){$('msg').innerHTML=t?'<p>'+esc(t)+'</p>':''}
+
+/* ---------- parsing ---------- */
+function split(l,d){const o=[];let c='',q=false;for(const ch of l){if(ch=='"')q=!q;else if(ch==d&&!q){o.push(c);c=''}else c+=ch}o.push(c);return o}
+function parseSDF(t){
+  return t.split(/\$\$\$\$\r?\n?/).filter(b=>b.trim()).map(b=>{
+    const x={},re=/^>.*?<([^>]+)>.*\r?\n(.*)/gm;let m;
+    while((m=re.exec(b)))x[m[1]]=m[2].trim();
+    return{mb:b.split(/\r?\n>/)[0],name:(b.split(/\r?\n/)[0]||'').trim(),x,smi:''};
+  });
+}
+function parseText(t,fname){
+  if(/\$\$\$\$/.test(t)||/\.sdf$/i.test(fname||''))return parseSDF(t);
+  const L=t.split(/\r?\n/).filter(l=>l.trim()&&!l.startsWith('#'));
+  if(!L.length)return[];
+  const d=L[0].includes('\t')?'\t':(L[0].includes(',')?',':null);
+  if(d){
+    const h=split(L[0],d).map(s=>s.trim()),si=h.findIndex(s=>/smiles/i.test(s));
+    if(si>=0){
+      const ni=h.findIndex(s=>/^(name|id|compound|title)$/i.test(s));
+      return L.slice(1).map(l=>{
+        const c=split(l,d),x={};
+        h.forEach((k,j)=>{if(j!==si&&j!==ni&&k)x[k]=(c[j]||'').trim()});
+        return{smi:(c[si]||'').trim(),name:ni>=0?(c[ni]||'').trim():'',x};
+      });
+    }
+  }
+  return L.map(l=>{const m=l.trim().match(/^(\S+)\s*(.*)$/);return{smi:m[1],name:m[2],x:{}}});
+}
+
+/* ---------- loading and calculation ---------- */
+const WSRC=`self.window=self;let ok=false;
+try{importScripts('https://cdn.jsdelivr.net/npm/openchemlib@7.5.0/dist/openchemlib-core.js');ok=!!self.OCL}catch(e){}
+self.postMessage({ready:ok});
+self.onmessage=function(e){
+  const out=e.data.items.map(function(s){
+    try{const m=OCL.Molecule.fromSmiles(s);if(!m.getAllAtoms())return null;
+      const p=new OCL.MoleculeProperties(m),f=m.getMolecularFormula();
+      return[m.toSmiles(),f.formula,f.relativeWeight,p.logP,p.logS,p.polarSurfaceArea,p.donorCount,p.acceptorCount,p.rotatableBondCount]}
+    catch(x){return null}});
+  self.postMessage({out:out});
+};`;
+async function viaWorkers(strs,progress){
+  const n=Math.max(1,Math.min((navigator.hardwareConcurrency||4)-1,6)),ws=[];
+  let url;
+  try{
+    url=URL.createObjectURL(new Blob([WSRC],{type:'text/javascript'}));
+    await Promise.all(Array.from({length:n},()=>new Promise((res,rej)=>{
+      const w=new Worker(url),to=setTimeout(()=>rej(new Error('timeout')),12000);
+      ws.push(w);
+      w.onmessage=e=>{clearTimeout(to);e.data.ready?res():rej(new Error('no library'))};
+      w.onerror=()=>{clearTimeout(to);rej(new Error('worker error'))};
+    })));
+  }catch(e){ws.forEach(w=>w.terminate());if(url)URL.revokeObjectURL(url);return null}
+  const out=new Array(strs.length),CH=500;let next=0,done=0;
+  await Promise.all(ws.map(w=>new Promise(res=>{
+    const go=()=>{
+      if(next>=strs.length){res();return}
+      const st=next;next+=CH;
+      w.onmessage=e=>{const o=e.data.out;for(let k=0;k<o.length;k++)out[st+k]=o[k];done+=o.length;progress(done);go()};
+      w.postMessage({items:strs.slice(st,st+CH)});
+    };
+    w.onerror=()=>res();go();
+  })));
+  ws.forEach(w=>w.terminate());URL.revokeObjectURL(url);
+  return out;
+}
+async function load(items){
+  if(!window.OCL){msg('The chemistry library did not load. Check your connection and reload the page.');return}
+  const out=[];let bad=0,pre=null;
+  if(items.length>=3000&&window.Worker){
+    msg('Starting background workers…');
+    try{pre=await viaWorkers(items.map(it=>it.mb==null?it.smi:''),n=>msg('Calculating… '+n+' of '+items.length))}catch(e){pre=null}
+  }
+  let t0=performance.now();
+  for(let i=0;i<items.length;i++){
+    const it=items[i];
+    try{
+      let a=(pre&&it.mb==null)?pre[i]:undefined;
+      if(a===null)throw 0;
+      if(a===undefined){
+        const m=it.mb!=null?OCL.Molecule.fromMolfile(it.mb):OCL.Molecule.fromSmiles(it.smi);
+        if(!m.getAllAtoms())throw 0;
+        const p=new OCL.MoleculeProperties(m),f=m.getMolecularFormula();
+        a=[m.toSmiles(),f.formula,f.relativeWeight,p.logP,p.logS,p.polarSurfaceArea,p.donorCount,p.acceptorCount,p.rotatableBondCount];
+      }
+      out.push({i:out.length,smi:a[0],name:it.name||'',formula:a[1],x:it.x||{},v:{mw:a[2],logp:a[3],logs:a[4],tpsa:a[5],hbd:a[6],hba:a[7],rot:a[8]},t:{},fp:{}});
+    }catch(e){bad++}
+    if(performance.now()-t0>40){msg('Calculating… '+(i+1)+' of '+items.length);await new Promise(r=>setTimeout(r));t0=performance.now()}
+  }
+  const keys=[...new Set(out.flatMap(r=>Object.keys(r.x)))];
+  num=BASE.map(b=>b.slice());txt=[];
+  for(const k of keys){
+    const vals=out.map(r=>r.x[k]).filter(v=>v!==''&&v!=null);
+    if(vals.length&&vals.every(v=>isFinite(+v)))num.push([k,k,2]);else if(txt.length<4)txt.push(k);
+  }
+  for(const r of out){for(const [k] of num.slice(BASE.length)){const v=r.x[k];r.v[k]=(v===''||v==null)?null:+v}for(const k of txt)r.t[k]=r.x[k]||''}
+  num.splice(BASE.length,0,['sim','Sim',2]);for(const r of out)r.v.sim=null;
+  rows=out;sel=new Set();fl={};subKey='';simKey='';simBusy=false;simTok++;subTok++;subHit=null;sk=null;page=0;scafDone=false;scafSel='';$('scaflist').innerHTML='';cur=-1;$('detail').hidden=true;
+  $('q').value='';$('sub').value='';$('onlySel').checked=false;updatePreview();
+  msg(bad?bad+' of '+items.length+' entries could not be read and were skipped.':'');
+  buildUI();refresh();
+}
+
+/* ---------- UI ---------- */
+function buildUI(){
+  $('flt').innerHTML=num.map(([k,l])=>{
+    let a=1e99,b=-1e99;for(const r of rows){const v=r.v[k];if(v!=null){a=Math.min(a,v);b=Math.max(b,v)}}
+    const p=x=>isFinite(x)?(+x.toFixed(2)):'';
+    return `<div class="fr"><span>${esc(l)}</span><input type="text" inputmode="decimal" data-k="${esc(k)}" data-b="min" placeholder="${p(a)}" aria-label="${esc(l)} minimum"><input type="text" inputmode="decimal" data-k="${esc(k)}" data-b="max" placeholder="${p(b)}" aria-label="${esc(l)} maximum"></div>`;
+  }).join('');
+  const opts=num.map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join('');
+  $('px').innerHTML=opts;$('py').innerHTML=opts;$('px').value='mw';$('py').value='logp';
+  $('sortSel').innerHTML='<option value="">No sorting</option><option value="name|1">Name A–Z</option>'+num.map(([k,l])=>`<option value="${esc(k)}|1">${esc(l)} ↑</option><option value="${esc(k)}|-1">${esc(l)} ↓</option>`).join('');
+}
+$('flt').addEventListener('input',e=>{
+  const k=e.target.dataset.k;if(!k)return;
+  const g=b=>{const v=$('flt').querySelector(`[data-k="${CSS.escape(k)}"][data-b="${b}"]`).value.trim();return v===''||isNaN(+v)?null:+v};
+  const mn=g('min'),mx=g('max');
+  if(mn==null&&mx==null)delete fl[k];else fl[k]={min:mn,max:mx};
+  refresh();
+});
+let tmr;
+$('q').addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(refresh,150)});
+$('sub').addEventListener('input',()=>{updatePreview();clearTimeout(tmr);tmr=setTimeout(refresh,400)});
+$('onlySel').addEventListener('change',refresh);
+$('px').addEventListener('change',plot);$('py').addEventListener('change',plot);
+$('bClr').onclick=()=>{fl={};$('q').value='';$('sub').value='';updatePreview();$('onlySel').checked=false;$('flt').querySelectorAll('input').forEach(i=>i.value='');refresh()};
+$('bDesel').onclick=()=>{sel=new Set();$('onlySel').checked=false;refresh()};
+
+function refresh(){
+  if(!rows.length){draw();return}
+  const tq=$('q').value.trim().toLowerCase(),ss=$('sub').value.trim(),mode=$('qmode').value,thr=+$('thr').value;
+  if(mode==='sim')simRun(ss);else if(simKey){simTok++;simBusy=false;for(const r of rows)r.v.sim=null;simKey=''}
+  let qs=null;
+  if(mode==='scaf'&&ss){if(!scafDone)buildScaf();else{try{qs=scafSmi(ss)}catch(e){}if(!qs)msg('The query has no ring scaffold.')}}
+  if(mode==='sub'&&ss!==subKey){subKey=ss;subHit=null;subTok++;if(ss)subRun(ss)}
+  view=rows.filter(r=>{
+    if(tq&&!(r.name.toLowerCase().includes(tq)||r.smi.toLowerCase().includes(tq)))return false;
+    for(const k in fl){const v=r.v[k],f=fl[k];if(f.min!=null&&(v==null||v<f.min))return false;if(f.max!=null&&(v==null||v>f.max))return false}
+    if(mode==='sub'&&subHit&&!subHit.has(r.i))return false;
+    if(mode==='sim'&&ss&&!simBusy&&(r.v.sim==null||r.v.sim<thr))return false;
+    if(mode==='scaf'&&ss&&scafDone&&(!qs||r.scaf!==qs))return false;
+    if(scafSel&&r.scaf!==scafSel)return false;
+    if($('onlySel').checked&&!sel.has(r.i))return false;
+    return true;
+  });
+  if(sk){const n=num.some(c=>c[0]===sk);view.sort((a,b)=>{
+    let x=n?a.v[sk]:(sk==='name'?a.name:sk==='formula'?a.formula:a.t[sk]),y=n?b.v[sk]:(sk==='name'?b.name:sk==='formula'?b.formula:b.t[sk]);
+    if(x==null)return 1;if(y==null)return -1;
+    return(n?x-y:String(x).localeCompare(String(y)))*sd});}
+  page=0;$('t').parentNode.scrollTop=0;draw();
+}
+function draw(){table();plot();count();markScaf();syncSort();fcount()}
+function fcount(){const n=Object.keys(fl).length;$('fsum').textContent='Property filters'+(n?' ('+n+' active)':'')}
+function syncSort(){const e=$('sortSel'),v=sk?sk+'|'+sd:'';e.value=[...e.options].some(o=>o.value===v)?v:''}
+$('sortSel').addEventListener('change',e=>{const v=e.target.value;if(!v)sk=null;else{const a=v.split('|');sk=a[0];sd=+a[1]}refresh()});
+function count(){
+  $('count').innerHTML=rows.length?`<span>${view.length} of ${rows.length} compounds</span><span>${sel.size} selected</span>`:'';
+}
+
+let RH=90,rng='',rf=0,full=false,cur=-1;
+const svgc=new Map();
+function thumb(r){let s=svgc.get(r.i);if(s===undefined){try{s=OCL.Molecule.fromSmiles(r.smi).toSVG(120,84)}catch(e){s=''}if(svgc.size>1500)svgc.clear();svgc.set(r.i,s)}return s}
+function table(){
+  const t=$('t');
+  if(!rows.length){t.innerHTML='';$('pg').innerHTML='';
+    t.outerHTML='<table id="t"></table>';
+    $('t').innerHTML='<tbody><tr><td class="empty" style="white-space:normal"><p>No compounds loaded yet.</p><div class="row"><button class="p" onclick="$(\'bSample\').click()">Load the sample set</button><button onclick="$(\'bPaste\').click()">Paste SMILES</button></div><p>Accepts SMILES lists, CSV/TSV with a SMILES column, and SDF files.</p></td></tr></tbody>';return}
+  const th=(k,l,n,s=true)=>`<th class="${n?'n':''}${s?'':' ns'}" ${s?`data-k="${esc(k)}"`:''}>${esc(l)}${sk===k?(sd>0?' ▲':' ▼'):''}</th>`;
+  t.innerHTML='<thead><tr>'+th('','Structure',0,false)+th('name','Name',0)+th('formula','Formula',0)+num.map(c=>th(c[0],c[1],1)).join('')+txt.map(k=>th(k,k,0)).join('')+'</tr></thead><tbody></tbody>';
+  if(!full&&t.tHead)t.tHead.remove();$('pg').innerHTML='';rng='';body();
+}
+function body(){
+  const w=$('t').parentNode,tb=$('t').tBodies[0];if(!tb)return;
+  if(!full)return bodyTiles(w,tb);
+  const top=w.scrollTop,vh=w.clientHeight||600;
+  const a=Math.max(0,Math.floor(top/RH)-6),b=Math.min(view.length,Math.ceil((top+vh)/RH)+6),key=a+':'+b+':'+view.length;
+  if(key===rng)return;rng=key;
+  const cs=3+num.length+txt.length;
+  if(!view.length){tb.innerHTML=`<tr><td class="empty" colspan="${cs}">No compounds match the current filters.</td></tr>`;return}
+  let h=`<tr><td class="sp" colspan="${cs}" style="height:${a*RH}px"></td></tr>`;
+  for(let k=a;k<b;k++){
+    const r=view[k];
+    h+=`<tr data-i="${r.i}" class="${sel.has(r.i)?'sel':''}"><td class="th" draggable="true" title="Drag into the query box, or double-click to use as query">${thumb(r)}</td><td class="nm">${esc(r.name||'–')}<small title="${esc(r.smi)}">${esc(r.smi)}</small></td><td>${esc(r.formula)}</td>`
+      +num.map(([k2,,d])=>`<td class="n">${r.v[k2]==null?'':r.v[k2].toFixed(d)}</td>`).join('')+txt.map(k2=>`<td>${esc(r.t[k2])}</td>`).join('')+'</tr>';
+  }
+  h+=`<tr><td class="sp" colspan="${cs}" style="height:${(view.length-b)*RH}px"></td></tr>`;
+  tb.innerHTML=h;
+  const r0=tb.querySelector('tr[data-i]');
+  if(r0&&Math.abs(r0.offsetHeight-RH)>1){RH=r0.offsetHeight;rng='';body()}
+}
+const TW=150,TH=118;
+function bodyTiles(w,tb){
+  const cols=Math.max(1,Math.floor((w.clientWidth-8)/TW)),nr=Math.ceil(view.length/cols),top=w.scrollTop,vh=w.clientHeight||600;
+  const a=Math.max(0,Math.floor(top/TH)-2),b=Math.min(nr,Math.ceil((top+vh)/TH)+2),key='t'+a+':'+b+':'+view.length+':'+cols;
+  if(key===rng)return;rng=key;
+  if(!view.length){tb.innerHTML='<tr><td class="empty">No compounds match the current filters.</td></tr>';return}
+  let h=`<tr><td class="gal"><div style="height:${a*TH}px"></div><div class="tiles" style="width:${cols*TW}px">`;
+  for(let k=a*cols,e=Math.min(view.length,b*cols);k<e;k++){
+    const r=view[k],on=sel.has(r.i);
+    h+=`<div class="tile${on?' sel':''}${r.i===cur?' act':''}" data-i="${r.i}" draggable="true" title="${esc(r.name||r.smi)}"><input type="checkbox" class="tk" ${on?'checked':''} aria-label="Select compound">${thumb(r)}</div>`;
+  }
+  tb.innerHTML=h+`</div><div style="height:${(nr-b)*TH}px"></div></td></tr>`;
+}
+$('bView').onclick=()=>{full=!full;$('bView').textContent=full?'Structures only':'Show all columns';$('t').parentNode.scrollTop=0;table()};
+window.addEventListener('resize',()=>{rng='';body()});
+$('t').parentNode.addEventListener('scroll',()=>{if(!rf)rf=requestAnimationFrame(()=>{rf=0;body()})});
+function toggleSel(i,el){
+  sel.has(i)?sel.delete(i):sel.add(i);
+  if(el){el.classList.toggle('sel',sel.has(i));const c=el.querySelector('.tk');if(c)c.checked=sel.has(i)}
+  count();plot();if(cur===i)detailSel();
+}
+function showDetail(i){
+  cur=i;const r=rows[i],d=$('detail');let svg='';
+  try{svg=OCL.Molecule.fromSmiles(r.smi).toSVG(260,180)}catch(e){}
+  const props=num.filter(c=>r.v[c[0]]!=null).map(([k,l,dg])=>`<dt>${esc(l)}</dt><dd>${r.v[k].toFixed(dg)}</dd>`).join('');
+  const ex=txt.filter(k=>r.t[k]).map(k=>`<dt>${esc(k)}</dt><dd>${esc(r.t[k])}</dd>`).join('');
+  d.innerHTML=`<div class="dh"><b>${esc(r.name||'Compound '+(i+1))}</b><button id="dClose" aria-label="Close details">×</button></div><div class="dsvg">${svg}</div><dl><dt>SMILES</dt><dd class="sm">${esc(r.smi)}</dd><dt>Formula</dt><dd>${esc(r.formula)}</dd>${props}${ex}</dl><div class="row" style="margin:0"><button id="dSel"></button><button id="dQ">Use as query</button><button id="dCp">Copy SMILES</button></div>`;
+  d.hidden=false;detailSel();markAct();
+}
+function detailSel(){const b=$('dSel');if(b&&cur>=0)b.textContent=sel.has(cur)?'Deselect':'Select'}
+function markAct(){document.querySelectorAll('.tile').forEach(t=>t.classList.toggle('act',+t.dataset.i===cur))}
+$('detail').addEventListener('click',e=>{
+  const id=e.target.id;
+  if(id==='dClose'){cur=-1;$('detail').hidden=true;markAct()}
+  else if(id==='dSel')toggleSel(cur,document.querySelector(`.tile[data-i="${cur}"]`));
+  else if(id==='dQ')setQuery(rows[cur].smi);
+  else if(id==='dCp'){if(navigator.clipboard)navigator.clipboard.writeText(rows[cur].smi).catch(()=>{});e.target.textContent='Copied';setTimeout(()=>{e.target.textContent='Copy SMILES'},1200)}
+});
+$('t').parentNode.addEventListener('click',e=>{
+  const h=e.target.closest('th[data-k]');
+  if(h){const k=h.dataset.k;if(sk===k)sd=-sd;else{sk=k;sd=1}refresh();return}
+  const tile=e.target.closest('.tile');
+  if(tile){const i=+tile.dataset.i;if(e.target.classList.contains('tk'))toggleSel(i,tile);else showDetail(i);return}
+  const tr=e.target.closest('tbody tr[data-i]');
+  if(tr)toggleSel(+tr.dataset.i,tr);
+});
+
+/* ---------- scatter plot with brush selection ---------- */
+const cv=$('plot'),cx=cv.getContext('2d');let pts=[],br=null,baseImg=null;
+function plot(){
+  const W=cv.clientWidth,H=cv.clientHeight,d=window.devicePixelRatio||1;
+  if(drag&&baseImg&&baseImg.width===Math.floor(W*d)){cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cv.width,cv.height);cx.drawImage(baseImg,0,0);cx.setTransform(d,0,0,d,0,0);brushDraw();return}
+  cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);cx.clearRect(0,0,W,H);pts=[];
+  const xk=$('px').value,yk=$('py').value;if(!rows.length||!xk)return;
+  const ext=k=>{let a=1e99,b=-1e99;for(const r of rows){const v=r.v[k];if(v!=null){a=Math.min(a,v);b=Math.max(b,v)}}if(a===b){a-=1;b+=1}const p=(b-a)*.05;return[a-p,b+p]};
+  const[x0,x1]=ext(xk),[y0,y1]=ext(yk),L=42,B=28,T=8,R=10;
+  const sx=v=>L+(v-x0)/(x1-x0)*(W-L-R),sy=v=>H-B-(v-y0)/(y1-y0)*(H-B-T);
+  const ln=css('--ln'),mut=css('--mut'),ac=css('--or'),hl=css('--ac');
+  cx.strokeStyle=ln;cx.fillStyle=mut;cx.font='11px system-ui,sans-serif';cx.lineWidth=1;
+  for(let i=0;i<=4;i++){
+    const xv=x0+(x1-x0)*i/4,yv=y0+(y1-y0)*i/4,fx=Math.abs(x1-x0)>20?0:1,fy=Math.abs(y1-y0)>20?0:1;
+    cx.beginPath();cx.moveTo(sx(xv),T);cx.lineTo(sx(xv),H-B);cx.moveTo(L,sy(yv));cx.lineTo(W-R,sy(yv));cx.stroke();
+    cx.textAlign='center';cx.fillText(xv.toFixed(fx),sx(xv),H-B+13);
+    cx.textAlign='right';cx.fillText(yv.toFixed(fy),L-5,sy(yv)+4);
+  }
+  cx.textAlign='center';cx.fillText($('px').selectedOptions[0].text,(L+W-R)/2,H-3);
+  cx.save();cx.translate(10,(T+H-B)/2);cx.rotate(-Math.PI/2);cx.fillText($('py').selectedOptions[0].text,0,0);cx.restore();
+  const inV=new Set(view.map(r=>r.i));
+  const big=rows.length>4000;
+  const dot=(r,c,s)=>{const x=sx(r.v[xk]),y=sy(r.v[yk]);cx.fillStyle=c;if(big&&s<4)cx.fillRect(x-1.5,y-1.5,3,3);else{cx.beginPath();cx.arc(x,y,s,0,7);cx.fill()}return[x,y]};
+  cx.globalAlpha=.18;if(view.length<rows.length)for(const r of rows)if(!inV.has(r.i)&&r.v[xk]!=null&&r.v[yk]!=null)dot(r,mut,3);
+  cx.globalAlpha=.85;
+  for(const r of view){if(r.v[xk]==null||r.v[yk]==null)continue;const s=sel.has(r.i);const[x,y]=dot(r,s?hl:ac,s?5:3.5);pts.push({r,x,y})}
+  cx.globalAlpha=1;
+  const bc=document.createElement('canvas');bc.width=cv.width;bc.height=cv.height;bc.getContext('2d').drawImage(cv,0,0);baseImg=bc;
+  brushDraw();
+}
+function brushDraw(){
+  if(!br)return;const hl=css('--ac');
+  cx.strokeStyle=hl;cx.fillStyle=hl;cx.globalAlpha=.12;cx.fillRect(br.x0,br.y0,br.x1-br.x0,br.y1-br.y0);cx.globalAlpha=1;cx.strokeRect(br.x0,br.y0,br.x1-br.x0,br.y1-br.y0);
+}
+let drag=null;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);drag={x:e.offsetX,y:e.offsetY};br={x0:e.offsetX,y0:e.offsetY,x1:e.offsetX,y1:e.offsetY}});
+cv.addEventListener('pointermove',e=>{if(!drag)return;br={x0:Math.min(drag.x,e.offsetX),y0:Math.min(drag.y,e.offsetY),x1:Math.max(drag.x,e.offsetX),y1:Math.max(drag.y,e.offsetY)};plot()});
+cv.addEventListener('pointerup',e=>{
+  if(!drag)return;
+  const b=br,small=(b.x1-b.x0)<4&&(b.y1-b.y0)<4;drag=null;br=null;
+  if(small){
+    let best=null,bd=81;for(const p of pts){const dd=(p.x-e.offsetX)**2+(p.y-e.offsetY)**2;if(dd<bd){bd=dd;best=p}}
+    if(best){sel.has(best.r.i)?sel.delete(best.r.i):sel.add(best.r.i)}else if(!e.shiftKey)sel=new Set();
+  }else{
+    if(!e.shiftKey)sel=new Set();
+    for(const p of pts)if(p.x>=b.x0&&p.x<=b.x1&&p.y>=b.y0&&p.y<=b.y1)sel.add(p.r.i);
+  }
+  if($('onlySel').checked)refresh();else{table();plot();count()}
+});
+window.addEventListener('resize',plot);
+
+/* ---------- substructure query: drop a structure or draw one ---------- */
+function updatePreview(){
+  const v=$('sub').value.trim(),p=$('qprev');
+  if(v&&window.OCL){try{p.innerHTML=OCL.Molecule.fromSmiles(v).toSVG(170,110);return}catch(e){}}
+  p.textContent=v?'Not a valid SMILES':'Drop a structure from the table here, or draw one';
+}
+function setQuery(smi){$('sub').value=smi;updatePreview();refresh()}
+const qb=$('qbox');
+qb.addEventListener('dragover',e=>{e.preventDefault();qb.classList.add('over')});
+qb.addEventListener('dragleave',()=>qb.classList.remove('over'));
+qb.addEventListener('drop',e=>{e.preventDefault();qb.classList.remove('over');const s=(e.dataTransfer.getData('text/plain')||'').trim();if(s)setQuery(s)});
+const tw=$('t').parentNode;
+tw.addEventListener('dragstart',e=>{
+  const tr=e.target.closest&&e.target.closest('[data-i]');if(!tr)return;
+  e.dataTransfer.setData('text/plain',rows[+tr.dataset.i].smi);e.dataTransfer.effectAllowed='copy';
+});
+tw.addEventListener('dblclick',e=>{const el=e.target.closest('td.th,.tile');if(el)setQuery(rows[+el.closest('[data-i]').dataset.i].smi)});
+$('bQclr').onclick=()=>setQuery('');
+let ed=null;
+$('bDraw').onclick=()=>{
+  if(!window.OCL){msg('The chemistry library did not load, so the editor is unavailable.');return}
+  $('edlg').showModal();
+  try{
+    if(!ed){const SE=OCL.StructureEditor;ed=SE.createSVGEditor?SE.createSVGEditor('edit',1.5):SE.create('edit')}
+    const v=$('sub').value.trim();
+    if(v){try{ed.setSmiles(v)}catch(_){ed.setMolecule(OCL.Molecule.fromSmiles(v))}}
+    else{try{ed.setSmiles('')}catch(_){try{ed.clearAll()}catch(__){}}}
+  }catch(e){$('edlg').close();msg('Could not start the structure editor: '+(e&&e.message||e))}
+};
+$('eX').onclick=()=>$('edlg').close();
+$('eOk').onclick=()=>{
+  let m=null;try{m=ed&&ed.getMolecule()}catch(e){}
+  $('edlg').close();
+  if(m&&m.getAllAtoms()>0)setQuery(m.toSmiles());else if(m)setQuery('');
+};
+
+/* ---------- similarity search ---------- */
+let simKey='';
+function hs(a,b){let h=Math.imul(a^0x9e3779b9,0x85ebca6b)^Math.imul(b+0x7f4a7c15,0xc2b2ae35);h^=h>>>15;h=Math.imul(h,0x2c1b3c6d);h^=h>>>12;return h>>>0}
+function graph(m){
+  try{m.ensureHelperArrays(OCL.Molecule.cHelperRings)}catch(e){}
+  const n=m.getAllAtoms(),el=[],adj=[];
+  for(let i=0;i<n;i++){let a=0;try{a=m.isAromaticAtom(i)?1:0}catch(e){}el.push(m.getAtomicNo(i)*16+((m.getAtomCharge(i)||0)+4)*2+a);adj.push([])}
+  for(let b=0,nb=m.getAllBonds();b<nb;b++){
+    const i=m.getBondAtom(0,b),j=m.getBondAtom(1,b);let t=m.getBondOrder(b);
+    try{if(m.isAromaticBond(b))t=4}catch(e){}
+    adj[i].push([j,t]);adj[j].push([i,t]);
+  }
+  return{n,el,adj};
+}
+function morgan(g){
+  const bits=new Set();let cur=g.el.map((e,i)=>hs(e,g.adj[i].length));cur.forEach(h=>bits.add(h%2048));
+  for(let r=1;r<=2;r++){
+    cur=cur.map((h,i)=>{let v=h;for(const x of g.adj[i].map(([j,t])=>hs(cur[j],t)).sort((p,q)=>p-q))v=hs(v,x);return v});
+    cur.forEach(h=>bits.add(h%2048));
+  }
+  return bits;
+}
+function pairs(g){
+  const bits=new Set(),ty=g.el.map((e,i)=>hs(e,g.adj[i].length));
+  for(let a=0;a<g.n;a++){
+    const d=new Array(g.n).fill(-1),q=[a];d[a]=0;
+    for(let h=0;h<q.length;h++){const x=q[h];for(const[y]of g.adj[x])if(d[y]<0){d[y]=d[x]+1;q.push(y)}}
+    for(let b=a+1;b<g.n;b++)if(d[b]>0)bits.add(hs(hs(Math.min(ty[a],ty[b]),Math.max(ty[a],ty[b])),Math.min(d[b],30))%2048);
+  }
+  return bits;
+}
+function paths(g){
+  const bits=new Set();let cnt=0;
+  const fold=a=>{let h=7;for(const x of a)h=hs(h,x);return h};
+  const rec=(seq,vis,at,len)=>{
+    if(seq.length===1)bits.add(hs(seq[0],1)%2048);else bits.add(Math.min(fold(seq),fold(seq.slice().reverse()))%2048);
+    if(len>=6||cnt++>40000)return;
+    for(const[j,t]of g.adj[at]){if(vis.has(j))continue;vis.add(j);seq.push(t,g.el[j]);rec(seq,vis,j,len+1);seq.length-=2;vis.delete(j)}
+  };
+  for(let a=0;a<g.n;a++)rec([g.el[a]],new Set([a]),a,0);
+  return bits;
+}
+function fpSet(m,meth){
+  if(meth==='ocl'){const idx=m.getIndex(),s=new Set();for(let k=0;k<idx.length;k++)for(let b=0;b<32;b++)if((idx[k]>>>b)&1)s.add(k*32+b);return s}
+  const g=graph(m);return meth==='morgan'?morgan(g):meth==='ap'?pairs(g):paths(g);
+}
+function fp(m,meth){return Int32Array.from(fpSet(m,meth)).sort()}
+function tani(x,y){
+  let i=0,j=0,c=0;
+  while(i<x.length&&j<y.length){if(x[i]===y[j]){c++;i++;j++}else if(x[i]<y[j])i++;else j++}
+  const u=x.length+y.length-c;return u?c/u:0;
+}
+function calcP(m){const p=new OCL.MoleculeProperties(m);return{mw:m.getMolecularFormula().relativeWeight,logp:p.logP,logs:p.logS,tpsa:p.polarSurfaceArea,hbd:p.donorCount,hba:p.acceptorCount,rot:p.rotatableBondCount}}
+let simBusy=false,simTok=0,subTok=0;
+const tick=()=>new Promise(x=>setTimeout(x));
+async function simRun(ss){
+  const meth=$('smeth').value,key=ss+'|'+meth;
+  if(key===simKey)return;
+  simKey=key;const tok=++simTok,rs=rows;
+  const clr=()=>{for(const r of rs)r.v.sim=null};
+  if(!ss){clr();simBusy=false;return}
+  let qm;try{qm=OCL.Molecule.fromSmiles(ss)}catch(e){clr();simBusy=false;msg('The query SMILES is not valid.');return}
+  simBusy=true;
+  try{
+    if(meth==='desc'){
+      const ks=BASE.map(b=>b[0]),q=calcP(qm),mu={},sdv={};
+      for(const k of ks){
+        let s=0,n=0;for(const r of rs)if(r.v[k]!=null){s+=r.v[k];n++}
+        mu[k]=s/(n||1);let v=0;for(const r of rs)if(r.v[k]!=null)v+=(r.v[k]-mu[k])**2;sdv[k]=Math.sqrt(v/(n||1))||1;
+      }
+      for(const r of rs){let d=0;for(const k of ks)d+=((r.v[k]-q[k])/sdv[k])**2;r.v.sim=1/(1+Math.sqrt(d/ks.length))}
+    }else{
+      const qf=fp(qm,meth);let t0=performance.now();
+      for(let i=0;i<rs.length;i++){
+        if(tok!==simTok||rows!==rs)return;
+        const r=rs[i],c=r.fp[meth]||(r.fp={[meth]:fp(OCL.Molecule.fromSmiles(r.smi),meth)})[meth];
+        r.v.sim=tani(qf,c);
+        if(performance.now()-t0>40){msg('Similarity search… '+i+' of '+rs.length);await tick();t0=performance.now()}
+      }
+    }
+    if(tok!==simTok)return;
+    simBusy=false;msg('');sk='sim';sd=-1;refresh();
+  }catch(e){simBusy=false;simKey='';clr();msg('Similarity search failed: '+(e&&e.message||e))}
+}
+async function subRun(ss){
+  const tok=++subTok,rs=rows;let S;
+  try{const f=OCL.Molecule.fromSmiles(ss);f.setFragment(true);S=new OCL.SSSearcher();S.setFragment(f)}
+  catch(e){msg('The substructure SMILES is not valid, so it is being ignored.');return}
+  const hit=new Set();let t0=performance.now();
+  for(let i=0;i<rs.length;i++){
+    if(tok!==subTok||rows!==rs)return;
+    const r=rs[i];
+    try{S.setMolecule(OCL.Molecule.fromSmiles(r.smi));if(S.isFragmentInMolecule())hit.add(r.i)}catch(e){}
+    if(performance.now()-t0>40){msg('Substructure search… '+i+' of '+rs.length);await tick();t0=performance.now()}
+  }
+  if(tok!==subTok)return;
+  subHit=hit;msg('');refresh();
+}
+$('qmode').addEventListener('change',()=>{$('simc').hidden=$('qmode').value!=='sim';refresh()});
+$('smeth').addEventListener('change',refresh);
+$('thr').addEventListener('input',()=>{$('thv').textContent=(+$('thr').value).toFixed(2);refresh()});
+
+/* ---------- scaffold search (Bemis-Murcko) ---------- */
+let scafDone=false,scafSel='',scafBusy=false;
+function scafKeep(g){
+  const n=g.n,deg=g.adj.map(a=>a.length),core=new Array(n).fill(true),q=[];
+  for(let i=0;i<n;i++)if(deg[i]<=1)q.push(i);
+  while(q.length){const i=q.pop();if(!core[i])continue;core[i]=false;for(const[j]of g.adj[i])if(core[j]&&--deg[j]<=1)q.push(j)}
+  const keep=core.slice();
+  for(let i=0;i<n;i++)if(!core[i])for(const[j,t]of g.adj[i])if(core[j]&&t===2)keep[i]=true;
+  return keep;
+}
+function scafSmi(smi){
+  const m=OCL.Molecule.fromSmiles(smi),g=graph(m),keep=scafKeep(g);
+  if(!keep.some(Boolean))return '';
+  for(let i=g.n-1;i>=0;i--)if(!keep[i])m.deleteAtom(i);
+  try{m.stripStereoInformation()}catch(e){}
+  return m.toSmiles();
+}
+async function buildScaf(){
+  if(scafBusy)return;scafBusy=true;const rs=rows;
+  for(let i=0;i<rs.length;i++){
+    if(rows!==rs){scafBusy=false;return}
+    const r=rs[i];if(r.scaf==null){try{r.scaf=scafSmi(r.smi)}catch(e){r.scaf=''}}
+    if(i%100==99){msg('Finding scaffolds… '+(i+1)+' of '+rs.length);await new Promise(x=>setTimeout(x))}
+  }
+  scafBusy=false;scafDone=true;msg('');listScaf();refresh();
+}
+function listScaf(){
+  const c=new Map();let none=0;
+  for(const r of rows){if(!r.scaf){none++;continue}c.set(r.scaf,(c.get(r.scaf)||0)+1)}
+  const top=[...c].sort((a,b)=>b[1]-a[1]).slice(0,12);
+  $('scaflist').innerHTML=top.map(([s,n])=>{let v='';try{v=OCL.Molecule.fromSmiles(s).toSVG(110,76)}catch(e){}return `<button class="sc" data-s="${esc(s)}" title="${esc(s)}">${v}<b>${n}</b></button>`}).join('')
+    +`<p class="hint" style="grid-column:1/-1">${c.size} distinct scaffolds, ${none} compounds without a ring scaffold. Click one to filter.</p>`;
+  markScaf();
+}
+function markScaf(){
+  $('bScafClr').hidden=!scafSel;
+  document.querySelectorAll('.sc').forEach(b=>b.classList.toggle('on',b.dataset.s===scafSel));
+}
+$('bScaf').onclick=()=>{if(!rows.length){msg('Load compounds first.');return}scafDone?listScaf():buildScaf()};
+$('bScafClr').onclick=()=>{scafSel='';refresh()};
+$('scaflist').addEventListener('click',e=>{const b=e.target.closest('.sc');if(!b)return;scafSel=scafSel===b.dataset.s?'':b.dataset.s;refresh()});
+
+/* ---------- import / export ---------- */
+$('bPaste').onclick=()=>$('dlg').showModal();
+$('dX').onclick=()=>$('dlg').close();
+$('dOk').onclick=()=>{const t=$('ta').value;$('dlg').close();if(t.trim())load(parseText(t))};
+$('bSample').onclick=()=>load(parseText(SAMPLE));
+$('file').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  msg('Reading '+f.name+'…');load(parseText(await f.text(),f.name));e.target.value='';
+});
+$('bExp').onclick=()=>{
+  if(!rows.length){msg('Nothing to export yet.');return}
+  const src=sel.size?view.filter(r=>sel.has(r.i)):view;
+  const q=s=>'"'+String(s==null?'':s).replace(/"/g,'""')+'"';
+  const hd=['smiles','name','formula',...num.map(c=>c[1]),...txt];
+  const lines=[hd.map(q).join(',')].concat(src.map(r=>[r.smi,r.name,r.formula,...num.map(c=>r.v[c[0]]==null?'':r.v[c[0]]),...txt.map(k=>r.t[k])].map(q).join(',')));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}));
+  a.download='moltable-export.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+
+if(!window.OCL)msg('The chemistry library did not load. Check your connection and reload the page.');
+draw();
+</script>
+</body>
+</html>
