@@ -45,6 +45,34 @@
     font-size: 13px;
     z-index: 5;
   }
+  header button, header select, header label.btn, #pdbCode { height: 28px; box-sizing: border-box; font-size: 12.5px; line-height: 1; }
+  .auto-zoom { display: inline-flex; align-items: center; gap: 4px; height: 28px; font-size: 12.5px; cursor: pointer; margin: 0; }
+  body.hdr-hidden > header { display: none; }
+  #hdrHide { width: 28px; padding: 0; font-size: 11px; line-height: 1; }
+  #hdrShow { position: absolute; top: 6px; left: 6px; z-index: 6; width: 28px; height: 22px; padding: 0; font-size: 11px; line-height: 1; opacity: .85; }
+  #hdrShow:hover { opacity: 1; }
+  #stats:empty { display: none; }
+  #emptyState { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 24px; text-align: center; color: var(--text-muted); pointer-events: none; font-size: 14px; line-height: 1.5; }
+  #emptyState .es-title { font-size: 18px; font-weight: 600; color: var(--color-peach); }
+  #emptyState .es-hint { font-size: 12.5px; opacity: .8; }
+  .menu { position: relative; }
+  .menu > summary { list-style: none; cursor: pointer; height: 28px; box-sizing: border-box; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--border-subtle); border-radius: 5px; background: var(--bg-elevated); color: var(--text-main); font-size: 12.5px; user-select: none; }
+  .menu > summary::-webkit-details-marker { display: none; }
+  .menu > summary::after { content: ""; width: 5px; height: 5px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg) translateY(-2px); }
+  .menu[open] > summary::after { transform: rotate(-135deg) translateY(-1px); }
+  .menu .panel { position: absolute; top: calc(100% + 4px); left: 0; z-index: 30; min-width: 210px; display: flex; flex-direction: column; gap: 2px; padding: 6px; background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+  header .menu .panel button { height: auto; width: 100%; text-align: left; padding: 7px 10px; background: transparent; border-color: transparent; }
+  header .menu .panel button:hover { background: var(--bg-elevated); }
+  header label.btn { display: inline-flex; align-items: center; margin: 0; border: 1px solid var(--accent); }
+  @media (max-width: 640px) {
+    header { gap: 6px; padding: 6px 8px; font-size: 12px; }
+    header .control-group > span { display: none; }
+    header button, header label.btn { padding: 4px 8px; }
+    #pdbCode { width: 76px; }
+    header button, header select, header label.btn, #pdbCode, .menu > summary { height: 26px; }
+  }
+  .pdb-code { display: flex; align-items: center; gap: 4px; margin: 0; }
+  #pdbCode { width: 88px; padding: 5px 8px; text-transform: uppercase; }
   .brand {
     font-weight: 700;
     color: var(--color-peach);
@@ -108,12 +136,12 @@
     display: block;
     width: 100%;
     height: 100%;
-    cursor: grab;
+    cursor: default;
     touch-action: none;
   }
-  canvas:active { cursor: grabbing; }
+  canvas:active { cursor: default; }
   .sidebar {
-    width: 250px;
+    width: var(--sb-w, 250px);
     background: var(--bg-panel);
     border-left: 1px solid var(--border-subtle);
     display: flex;
@@ -255,6 +283,51 @@
     width: 20px; height: 56px; padding: 0; border-radius: 8px 0 0 8px; border-right: none;
     background: var(--bg-panel); color: var(--color-peach); font-size: 16px; }
   .main-area.side-hidden .sidebar { display: none; }
+  .main-area.side-hidden #sbGrip { display: none; }
+  #sbGrip { position: relative; flex: 0 0 7px; margin: 0 -3px; z-index: 5; cursor: ew-resize; touch-action: none; }
+  #sbGrip::after { content: ""; position: absolute; left: 1px; top: 50%; width: 5px; height: 56px; margin-top: -28px; border-radius: 3px; background: #2dd4bf; opacity: .5; }
+  #sbGrip:hover::after, #sbGrip.drag::after { opacity: 1; }
+
+  #cmp2Toggle { background: #0f766e !important; border-color: #2dd4bf !important; color: #fff !important; font-weight: 600; }
+  #cmp2Toggle:hover { background: #115e59 !important; }
+  #cmp2Dock { position: fixed; left: 10px; top: 48px; bottom: 10px; width: var(--dock-w, 330px); max-width: calc(100vw - 20px); z-index: 60; display: flex; background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: 10px; box-shadow: 0 8px 28px rgba(0,0,0,.45); font-size: 12.5px; }
+  #cmp2Dock[hidden], .dk-pane[hidden], #cmp2Pal[hidden] { display: none; }
+  #cmp2Form { display: flex; flex-direction: column; gap: 6px; width: 100%; min-height: 0; padding: 10px; margin: 0; }
+  .dk-head { cursor: move; user-select: none; touch-action: none; display: flex; justify-content: space-between; align-items: center; font-size: 13.5px; }
+  .dk-sec { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
+  .dk-tabs { display: flex; border-bottom: 1px solid var(--border-subtle); margin-top: 4px; }
+  #cmp2Form .dk-tabs button { flex: 1; background: transparent; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 6px 0; color: var(--text-muted); }
+  #cmp2Form .dk-tabs button.on { color: var(--text-main); border-bottom-color: #2dd4bf; }
+  .dk-pane { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; flex: 1 1 auto; min-height: 120px; }
+  .dk-row { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border: 1px solid transparent; border-radius: 6px; cursor: pointer; }
+  .dk-row.on { border-color: #2dd4bf; background: var(--bg-elevated); }
+  .dk-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dk-row small { color: var(--text-muted); }
+  .dk-res { display: flex; flex-direction: column; flex: 0 0 150px; min-height: 0; overflow: hidden; }
+  #cmp2Out { display: flex; flex-direction: column; gap: 3px; overflow-y: auto; flex: 1; }
+  #cmp2Out button { text-align: left; padding: 3px 6px; font-size: 12px; }
+  #cmp2Status { border-top: 1px solid var(--border-subtle); padding-top: 6px; font-size: 11.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #cmp2Form button { cursor: pointer; }
+  #cmp2Go { background: #0f766e; color: #fff; border-color: #2dd4bf; text-align: center; }
+  #cmp2Form label.btn { display: inline-flex; align-items: center; padding: 4px 8px; border: 1px solid var(--border-subtle); border-radius: 6px; cursor: pointer; }
+  .cmp2-row { display: flex; align-items: center; gap: 6px; }
+  .cmp2-row > label[for] { width: 78px; }
+  .cmp2-row input[type="text"], .cmp2-row select { flex: 1; min-width: 0; padding: 5px 8px; }
+  .cmp2-fold > summary { cursor: pointer; padding: 3px 0; user-select: none; }
+  .cmp2-fold[open] > summary { margin-bottom: 4px; }
+  .cmp2-fold > .cmp2-row { margin-bottom: 4px; }
+  .cmp2-tools { display: flex; flex-wrap: wrap; gap: 4px; }
+  .cmp2-tools button { flex: 1 0 auto; text-align: center; }
+  #cmp2Grip { position: absolute; top: 0; bottom: 0; right: -7px; width: 14px; cursor: ew-resize; touch-action: none; }
+  #cmp2Grip::after { content: ""; position: absolute; left: 4px; top: 50%; width: 6px; height: 56px; margin-top: -28px; border-radius: 3px; background: #2dd4bf; opacity: .55; box-shadow: 0 0 0 1px var(--bg-dark); }
+  #cmp2Grip:hover::after, #cmp2Grip.drag::after { opacity: 1; }
+  #cmp2Dock svg.ic, #cmp2Toggle svg.ic { width: 14px; height: 14px; margin-right: 5px; vertical-align: -2px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .dk-hint { color: var(--text-muted); font-size: 11.5px; }
+  #cmp2Pal { position: fixed; top: 18%; left: 50%; transform: translateX(-50%); width: min(440px, 92vw); z-index: 100; padding: 8px; background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: 10px; box-shadow: 0 12px 36px rgba(0,0,0,.55); }
+  #cmp2PalIn { width: 100%; box-sizing: border-box; padding: 8px 10px; }
+  #cmp2PalList { max-height: 260px; overflow-y: auto; margin-top: 6px; }
+  #cmp2PalList div { padding: 6px 10px; border-radius: 6px; cursor: pointer; }
+  #cmp2PalList div.on { background: var(--bg-elevated); outline: 1px solid #2dd4bf; }
 </style>
 
 
@@ -334,7 +407,12 @@ header select { background: #313436 !important; color: var(--fg) !important; }
       Open file
       <input type="file" id="fileInput" accept=".pdb,.ent,.txt,.cif,.mmcif,.json" />
     </label>
-    <button id="demoBtn">Load Demo</button>
+    <form id="pdbForm" class="pdb-code" title="Fetch a structure from RCSB by its 4-character PDB code">
+      <input id="pdbCode" type="text" maxlength="4" placeholder="PDB code" autocomplete="off" spellcheck="false" aria-label="PDB code">
+      <button type="submit" id="fetchBtn">Fetch</button>
+    </form>
+
+    <button type="button" id="cmp2Toggle" title="Compare structures (Ctrl+K for commands)">Compare</button>
 
     <div class="control-group">
       <span>Show:</span>
@@ -360,21 +438,32 @@ header select { background: #313436 !important; color: var(--fg) !important; }
     </div>
 
     <button id="bgBtn">Dark / white</button>
-    <div class="control-group"><span>Selected:</span>
-      <select id="sideTop" title="How selected amino acid side chains are drawn"><option value="sticks">Stick</option><option value="lines">Line</option><option value="off">Off</option></select>
-      <button id="labelTop" title="Label the selected amino acids">Labels</button></div>
     <button id="spinBtn">Spin</button>
     <button id="centerBtn">Center</button>
-    <button id="snapBtn">PNG</button>
-    <button id="figBtn" title="3000 px wide">Figure PNG</button>
+    <button id="zoomSelBtn" title="Zoom to the current selection">Zoom</button>
+    <label class="auto-zoom" title="Zoom in automatically whenever you select residues or atoms"><input type="checkbox" id="autoZoom" /> Auto-zoom</label>
+    <details class="menu" id="exportMenu">
+      <summary>Export</summary>
+      <div class="panel">
+        <button id="snapBtn" title="Save what is on screen as a PNG">Save PNG</button>
+        <button id="figBtn" title="3000 px wide, follows the Transparent background setting">Figure PNG (3000 px)</button>
+        <button id="saveBtn" title="Save views, colours and selections to a JSON file">Save session</button>
+      </div>
+    </details>
+    <button id="hdrHide" type="button" title="Hide the top menu ( [ )" aria-label="Hide the top menu" style="margin-left:auto">&#9650;</button>
   </header>
 
   <div class="main-area">
     <div id="canvas-wrap">
       <canvas id="scene"></canvas>
+      <div id="emptyState">
+        <div class="es-title">No structure loaded</div>
+        <div>Open a file, fetch a structure by PDB code, or open a saved session</div>
+        <div class="es-hint">You can also drag and drop a file onto this window</div>
+      </div>
       <div class="tooltip" id="tooltip"></div>
       <div class="hud-bottom">
-        <div class="hud-pill" id="stats">Initializing viewer...</div>
+        <div class="hud-pill" id="stats"></div>
         <div class="hud-pill" id="measureHud" style="display:none; color:#facc15;"></div>
       </div>
     </div>
@@ -411,7 +500,11 @@ header select { background: #313436 !important; color: var(--fg) !important; }
         <div class="toggle-row"><label for="sideMode">Selected side chains</label><select id="sideMode"><option value="sticks">Sticks</option><option value="lines">Lines</option><option value="off">Off</option></select></div>
         <div class="toggle-row"><label for="labels">Label selected residues</label><input type="checkbox" id="labels" checked /></div>
         <div class="toggle-row"><label for="measureKind">Measure</label><select id="measureKind"><option value="2">Distance</option><option value="3">Angle</option><option value="4">Dihedral</option></select></div>
-        <button id="contactBtn">Polar contacts</button> <button id="saveBtn">Save session</button>
+        <div class="toggle-row"><label for="rdMode">Residue distance</label><select id="rdMode"><option value="closest">Closest atoms</option><option value="ca">CA to CA</option><option value="centre">Residue centres</option></select></div>
+        <div class="toggle-row" style="gap:6px"><input id="rdA" type="text" placeholder="Residue 1, e.g. A:45" autocomplete="off" style="flex:1;min-width:0"><input id="rdB" type="text" placeholder="Residue 2, e.g. A:112" autocomplete="off" style="flex:1;min-width:0"></div>
+        <div class="toggle-row" style="gap:6px"><button id="rdGo" style="flex:1">Measure residues</button><button id="rdSel" style="flex:1" title="Fill the boxes from two selected residues">Use selection</button></div>
+        <div id="rdOut" role="status" style="font-size:12px"></div>
+        <button id="contactBtn">Polar contacts</button>
       </details>
       <details class="sidebar-section" open>
         <summary class="sidebar-title">Interactions</summary>
@@ -769,13 +862,17 @@ header select { background: #313436 !important; color: var(--fg) !important; }
       return a => { const v = sub(raw(a), cm); return R.map((row, i) => dot(row, v) + cr[i]); };
     }
 
-    function addStructure(text, name) {
+    function inPart(a, part) {
+      return !part || ((!part.chain || a.chain === part.chain) && a.resSeq >= part.from && a.resSeq <= part.to);
+    }
+
+    function addStructure(text, name, part) {
       if (!atoms.length) return loadText(text, name);
       const base = atoms, model = sources.length + 1;
       const moving = parsePDB(text);
       const traces = list => [...Map.groupBy(list.filter(a => !a.isHet && a.name === "CA"), a => a.chain).values()].filter(c => c.length >= 3 && c.length < 4000);
       let best = null;
-      for (const ref of traces(base.filter(a => a.model === 1))) for (const mob of traces(moving)) {
+      for (const ref of traces(base.filter(a => a.model === 1 && inPart(a, part?.ref)))) for (const mob of traces(moving.filter(a => inPart(a, part?.mob)))) {
         const r = pairUp(ref, mob);
         if (!best || r.score > best.score) best = r;
       }
@@ -794,7 +891,7 @@ header select { background: #313436 !important; color: var(--fg) !important; }
       moving.forEach((a, i) => { [a.rawX, a.rawY, a.rawZ] = placed[i]; a.model = model; a.chain = model + ":" + a.chain; a.resKey = model + ":" + a.resKey; });
       atoms = base.concat(moving);
       normalize(atoms);
-      sources.push({ text, name });
+      sources.push({ text, name, part });
       buildTopology(atoms);
       sele = new Set(); contacts = []; measuredAtoms = []; pocket = null; pivot = null;
       colorModeEl.value = "chain"; styleVersion++; meshKey = "";
@@ -802,6 +899,7 @@ header select { background: #313436 !important; color: var(--fg) !important; }
       const msg = name + ": RMSD " + rmsd.toFixed(2) + " Å over " + used.length + " of " + best.pairs.length + " CA pairs, " + Math.round(100 * same / best.pairs.length) + "% identity";
       document.getElementById("alignInfo").textContent = msg;
       cmdStatus.textContent = msg;
+      return { r: best.pairs[0][1].chain, m: best.pairs[0][0].chain, msg };
     }
 
     // smooth Gaussian molecular surface, meshed by marching tetrahedra
@@ -1005,13 +1103,20 @@ header select { background: #313436 !important; color: var(--fg) !important; }
 
     function getAtomColor(a) {
       const c = baseAtomColor(a);
-      return selOn && sele.size && sele !== siteSel && a.element === "C" && sele.has(a.idx) ? tint(c, selColor, 0.7) : c;
+      return selOn && sele.size && sele !== siteSel && !a.col && !(a.sideCol && a.name !== "CA") && a.element === "C" && sele.has(a.idx) ? tint(c, selColor, 0.7) : c;
     }
     function baseAtomColor(a) {
+      // side chain colour also applies when the whole structure is drawn as sticks
+      if (a.sideCol && a.name !== "CA" && ["sticks","ballstick"].includes(repModeEl.value)) return a.sideCol;
       if (a.col) return a.col;
       if (hetColor && a.isHet && !a.isWater && (!hetCarbonOnly || a.element === "C")) return hetColor;
       if (pocket && a.element === "C" && pocket.ids.has(a.idx)) return "#d946ef";
       const mode = colorModeEl.value;
+      if (mode === "sasa") return window.exposureColor(a);
+      if (mode === "flex") return window.flexColor(a);
+      if (mode === "cons") return window.conservationColor(a);
+      if (mode === "dev") return window.deviationColor(a);
+      if (mode === "plddt") return a.isHet ? ELEMENT_COLORS[a.element] || "#f97316" : a.bFactor > 90 ? "#0053d6" : a.bFactor > 70 ? "#65cbf3" : a.bFactor > 50 ? "#ffdb13" : "#ff7d45";
       if (mode === "chain") {
         return CHAIN_COLORS[(chainIndexMap.get(a.chain) || 0) % CHAIN_COLORS.length];
       }
@@ -1305,10 +1410,11 @@ header select { background: #313436 !important; color: var(--fg) !important; }
         if (inRep || (b.a.sticks && b.b.sticks)) stick(of(b.a), b.a, b.b, rep === "ballstick" ? 0.13 : 0.2, big ? 6 : 14);
       }
       const side = document.getElementById("sideMode").value;
-      if (trace && side !== "off") {
-        const keys = new Set([...sele].map(i => atoms[i].resKey));
+      const pins = window.pinnedSide || new Set();
+      if (trace && (side !== "off" || pins.size)) {
+        const keys = new Set([...pins, ...(side === "off" ? [] : [...sele].map(i => atoms[i].resKey))]);
         const inSide = a => keys.has(a.resKey) && !a.isHet && (!["N","C","O","OXT"].includes(a.name) || pocket?.backbone.has(a.resKey)) && isAtomVisible(a);
-        const paint = a => a.element === "C" ? a.col || ELEMENT_COLORS.C : ELEMENT_COLORS[a.element] || "#a855f7";
+        const paint = a => a.element === "C" ? a.sideCol || a.col || ELEMENT_COLORS.C : ELEMENT_COLORS[a.element] || "#a855f7";
         const r = side === "lines" ? 0.06 : 0.18;
         for (const b of bonds) if (inSide(b.a) && inSide(b.b)) stick(solid, b.a, b.b, r, 10, paint);
         for (const a of atoms) if (inSide(a)) sphere(solid, { x: a.x, y: a.y, z: a.z, col: paint(a) }, r, 10);
@@ -1685,9 +1791,9 @@ header select { background: #313436 !important; color: var(--fg) !important; }
     const CONTROLS = ["repMode","colorMode","sideMode","showHet","showWater","fogToggle","labels","transBg","surfMode","surfColor","surfOpacity","surfQuality"];
     function saveSession() {
       const controls = CONTROLS.map(id => { const el = document.getElementById(id); return el.type === "checkbox" ? el.checked : el.value; });
-      download("session.json", JSON.stringify({ sources, controls, pins: [...(window.pinned || [])], offsets: window.labelOffsets, view: [rotX, rotY, zoom, panX, panY], bgColor, opacity,
+      download("session.json", JSON.stringify({ sources, controls, pins: [...(window.pinned || [])], sidePins: [...(window.pinnedSide || [])], groups: window.resGroups, offsets: window.labelOffsets, view: [rotX, rotY, zoom, panX, panY], bgColor, opacity,
         ss: SS_COLORS, het: [hetColor, hetCarbonOnly], asm: asmId, hl: [selColor, selOn], sele: [...sele], chains: [...visibleChains],
-        styles: atoms.map(a => [a.col || 0, !!a.sticks, !!a.spheres, !!a.hidden]) }));
+        styles: atoms.map(a => [a.col || 0, !!a.sticks, !!a.spheres, !!a.hidden, a.sideCol || 0]), cmp2: window.cmp2Save?.() }));
     }
     function openText(text, name) {
       if (!name.toLowerCase().endsWith(".json")) return loadText(text, name);
@@ -1698,7 +1804,7 @@ header select { background: #313436 !important; color: var(--fg) !important; }
         [selColor, selOn] = d.hl || ["#e879f9", true];
         byId("selPick").value = selColor; byId("selOn").checked = selOn;
         if (d.asm) buildAssembly(d.asm);
-        extra.forEach(x => addStructure(x.text, x.name));
+        extra.forEach(x => addStructure(x.text, x.name, x.part));
         CONTROLS.forEach((id, i) => { const el = document.getElementById(id); if (d.controls[i] !== undefined) el[el.type === "checkbox" ? "checked" : "value"] = d.controls[i]; });
         [rotX, rotY, zoom, panX, panY] = d.view;
         bgColor = d.bgColor; opacity = d.opacity; Object.assign(SS_COLORS, d.ss);
@@ -1706,9 +1812,10 @@ header select { background: #313436 !important; color: var(--fg) !important; }
         [hetColor, hetCarbonOnly] = d.het || [null, false];
         document.getElementById("hetCarbonOnly").checked = hetCarbonOnly;
         if (hetColor) document.getElementById("hetPick").value = hetColor;
-        window.pinned = new Set(d.pins || []); window.labelOffsets = d.offsets || {};
+        window.pinned = new Set(d.pins || []); window.pinnedSide = new Set(d.sidePins || []); window.resetTools?.(d.groups); styleVersion++; window.labelOffsets = d.offsets || {};
         sele = new Set(d.sele); visibleChains = new Set(d.chains);
-        d.styles.forEach(([col, sticks, spheres, hidden], i) => Object.assign(atoms[i], { col: col || null, sticks, spheres, hidden }));
+        d.styles.forEach(([col, sticks, spheres, hidden, sideCol], i) => Object.assign(atoms[i] || {}, { col: col || null, sticks, spheres, hidden, sideCol: sideCol || null }));
+        window.cmp2Load?.(d.cmp2);
         updateSidebar(); render();
       } catch (err) { cmdStatus.textContent = "Could not open session file"; }
     }
@@ -1757,7 +1864,7 @@ header select { background: #313436 !important; color: var(--fg) !important; }
     function loadText(text, name) {
       atoms = parsePDB(text);
       sources = [{ text, name }];
-      window.pinned = new Set(); window.labelOffsets = {}; asmId = null;
+      window.pinned = new Set(); window.pinnedSide = new Set(); window.labelOffsets = {}; asmId = null; window.resetTools?.();
       byId("asmInfo").textContent = "";
       maps = []; mapVersion++;
       meshKey = "";
@@ -1792,6 +1899,7 @@ header select { background: #313436 !important; color: var(--fg) !important; }
       const own = ids.map(i => atoms[i]);
       cmdStatus.textContent = !had && own[0] && own[0].resName !== "GLY" && own.every(x => x.isHet || ["N","CA","C","O","OXT"].includes(x.name))
         ? "This file has no side-chain atoms for " + own[0].resName + " " + own[0].resSeq : "Ready";
+      if (document.getElementById("autoZoom").checked && sele.size) zoomTo(sele);
       updateSidebar(); render();
     }
 
@@ -1884,6 +1992,7 @@ header select { background: #313436 !important; color: var(--fg) !important; }
         sele = select(raw.slice(verb.length).trim());
         msg = sele.size + " atoms selected";
         updateSidebar();
+        if (document.getElementById("autoZoom").checked && sele.size) zoomTo(sele);
       } else if (verb === "zoom") zoomTo(select(arg || "all"));
       else if (verb === "center" || verb === "reset") { rotX = 0.35; rotY = 0.55; zoom = 1; panX = panY = 0; pivot = null; }
       else if (verb === "bg" || verb === "bg_color") { const c = arg === "light" ? "white" : arg === "dark" ? "#2a2d30" : arg; if (!CSS.supports("color", c)) throw new Error("try: bg_color white"); setBg(c); }
@@ -1979,7 +2088,7 @@ header select { background: #313436 !important; color: var(--fg) !important; }
         if (Math.hypot(e.clientX - downX, e.clientY - downY) > 4) moved = true;
         if (before) zoom = Math.max(0.15, Math.min(12, zoom * gap() / before));
         else if (dragMode === "pan") { pivot = null; panX += dx; panY += dy; }
-        else { rotY -= dx * 0.008 * (byId("invX").checked ? -1 : 1); rotX += dy * 0.008 * (byId("invY").checked ? -1 : 1); }
+        else { rotY -= dx * 0.008 * (byId("invX").checked !== sources.length > 1 ? -1 : 1); rotX += dy * 0.008 * (byId("invY").checked ? -1 : 1); }
         render();
         return;
       }
@@ -2027,8 +2136,17 @@ header select { background: #313436 !important; color: var(--fg) !important; }
       reader.readAsText(file);
     });
 
-    document.getElementById("demoBtn").addEventListener("click", () => {
-      loadText(SAMPLE_PDB, "Demo Helix + Ligand");
+    document.getElementById("pdbForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("pdbCode"), btn = document.getElementById("fetchBtn");
+      const code = input.value.trim().toUpperCase();
+      if (!/^[0-9][A-Z0-9]{3}$/.test(code)) { cmdStatus.textContent = "Enter a 4-character PDB code, for example 1CRN"; input.focus(); return; }
+      btn.disabled = true; cmdStatus.textContent = "Fetching " + code + "…";
+      const res = await fetch("https://files.rcsb.org/download/" + code + ".cif").catch(() => null);
+      btn.disabled = false;
+      if (!res || !res.ok) { cmdStatus.textContent = "Could not fetch " + code + ". Check the code and your internet connection."; input.select(); return; }
+      loadText(await res.text(), code);
+      input.value = "";
     });
 
     window.addEventListener("dragover", (e) => e.preventDefault());
@@ -2056,7 +2174,6 @@ header select { background: #313436 !important; color: var(--fg) !important; }
     document.getElementById("hetPick").addEventListener("input", e => { hetColor = e.target.value; styleVersion++; render(); });
     document.getElementById("hetReset").addEventListener("click", () => { hetColor = null; styleVersion++; render(); });
     document.getElementById("hetCarbonOnly").addEventListener("change", e => { hetCarbonOnly = e.target.checked; styleVersion++; render(); });
-    document.getElementById("clearSelBtn").addEventListener("click", e => e.stopPropagation(), true);
     document.getElementById("paintBtn").addEventListener("click", () => {
       const color = document.getElementById("paintPick").value;
       atoms.forEach(a => { if (!sele.size || sele.has(a.idx)) a.col = color; });
@@ -2076,6 +2193,11 @@ header select { background: #313436 !important; color: var(--fg) !important; }
       if (isSpinning) spinLoop();
     }
     document.getElementById("spinBtn").addEventListener("click", toggleSpin);
+
+    document.getElementById("zoomSelBtn").addEventListener("click", () => {
+      if (!sele.size) { cmdStatus.textContent = "Select atoms or residues first"; return; }
+      zoomTo(sele); render();
+    });
 
     document.getElementById("centerBtn").addEventListener("click", () => {
       rotX = 0.35; rotY = 0.55; zoom = 1.0; panX = 0; panY = 0; pivot = null;
@@ -2136,7 +2258,8 @@ header select { background: #313436 !important; color: var(--fg) !important; }
 
     document.getElementById("figBtn").addEventListener("click", () => exportFigure());
 
-    document.getElementById("clearSelBtn").addEventListener("click", () => {
+    document.getElementById("clearSelBtn").addEventListener("click", e => {
+      e.preventDefault(); e.stopPropagation(); // do not fold the Chains section
       closePocket();
       contacts = [];
       sele = new Set();
@@ -2159,7 +2282,7 @@ header select { background: #313436 !important; color: var(--fg) !important; }
     });
 
     window.addEventListener("resize", render);
-    loadText(SAMPLE_PDB, "Demo Helix + Ligand");
+    render();
   </script>
 <script>
   // collapse the right-hand menu to enlarge the view
@@ -2303,7 +2426,7 @@ $("movieBtn").onclick = safe(() => {
 
 /* undo / redo of selection, colours, visibility and representation */
 let past = [], future = [], last = null, seen = null;
-const take = () => JSON.stringify({ sele: [...sele], s: atoms.map(a => [a.col || 0, !!a.sticks, !!a.spheres, !!a.hidden]), c: ["repMode","colorMode","sideMode"].map(i => $(i).value), ss: SS_COLORS });
+const take = () => JSON.stringify({ side: [...(window.pinnedSide || [])], sele: [...sele], s: atoms.map(a => [a.col || 0, !!a.sticks, !!a.spheres, !!a.hidden, a.sideCol || 0]), c: ["repMode","colorMode","sideMode"].map(i => $(i).value), ss: SS_COLORS });
 const track = () => setTimeout(() => {
   if (!atoms.length) return;
   const now = take();
@@ -2318,7 +2441,8 @@ function travel(from, to) {
   to.push(last); last = from.pop();
   const d = JSON.parse(last);
   sele = new Set(d.sele);
-  d.s.forEach(([col, sticks, spheres, hidden], i) => Object.assign(atoms[i], { col: col || null, sticks, spheres, hidden }));
+  window.pinnedSide = new Set(d.side); styleVersion++;
+  d.s.forEach(([col, sticks, spheres, hidden, sideCol], i) => Object.assign(atoms[i] || {}, { col: col || null, sticks, spheres, hidden, sideCol: sideCol || null }));
   ["repMode","colorMode","sideMode"].forEach((id, i) => { $(id).value = d.c[i]; });
   Object.assign(SS_COLORS, d.ss);
   updateSidebar(); render();
@@ -2501,19 +2625,16 @@ $("diagBtn").onclick = safe(() => {
 });
 })();
 </script>
-<script>
-(() => {
-  const $ = id => document.getElementById(id);
-  const sync = () => { $("sideTop").value = $("sideMode").value; $("labelTop").classList.toggle("active", $("labels").checked); };
-  $("sideTop").addEventListener("change", e => { $("sideMode").value = e.target.value; render(); });
-  $("labelTop").addEventListener("click", () => { $("labels").checked = !$("labels").checked; render(); });
-  for (const type of ["click", "change", "keyup"]) addEventListener(type, () => setTimeout(sync, 0), true);
-  sync();
-})();
-</script>
 <style>
   .side-head { position: sticky; top: 0; z-index: 3; background: var(--bg-panel); padding: 8px; border-bottom: 1px solid var(--border-subtle); }
   .side-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin-bottom: 6px; }
+  .side-tabs button[data-tab="Advanced"] { grid-column: 1 / -1; background: transparent !important; border: 1px dashed var(--calcite-peach) !important; color: var(--calcite-peach) !important; }
+  .side-tabs button[data-tab="Advanced"].active { background: var(--calcite-peach) !important; border-style: solid !important; color: var(--calcite-ink) !important; }
+  details.adv > summary.sidebar-title { color: var(--calcite-peach) !important; border-left: 3px solid var(--calcite-peach); padding-left: 8px; }
+  .sel-status { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; padding: 4px 8px; border: 1px solid var(--border-subtle); border-radius: 5px; font-size: 12px; color: var(--text-muted); }
+  .sel-status.on { border-color: var(--calcite-teal); color: var(--text-main); }
+  .sel-status button { padding: 2px 8px; font-size: 11px; }
+  .sel-status button:disabled { opacity: .4; cursor: default; }
   .side-tabs button { padding: 6px 0; font-weight: 600; }
   .side-tabs button.active { background: var(--color-orange); border-color: var(--color-orange); color: #fff; }
   #findTool { width: 100%; padding: 5px 8px; border-radius: 5px; border: 1px solid var(--border-subtle); background: var(--bg-dark); color: var(--text-main); }
@@ -2521,16 +2642,802 @@ $("diagBtn").onclick = safe(() => {
   details.sidebar-section > summary.sidebar-title { justify-content: flex-start; }
 </style>
 <script>
+// analysis tools: residue groups, neighbours, clashes, Ramachandran, disulfides
+(() => {
+  window.resGroups = [];
+  const $ = id => document.getElementById(id);
+  const BB = ["N", "C", "O", "OXT"];
+  const el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text || "" }, props);
+  const name = a => a.resName + " " + a.resSeq + ":" + a.chain;
+  const dist = (a, b) => Math.hypot(a.rawX - b.rawX, a.rawY - b.rawY, a.rawZ - b.rawZ);
+  const section = (title, html) => document.querySelector(".sidebar").insertAdjacentHTML("beforeend",
+    `<details class="sidebar-section"><summary class="sidebar-title">${title}</summary>${html}</details>`);
+  const list = id => `<div id="${id}" style="max-height:220px;overflow:auto;margin-top:6px;font-size:12px"></div>`;
+  section("Residue groups", '<div class="toggle-row"><input id="grpName" placeholder="Group name" style="width:120px"><input type="color" id="grpColor" value="#22d3ee"></div><button id="grpAdd">Save selection as group</button>' + list("grpList"));
+  section("Nearby residues", '<div class="toggle-row"><label for="nbCut">Distance (Å)</label><input type="number" id="nbCut" value="4" min="2" max="12" step="0.5" style="width:60px"></div><button id="nbGo">Find</button> <button id="nbSel">Select them</button> <button id="nbCsv">CSV</button>' + list("nbList"));
+  section("Clash check", '<button id="clGo">Find clashes</button> <button class="hideLines">Hide lines</button>' + list("clList"));
+  section("Disulfide bonds", '<button id="ssGo">Find disulfides</button> <button class="hideLines">Hide lines</button>' + list("ssList"));
+  section("Ramachandran plot", '<button id="rmGo">Draw plot</button>' + list("rmList"));
+  $("colorMode").add(new Option("pLDDT (AlphaFold)", "plddt"));
+
+  const say = t => { cmdStatus.textContent = t; };
+  const redraw = () => { styleVersion++; updateSidebar(); render(); };
+  const row = (box, text, fn) => {
+    const b = el("button", text, { type: "button" });
+    b.style.cssText = "display:block;width:100%;text-align:left;height:auto;margin-bottom:3px";
+    b.onclick = fn; box.appendChild(b);
+  };
+  const choose = keys => { sele = new Set(atoms.filter(a => keys.has(a.resKey)).map(a => a.idx)); redraw(); };
+
+  // groups
+  const paint = (g, on) => {
+    const keys = new Set(g.keys);
+    keys.forEach(k => on ? window.pinnedSide.add(k) : window.pinnedSide.delete(k));
+    for (const a of atoms) if (keys.has(a.resKey) && a.element === "C" && !a.isHet && !BB.includes(a.name)) a.sideCol = on ? g.color : null;
+  };
+  const refresh = () => window.resGroups.filter(g => g.on).forEach(g => paint(g, true));
+  function drawGroups() {
+    $("grpList").replaceChildren(...window.resGroups.map((g, i) => {
+      const line = el("div"), box = el("input", "", { type: "checkbox", checked: g.on });
+      const pick = el("button", g.name + " (" + g.keys.length + ")"), del = el("button", "Delete");
+      pick.style.color = g.color;
+      box.onchange = () => { g.on = box.checked; paint(g, g.on); refresh(); redraw(); };
+      pick.onclick = () => choose(new Set(g.keys));
+      del.onclick = () => { paint(g, false); window.resGroups.splice(i, 1); refresh(); drawGroups(); redraw(); };
+      line.append(box, pick, " ", del);
+      return line;
+    }));
+  }
+  $("grpAdd").onclick = () => {
+    const keys = [...new Set([...sele].map(i => atoms[i]).filter(a => !a.isHet).map(a => a.resKey))];
+    if (!keys.length) return say("Select residues first");
+    const g = { name: $("grpName").value.trim() || "Group " + (window.resGroups.length + 1), color: $("grpColor").value, keys, on: true };
+    window.resGroups.push(g); $("grpName").value = ""; paint(g, true); drawGroups(); redraw();
+  };
+
+  // neighbours
+  let near = [];
+  $("nbGo").onclick = () => {
+    const from = [...sele].map(i => atoms[i]).filter(a => a.element !== "H");
+    if (!from.length || from.length > 500) return say(from.length ? "Select fewer residues" : "Select residues first");
+    const cut = +$("nbCut").value, own = new Set(from.map(a => a.resKey)), found = new Map();
+    const polar = a => a.element === "N" || a.element === "O";
+    const charge = a => /^(ASP OD|GLU OE)/.test(a.resName + " " + a.name) ? -1 : /^(LYS NZ|ARG N[EH])/.test(a.resName + " " + a.name) ? 1 : 0;
+    for (const b of atoms) {
+      if (own.has(b.resKey) || b.element === "H") continue;
+      for (const a of from) {
+        const d = dist(a, b);
+        if (d > cut) continue;
+        const r = found.get(b.resKey) || { a, b, d, types: new Set() };
+        if (d < r.d) Object.assign(r, { a, b, d });
+        if (d <= 4 && charge(a) * charge(b) < 0) r.types.add("salt bridge");
+        else if (d <= 3.5 && polar(a) && polar(b)) r.types.add("H-bond");
+        else if (d <= 4.5 && a.element === "C" && b.element === "C") r.types.add("hydrophobic");
+        found.set(b.resKey, r);
+      }
+    }
+    near = [...found.values()].sort((x, y) => x.d - y.d);
+    $("nbList").replaceChildren();
+    near.forEach(r => row($("nbList"), `${name(r.b)}  ${r.d.toFixed(2)} Å  (${r.a.resName}${r.a.resSeq} ${r.a.name} to ${r.b.name}) ${[...r.types].join(", ")}`,
+      () => { zoomTo(new Set([r.a.idx, r.b.idx])); contacts = [[r.a, r.b, r.d, "near"]]; render(); }));
+    say(near.length + " neighbouring residues");
+  };
+  $("nbSel").onclick = () => near.length ? choose(new Set([...sele].map(i => atoms[i].resKey).concat(near.map(r => r.b.resKey)))) : say("Press Find first");
+  $("nbCsv").onclick = () => near.length ? download("neighbours.csv", "from,atom,neighbour,atom,distance_A,possible_contact\n" +
+    near.map(r => [name(r.a), r.a.name, name(r.b), r.b.name, r.d.toFixed(2), [...r.types].join(";")].join(",")).join("\n")) : say("Press Find first");
+
+  // pair lists shared by clashes and disulfides
+  const showPairs = (id, pairs, type, note) => {
+    contacts = pairs.map(p => [p[0], p[1], p[2], type]);
+    $(id).replaceChildren(el("div", pairs.length + note));
+    pairs.slice(0, 200).forEach(([a, b, d]) => row($(id), `${name(a)} ${a.name} – ${name(b)} ${b.name}  ${d.toFixed(2)} Å`,
+      () => { choose(new Set([a.resKey, b.resKey])); zoomTo(new Set([a.idx, b.idx])); render(); }));
+    render();
+  };
+  IX_COLOR.clash = "#ff3b30"; IX_COLOR.ss = "#facc15";
+  document.querySelectorAll(".hideLines").forEach(b => { b.onclick = () => { contacts = []; render(); }; });
+  $("clGo").onclick = () => {
+    const VDW = { C: 1.7, N: 1.55, O: 1.52, S: 1.8, P: 1.8 };
+    const next = new Map(), link = (a, b) => (next.get(a) || next.set(a, []).get(a)).push(b);
+    for (const { a, b } of bonds) {
+      const pair = [a.name, b.name].sort().join();
+      if (a.resKey === b.resKey || ["C,N", "SG,SG", "O3',P"].includes(pair)) { link(a, b); link(b, a); }
+    }
+    const cells = new Map(), out = [];
+    for (const a of atoms) {
+      if (!VDW[a.element] || a.isWater || a.hidden) continue;
+      const g = [a.rawX, a.rawY, a.rawZ].map(v => Math.floor(v / 4));
+      // atoms up to three bonds away are meant to be close
+      let skip = new Set([a]);
+      for (let i = 0; i < 3; i++) for (const s of [...skip]) (next.get(s) || []).forEach(n => skip.add(n));
+      for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1])
+        for (const b of cells.get([g[0] + x, g[1] + y, g[2] + z].join()) || []) {
+          if (skip.has(b) || b.resKey === a.resKey || b.model !== a.model || (a.alt && b.alt && a.alt !== b.alt)) continue;
+          const d = dist(a, b), polar = /[NO]/.test(a.element) && /[NO]/.test(b.element);
+          const over = VDW[a.element] + VDW[b.element] - d - (polar ? 0.4 : 0);
+          if (over >= 0.6) out.push([b, a, d, over]);
+        }
+      const k = g.join();
+      (cells.get(k) || cells.set(k, []).get(k)).push(a);
+    }
+    showPairs("clList", out.sort((p, q) => q[3] - p[3]), "clash", " possible clashes (overlap 0.6 Å or more)");
+  };
+  $("ssGo").onclick = () => {
+    const sg = atoms.filter(a => a.resName === "CYS" && a.name === "SG"), out = [];
+    sg.forEach((a, i) => sg.slice(i + 1).forEach(b => { const d = dist(a, b); if (a.model === b.model && d <= 2.5) out.push([a, b, d]); }));
+    showPairs("ssList", out, "ss", " disulfide bonds");
+  };
+
+  // Ramachandran
+  const torsion = (p, q, r, s) => {
+    const v = (a, b) => [b.rawX - a.rawX, b.rawY - a.rawY, b.rawZ - a.rawZ];
+    const b0 = v(p, q), b1 = v(q, r), b2 = v(r, s), n1 = cross(b0, b1), n2 = cross(b1, b2);
+    return Math.atan2(dot(cross(n1, n2), unit(b1)), dot(n1, n2)) * 180 / Math.PI;
+  };
+  $("rmGo").onclick = () => {
+    const map = new Map();
+    for (const a of atoms) if (!a.isHet && !a.chain.startsWith("sym")) (map.get(a.resKey) || map.set(a.resKey, {}).get(a.resKey))[a.name] ||= a;
+    const res = [...map.values()];
+    const svg = (tag, attrs) => { const n = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
+    const plot = svg("svg", { viewBox: "-200 -200 400 400", width: "100%" });
+    plot.append(svg("rect", { x: -180, y: -180, width: 360, height: 360, fill: "#1d1f21", stroke: "#888" }),
+      svg("path", { d: "M-180 0H180M0 -180V180", stroke: "#666" }));
+    for (const [t, x, y] of [["φ", 0, 196], ["ψ", -192, 0]]) { const n = svg("text", { x, y, fill: "#ccc", "text-anchor": "middle", "font-size": 16 }); n.textContent = t; plot.append(n); }
+    let count = 0;
+    for (let i = 1; i < res.length - 1; i++) {
+      const p = res[i - 1], r = res[i], n = res[i + 1];
+      if (!(p.C && r.N && r.CA && r.C && n.N) || dist(p.C, r.N) > 2 || dist(r.C, n.N) > 2) continue;
+      const phi = torsion(p.C, r.N, r.CA, r.C), psi = torsion(r.N, r.CA, r.C, n.N), a = r.CA;
+      const dot_ = svg("circle", { cx: phi, cy: -psi, r: 4, fill: a.resName === "GLY" ? "#facc15" : a.resName === "PRO" ? "#e879f9" : "#2dd4bf", style: "cursor:pointer" });
+      const tip = svg("title", {}); tip.textContent = `${name(a)}  φ ${phi.toFixed(0)}  ψ ${psi.toFixed(0)}`; dot_.append(tip);
+      dot_.onclick = () => { choose(new Set([a.resKey])); say(tip.textContent); };
+      plot.append(dot_); count++;
+    }
+    $("rmList").style.maxHeight = "none";
+    $("rmList").replaceChildren(plot, el("div", count + " residues. Yellow: Gly, pink: Pro. Click a point to select it."));
+  };
+
+  window.resetTools = groups => {
+    window.resGroups = groups || []; near = [];
+    ["nbList", "clList", "ssList", "rmList"].forEach(id => $(id).replaceChildren());
+    drawGroups();
+  };
+})();
+</script>
+<script>
+// solvent accessibility and surface entropy reduction (SER) candidates
+(() => {
+  const $ = id => document.getElementById(id);
+  const MAXASA = { ALA: 129, ARG: 274, ASN: 195, ASP: 193, CYS: 167, GLN: 225, GLU: 223, GLY: 104, HIS: 224, ILE: 197, LEU: 201,
+    LYS: 236, MET: 224, PHE: 240, PRO: 159, SER: 155, THR: 172, TRP: 285, TYR: 263, VAL: 174 };
+  const RAD = { C: 1.7, N: 1.55, O: 1.52, S: 1.8, P: 1.8 };
+  const ENTROPY = { LYS: 1, GLU: 1, GLN: 0.8, ARG: 0.5, ASP: 0.4, ASN: 0.3, SER: 0.2, THR: 0.2 };
+  const BB = ["N", "C", "O", "OXT"];
+  const el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text || "" }, props);
+  const say = t => { cmdStatus.textContent = t; };
+  const section = (title, html) => document.querySelector(".sidebar").insertAdjacentHTML("beforeend",
+    `<details class="sidebar-section"><summary class="sidebar-title">${title}</summary>${html}</details>`);
+  const list = id => `<div id="${id}" style="max-height:240px;overflow:auto;margin-top:6px;font-size:12px"></div>`;
+  section("Solvent accessibility", '<div class="toggle-row"><label for="saCut">Exposed from (%)</label><input type="number" id="saCut" value="30" min="5" max="100" style="width:60px"></div><button id="saGo">Calculate</button> <button id="saExp">Select exposed</button> <button id="saBur">Select buried</button> <button id="saCsv">CSV</button><div id="saInfo" style="margin-top:6px;font-size:12px"></div>');
+  section("SER prediction", '<div class="toggle-row"><label for="serSet">Residues</label><select id="serSet"><option value="strict">Lys, Glu, Gln</option><option value="wide">Also Arg, Asp, Asn, Ser, Thr</option></select></div><div class="toggle-row"><label for="serExp">Min. exposure (%)</label><input type="number" id="serExp" value="40" min="0" max="100" style="width:60px"></div><div class="toggle-row"><label for="serWin">Window (residues)</label><select id="serWin"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></div><button id="serGo">Find patches</button> <button id="serShow">Show all</button> <button id="serHide">Clear display</button> <button id="serCsv">CSV</button>' + list("serList"));
+  $("colorMode").add(new Option("Exposure (SASA)", "sasa"));
+  window.rsa = null;
+  const lerp = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  const BLUE = [37, 99, 235], MID = [235, 235, 235], ORANGE = [249, 115, 22];
+  window.exposureColor = a => {
+    if (a.isHet) return ELEMENT_COLORS[a.element] || "#f97316";
+    const r = window.rsa?.get(a.resKey);
+    if (!r || r.rel === null) return "#888";
+    const t = Math.min(r.rel, 1), c = t < 0.5 ? lerp(BLUE, MID, t * 2) : lerp(MID, ORANGE, (t - 0.5) * 2);
+    return "rgb(" + c.join(",") + ")";
+  };
+  const choose = keys => { sele = new Set(atoms.filter(a => keys.has(a.resKey)).map(a => a.idx)); styleVersion++; updateSidebar(); render(); };
+
+  // Shrake-Rupley, 1.4 Å probe, 92 points per atom
+  function calculate() {
+    const pts = [], N = 92, probe = 1.4, cell = 6.4;
+    for (let i = 0; i < N; i++) { const y = 1 - 2 * (i + 0.5) / N, r = Math.sqrt(1 - y * y), t = i * 2.399963; pts.push([Math.cos(t) * r, y, Math.sin(t) * r]); }
+    const use = atoms.filter(a => RAD[a.element] && !a.isWater && (!a.alt || ["A", "1"].includes(a.alt)));
+    const grid = new Map(), cellOf = v => Math.floor(v / cell);
+    for (const a of use) { const k = [cellOf(a.rawX), cellOf(a.rawY), cellOf(a.rawZ)].join(); (grid.get(k) || grid.set(k, []).get(k)).push(a); }
+    const area = new Map();
+    for (const a of use) {
+      if (a.isHet || a.chain.startsWith("sym")) continue;
+      const ra = RAD[a.element] + probe, near = [];
+      for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++)
+        for (const b of grid.get([cellOf(a.rawX) + x, cellOf(a.rawY) + y, cellOf(a.rawZ) + z].join()) || []) {
+          if (b === a || b.model !== a.model) continue;
+          const rb = RAD[b.element] + probe;
+          if (Math.hypot(a.rawX - b.rawX, a.rawY - b.rawY, a.rawZ - b.rawZ) < ra + rb) near.push([b.rawX, b.rawY, b.rawZ, rb * rb]);
+        }
+      let free = 0;
+      for (const p of pts) {
+        const x = a.rawX + ra * p[0], y = a.rawY + ra * p[1], z = a.rawZ + ra * p[2];
+        if (!near.some(n => (x - n[0]) ** 2 + (y - n[1]) ** 2 + (z - n[2]) ** 2 < n[3])) free++;
+      }
+      area.set(a.resKey, (area.get(a.resKey) || 0) + 4 * Math.PI * ra * ra * free / N);
+    }
+    window.rsa = new Map();
+    for (const r of residues) { const abs = area.get(r.key) || 0, max = MAXASA[r.resName]; window.rsa.set(r.key, { res: r, abs, rel: max ? abs / max : null }); }
+  }
+  const ensure = () => {
+    if (window.rsa) return true;
+    if (!atoms.length) { say("Load a structure first"); return false; }
+    if (atoms.length > 60000) { say("Structure is too large for the in-browser calculation"); return false; }
+    calculate(); return true;
+  };
+  const cut = () => +$("saCut").value / 100;
+  window.ensureSasa = ensure;
+  const rows = () => [...window.rsa.values()].filter(r => r.rel !== null);
+  $("saGo").onclick = () => {
+    say("Calculating solvent accessibility...");
+    setTimeout(() => {
+      window.rsa = null; if (!ensure()) return;
+      const all = rows(), bur = all.filter(r => r.rel <= 0.1).length, exp = all.filter(r => r.rel >= cut()).length;
+      $("saInfo").textContent = `${all.length} residues: ${bur} buried (10% or less), ${exp} exposed (${$("saCut").value}% or more). Total ${Math.round(all.reduce((s, r) => s + r.abs, 0)).toLocaleString()} Å². Relative to extended Gly-X-Gly (Tien 2013). Other chains in the file count as neighbours.`;
+      colorModeEl.value = "sasa"; styleVersion++; render(); say("Coloured by exposure: blue buried, orange exposed");
+    }, 30);
+  };
+  $("saExp").onclick = () => { if (ensure()) choose(new Set(rows().filter(r => r.rel >= cut()).map(r => r.res.key))); };
+  $("saBur").onclick = () => { if (ensure()) choose(new Set(rows().filter(r => r.rel <= 0.1).map(r => r.res.key))); };
+  $("saCsv").onclick = () => { if (ensure()) download("accessibility.csv", "chain,residue,number,area_A2,relative_percent\n" +
+    [...window.rsa.values()].map(r => [r.res.chain, r.res.resName, r.res.resSeq, r.abs.toFixed(1), r.rel === null ? "" : (r.rel * 100).toFixed(0)].join(",")).join("\n")); };
+
+  // SER: clusters of exposed, flexible residues within a short sequence window
+  let patches = [];
+  const label = r => r.resName[0] + r.resName.slice(1).toLowerCase() + r.resSeq;
+  function findPatches() {
+    if (!ensure()) return;
+    const types = $("serSet").value === "strict" ? ["LYS", "GLU", "GLN"] : Object.keys(ENTROPY), w = +$("serWin").value, min = +$("serExp").value / 100;
+    const byChain = new Map();
+    for (const r of residues) if (!r.chain.startsWith("sym")) (byChain.get(r.chain) || byChain.set(r.chain, []).get(r.chain)).push(r);
+    const found = [];
+    for (const chain of byChain.values()) for (let s = 0; s + w <= chain.length; s++) {
+      const win = chain.slice(s, s + w);
+      if (win[w - 1].resSeq - win[0].resSeq > w) continue;
+      const cand = win.filter(r => types.includes(r.resName) && (window.rsa.get(r.key)?.rel ?? 0) >= min);
+      if (cand.length < 2) continue;
+      found.push({ win, cand, score: cand.reduce((t, r) => t + ENTROPY[r.resName], 0),
+        mean: cand.reduce((t, r) => t + window.rsa.get(r.key).rel, 0) / cand.length });
+    }
+    found.sort((a, b) => b.score - a.score || b.mean - a.mean);
+    const used = new Set(); patches = [];
+    for (const p of found) if (!p.win.some(r => used.has(r.key))) { p.win.forEach(r => used.add(r.key)); patches.push(p); }
+    // flag patches next to a ligand or another chain
+    const MODIFIED = ["MSE", "SEP", "TPO", "PTR", "CSO", "HYP", "MLY"], lig = atoms.filter(a => a.isHet && !a.isWater && !MODIFIED.includes(a.resName) && RAD[a.element]), prot = atoms.filter(a => !a.isHet && !a.chain.startsWith("sym") && RAD[a.element]);
+    for (const p of patches.slice(0, 150)) {
+      const keys = new Set(p.win.map(r => r.key)), side = atoms.filter(a => keys.has(a.resKey) && !a.isHet && !BB.includes(a.name) && RAD[a.element]);
+      const near = set => side.some(a => set.some(b => b !== a && (a.chain !== b.chain || set === lig) && Math.hypot(a.rawX - b.rawX, a.rawY - b.rawY, a.rawZ - b.rawZ) < 4));
+      const cv = window.conservation ? p.cand.map(r => window.conservation.get(r.key)).filter(v => v !== undefined) : [];
+      p.cons = cv.length ? cv.reduce((t, v) => t + v, 0) / cv.length : undefined;
+      p.flags = [near(lig) && "near ligand", near(prot) && "chain interface", p.cons >= 0.7 && "conserved", p.win.some(r => window.latticeKeys?.has(r.key)) && "crystal contact"].filter(Boolean);
+    }
+    const box = $("serList"); box.replaceChildren(el("div", patches.length + " candidate patches, best first. Check each against conservation before mutating."));
+    patches.forEach((p, i) => {
+      const b = el("button", `#${i + 1}  ${p.win[0].chain} ${p.win[0].resSeq}-${p.win[w - 1].resSeq}  ${p.win.map(label).join(" ")}  score ${p.score.toFixed(1)}  exposure ${Math.round(p.mean * 100)}%${p.cons !== undefined ? "  conservation " + Math.round(p.cons * 100) + "%" : ""}  ${p.cand.map(r => label(r) + "A").join(",")}${p.flags?.length ? "  [" + p.flags.join(", ") + "]" : ""}`, { type: "button" });
+      b.style.cssText = "display:block;width:100%;text-align:left;height:auto;margin-bottom:3px";
+      b.onclick = () => { const k = new Set(p.win.map(r => r.key)); choose(k); paint([p], true); zoomTo(sele); render(); };
+      box.appendChild(b);
+    });
+    say(patches.length + " SER candidate patches");
+  }
+  function paint(list, on) {
+    const keys = new Set(list.flatMap(p => p.cand.map(r => r.key)));
+    for (const a of atoms) if (keys.has(a.resKey) && a.element === "C" && !BB.includes(a.name)) a.sideCol = on ? "#f97316" : null;
+    keys.forEach(k => on ? window.pinnedSide.add(k) : window.pinnedSide.delete(k));
+    styleVersion++; render();
+  }
+  $("serGo").onclick = () => { say("Calculating..."); setTimeout(findPatches, 30); };
+  $("serShow").onclick = () => patches.length ? paint(patches, true) : say("Press Find patches first");
+  $("serHide").onclick = () => paint(patches, false);
+  $("serCsv").onclick = () => patches.length ? download("ser_candidates.csv", "rank,chain,first,last,residues,score,mean_exposure_percent,suggested_mutations,flags\n" +
+    patches.map((p, i) => [i + 1, p.win[0].chain, p.win[0].resSeq, p.win.at(-1).resSeq, p.win.map(label).join(" "), p.score.toFixed(1), Math.round(p.mean * 100),
+      p.cand.map(r => label(r) + "A").join(" "), (p.flags || []).join("; ")].join(",")).join("\n")) : say("Press Find patches first");
+
+  const reset = window.resetTools;
+  window.resetTools = g => { reset?.(g); window.rsa = null; patches = []; $("saInfo").textContent = ""; $("serList").replaceChildren(); };
+})();
+</script>
+<script>
+// conservation, crystal contacts, structure comparison, sequence motifs
+(() => {
+  const $ = id => document.getElementById(id);
+  const BB = ["N", "C", "O", "OXT"];
+  const isMate = c => c.startsWith("sym");
+  const el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text || "" }, props);
+  const say = t => { cmdStatus.textContent = t; };
+  const guard = fn => async () => { try { await fn(); } catch (e) { say(e.message || String(e)); } };
+  const section = (title, html) => document.querySelector(".sidebar").insertAdjacentHTML("beforeend",
+    `<details class="sidebar-section"><summary class="sidebar-title">${title}</summary>${html}</details>`);
+  const box = id => `<div id="${id}" style="max-height:240px;overflow:auto;margin-top:6px;font-size:12px"></div>`;
+  const num = (id, label, v, lo, hi) => `<div class="toggle-row"><label for="${id}">${label}</label><input type="number" id="${id}" value="${v}" min="${lo}" max="${hi}" style="width:60px"></div>`;
+  const row = (parent, text, fn) => {
+    const b = el("button", text, { type: "button" });
+    b.style.cssText = "display:block;width:100%;text-align:left;height:auto;margin-bottom:3px";
+    b.onclick = fn; parent.appendChild(b);
+  };
+  const choose = keys => { sele = new Set(atoms.filter(a => keys.has(a.resKey)).map(a => a.idx)); styleVersion++; updateSidebar(); render(); };
+  const chains = () => { const m = new Map(); for (const r of residues) if (!isMate(r.chain)) (m.get(r.chain) || m.set(r.chain, []).get(r.chain)).push(r); return m; };
+  const lerp = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  const rgb = c => "rgb(" + c.join(",") + ")";
+  const paint = (keys, color, on) => {
+    for (const a of atoms) if (keys.has(a.resKey) && a.element === "C" && !BB.includes(a.name)) a.sideCol = on ? color : null;
+    keys.forEach(k => on ? window.pinnedSide.add(k) : window.pinnedSide.delete(k));
+    styleVersion++; render();
+  };
+
+  section("Conservation", '<textarea id="cvText" rows="5" placeholder="Paste an aligned FASTA: at least 2 sequences, one of them your protein" style="width:100%;box-sizing:border-box;font:11px monospace"></textarea><input type="file" id="cvFile" hidden><button id="cvOpen">Open file</button> <button id="cvGo">Apply and colour</button>' + num("cvHi", "Conserved from (%)", 80, 50, 100) + '<button id="cvSelHi">Select conserved</button> <button id="cvSelLo">Select variable</button> <button id="cvCsv">CSV</button><div id="cvInfo" style="margin-top:6px;font-size:12px"></div>');
+  section("Crystal contacts", num("cxCut", "Contact distance (Å)", 4, 2, 10) + '<button id="cxGo">Make symmetry mates</button> <button id="cxSel">Select contact residues</button> <button id="cxOff">Remove mates</button> <button id="cxCsv">CSV</button><div id="cxInfo" style="margin-top:6px;font-size:12px"></div>' + box("cxList"));
+  section("Structure comparison", '<div class="toggle-row"><label for="cmpRef">Reference chain</label><select id="cmpRef"></select></div><div style="margin-top:4px"><label for="cmpMob">Compare chains (Ctrl-click for several)</label><select id="cmpMob" multiple size="4" style="width:100%"></select></div><button id="cmpAll">All other chains</button> <button id="cmpGo">Plot deviation</button> <button id="cmpCsv">CSV</button><div id="cmpInfo" style="margin-top:6px;font-size:12px"></div>' + box("cmpList"));
+  section("Sequence motif", '<div class="toggle-row"><select id="mtPre"><option value="">Preset motif</option><option value="N-{P}-[ST]-{P}">N-glycosylation sequon</option><option value="G-x(4)-G-K-[ST]">Walker A (P-loop)</option><option value="C-x(2)-C">C-x(2)-C</option><option value="R-G-D">RGD</option><option value="H(6)">His6</option></select></div><div class="toggle-row"><input id="mtPat" placeholder="e.g. N-x-S/T or N[^P][ST]" style="width:100%"></div><button id="mtGo">Search</button> <button id="mtSel">Select all</button> <button id="mtShow">Show side chains</button> <button id="mtHide">Clear display</button> <button id="mtCsv">CSV</button>' + box("mtList"));
+  const colorMode = $("colorMode");
+  colorMode.add(new Option("Conservation", "cons"));
+  colorMode.add(new Option("Deviation (compare)", "dev"));
+
+  // ---------- conservation ----------
+  window.conservation = null;
+  let consTop = null;
+  window.conservationColor = a => {
+    if (a.isHet) return ELEMENT_COLORS[a.element] || "#f97316";
+    const t = window.conservation?.get(a.resKey);
+    if (t === undefined) return "#888";
+    return rgb(t < 0.5 ? lerp([64, 196, 206], [240, 240, 240], t * 2) : lerp([240, 240, 240], [150, 25, 90], (t - 0.5) * 2));
+  };
+  function nw(a, b) {
+    const n = a.length, m = b.length, W = m + 1, F = new Int32Array((n + 1) * W), sc = (i, j) => a[i - 1] === b[j - 1] ? 3 : -1;
+    for (let i = 0; i <= n; i++) F[i * W] = -2 * i;
+    for (let j = 0; j <= m; j++) F[j] = -2 * j;
+    for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++)
+      F[i * W + j] = Math.max(F[(i - 1) * W + j - 1] + sc(i, j), F[(i - 1) * W + j] - 2, F[i * W + j - 1] - 2);
+    const map = new Int32Array(n).fill(-1);
+    for (let i = n, j = m; i > 0 && j > 0;) {
+      if (F[i * W + j] === F[(i - 1) * W + j - 1] + sc(i, j)) { map[i - 1] = j - 1; i--; j--; }
+      else if (F[i * W + j] === F[(i - 1) * W + j] - 2) i--; else j--;
+    }
+    return map;
+  }
+  function applyAlignment(text) {
+    const rows = []; let cur = null;
+    for (const line of text.split(/\r?\n/)) {
+      const t = line.trim();
+      if (!t) continue;
+      if (t[0] === ">") rows.push(cur = { seq: "" }); else if (cur) cur.seq += t.replace(/\s/g, "").toUpperCase();
+    }
+    if (rows.length < 2) throw new Error("Need an aligned FASTA with at least 2 sequences");
+    const L = rows[0].seq.length;
+    if (rows.some(r => r.seq.length !== L)) throw new Error("Sequences differ in length: paste an alignment, not raw sequences");
+    const AA = "ACDEFGHIKLMNPQRSTVWY", score = [], top = [];
+    for (let c = 0; c < L; c++) {
+      const count = {}; let n = 0;
+      for (const r of rows) if (AA.includes(r.seq[c])) { count[r.seq[c]] = (count[r.seq[c]] || 0) + 1; n++; }
+      let H = 0, most = 0;
+      for (const k in count) { const p = count[k] / n; H -= p * Math.log2(p); most = Math.max(most, p); }
+      score.push(n ? (1 - H / Math.log2(20)) * n / rows.length : 0); top.push(n ? most : 0);
+    }
+    const bare = rows.slice(0, 500).map(r => { const col = []; let s = ""; for (let c = 0; c < L; c++) if (!"-.".includes(r.seq[c])) { s += r.seq[c]; col.push(c); } return { s, col }; });
+    const map = new Map(), topMap = new Map(); let hit = 0;
+    for (const list of chains().values()) {
+      const seq = list.map(r => AA_3TO1[r.resName] || "X").join(""), kmers = new Set();
+      for (let i = 0; i + 3 <= seq.length; i++) kmers.add(seq.slice(i, i + 3));
+      let best = null, bestN = 0;
+      for (const b of bare) { let k = 0; for (let i = 0; i + 3 <= b.s.length; i++) if (kmers.has(b.s.slice(i, i + 3))) k++; if (k > bestN) { bestN = k; best = b; } }
+      if (!best || bestN < 5 || seq.length * best.s.length > 25e6) continue;
+      const m = nw(seq, best.s); let same = 0, aligned = 0;
+      m.forEach((j, i) => { if (j >= 0) { aligned++; if (seq[i] === best.s[j]) same++; } });
+      if (aligned < 20 || same / aligned < 0.3) continue;
+      m.forEach((j, i) => { if (j >= 0) { map.set(list[i].key, score[best.col[j]]); topMap.set(list[i].key, top[best.col[j]]); } });
+      hit++;
+    }
+    if (!map.size) throw new Error("No sequence in the alignment matches this structure");
+    window.conservation = map; consTop = topMap; colorMode.value = "cons"; styleVersion++; render();
+    $("cvInfo").textContent = `${rows.length} sequences, ${map.size} residues coloured on ${hit} chain(s). Turquoise variable, maroon conserved (entropy based, gaps lower the score).`;
+  }
+  $("cvOpen").onclick = () => $("cvFile").click();
+  $("cvFile").onchange = e => e.target.files[0]?.text().then(t => { $("cvText").value = t; $("cvGo").click(); });
+  $("cvGo").onclick = guard(() => applyAlignment($("cvText").value));
+  const consKeys = pred => { if (!window.conservation) throw new Error("Apply an alignment first"); choose(new Set([...window.conservation].filter(([, v]) => pred(v)).map(([k]) => k))); };
+  $("cvSelHi").onclick = guard(() => consKeys(v => v >= +$("cvHi").value / 100));
+  $("cvSelLo").onclick = guard(() => consKeys(v => v <= 0.3));
+  $("cvCsv").onclick = guard(() => {
+    if (!window.conservation) throw new Error("Apply an alignment first");
+    download("conservation.csv", "chain,residue,number,conservation_percent,most_common_fraction_percent\n" + residues.filter(r => window.conservation.has(r.key))
+      .map(r => [r.chain, r.resName, r.resSeq, Math.round(window.conservation.get(r.key) * 100), Math.round(consTop.get(r.key) * 100)].join(",")).join("\n"));
+  });
+
+  // ---------- crystal contacts ----------
+  const TABLE = { P1: ["x,y,z"], P1211: ["x,y,z", "-x,y+1/2,-z"], P21: ["x,y,z", "-x,y+1/2,-z"],
+    C121: ["x,y,z", "-x,y,-z", "x+1/2,y+1/2,z", "-x+1/2,y+1/2,-z"], C2: ["x,y,z", "-x,y,-z", "x+1/2,y+1/2,z", "-x+1/2,y+1/2,-z"],
+    P222: ["x,y,z", "-x,-y,z", "-x,y,-z", "x,-y,-z"],
+    P212121: ["x,y,z", "-x+1/2,-y,z+1/2", "-x,y+1/2,-z+1/2", "x+1/2,-y+1/2,-z"],
+    P21212: ["x,y,z", "-x,-y,z", "-x+1/2,y+1/2,-z", "x+1/2,-y+1/2,-z"],
+    P43212: ["x,y,z", "-x,-y,z+1/2", "-y+1/2,x+1/2,z+3/4", "y+1/2,-x+1/2,z+1/4", "-x+1/2,y+1/2,-z+3/4", "x+1/2,-y+1/2,-z+1/4", "y,x,-z", "-y,-x,-z+1/2"],
+    P41212: ["x,y,z", "-x,-y,z+1/2", "-y+1/2,x+1/2,z+1/4", "y+1/2,-x+1/2,z+3/4", "-x+1/2,y+1/2,-z+1/4", "x+1/2,-y+1/2,-z+3/4", "y,x,-z", "-y,-x,-z+1/2"] };
+  const mul = (X, Y) => X.map(r => [0, 1, 2].map(j => r[0] * Y[0][j] + r[1] * Y[1][j] + r[2] * Y[2][j]));
+  const app = (M, v) => M.map(r => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]);
+  function inv3(m) {
+    const [[a, b, c], [d, e, f], [g, h, i]] = m, D = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+    return [[e * i - f * h, c * h - b * i, b * f - c * e], [f * g - d * i, a * i - c * g, c * d - a * f], [d * h - e * g, b * g - a * h, a * e - b * d]].map(r => r.map(v => v / D));
+  }
+  function orth([a, b, c], ang) {
+    const [al, be, ga] = ang.map(d => d * Math.PI / 180), ca = Math.cos(al), cb = Math.cos(be), cg = Math.cos(ga), sg = Math.sin(ga);
+    const V = a * b * c * Math.sqrt(1 - ca * ca - cb * cb - cg * cg + 2 * ca * cb * cg);
+    return [[a, b * cg, c * cb], [0, b * sg, c * (ca - cb * cg) / sg], [0, 0, V / (a * b * sg)]];
+  }
+  function cellInfo(text) {
+    const pdb = text.match(/^CRYST1.*$/m);
+    let c;
+    if (pdb) {
+      const l = pdb[0], n = (x, y) => parseFloat(l.slice(x, y));
+      c = { abc: [n(6, 15), n(15, 24), n(24, 33)], ang: [n(33, 40), n(40, 47), n(47, 54)], sg: l.slice(55, 66).trim(), id: (text.match(/^HEADER.*$/m) || [""])[0].slice(62, 66).trim() };
+    } else {
+      const g = k => parseFloat((text.match(new RegExp("^_cell\\." + k + "\\s+(\\S+)", "m")) || [])[1]);
+      const sg = text.match(/^_symmetry\.space_group_name_H-M\s+(?:'([^']*)'|"([^"]*)"|(\S+))/m);
+      c = { abc: [g("length_a"), g("length_b"), g("length_c")], ang: [g("angle_alpha"), g("angle_beta"), g("angle_gamma")], sg: sg ? (sg[1] || sg[2] || sg[3]) : "",
+        id: ((text.match(/^_entry\.id\s+(\S+)/m) || [])[1] || "").replace(/['"]/g, "") };
+    }
+    return [...c.abc, ...c.ang].every(v => v > 0) && !(c.abc[0] === 1 && c.abc[1] === 1 && c.abc[2] === 1) ? c : null;
+  }
+  const remarkOps = text => {
+    const re = /^REMARK 290\s+SMTRY([123])\s+\d+\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)/gm, rows = []; let m;
+    while ((m = re.exec(text))) rows.push([+m[2], +m[3], +m[4], +m[5]]);
+    if (!rows.length || rows.length % 3) return null;
+    return Array.from({ length: rows.length / 3 }, (_, k) => ({ R: [0, 1, 2].map(i => rows[3 * k + i].slice(0, 3)), t: [0, 1, 2].map(i => rows[3 * k + i][3]) }));
+  };
+  async function getOps(text, cell, O) {
+    const direct = remarkOps(text);
+    if (direct) return { ops: direct, from: "REMARK 290 of the file" };
+    if (/^[0-9][A-Za-z0-9]{3}$/.test(cell.id)) {
+      try {
+        const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 8000);
+        const res = await fetch("https://files.rcsb.org/download/" + cell.id.toUpperCase() + ".pdb", { signal: ctl.signal }); clearTimeout(timer);
+        const fetched = res.ok ? remarkOps(await res.text()) : null;
+        if (fetched) return { ops: fetched, from: "the RCSB PDB file of " + cell.id.toUpperCase() };
+      } catch (e) { /* offline: use the built-in table */ }
+    }
+    const list = TABLE[cell.sg.replace(/\s+/g, "")];
+    if (!list) return null;
+    const Oi = inv3(O);
+    return { from: "built-in table for " + cell.sg, ops: list.map(s => {
+      const Rf = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], tf = [0, 0, 0];
+      s.split(",").forEach((comp, i) => { for (const m of comp.matchAll(/([+-]?)(?:(\d+)\/(\d+)|([xyz]))/g)) { const sg = m[1] === "-" ? -1 : 1; if (m[4]) Rf[i]["xyz".indexOf(m[4])] = sg; else tf[i] += sg * m[2] / m[3]; } });
+      return { R: mul(mul(O, Rf), Oi), t: app(O, tf) };
+    }) };
+  }
+  window.symMates = []; window.latticeKeys = null;
+  const reindex = () => { atoms.forEach((a, i) => { a.idx = i; }); buildTopology(atoms); styleVersion++; updateSidebar(); render(); };
+  function removeMates() {
+    if (!atoms.some(a => isMate(a.chain))) return;
+    atoms = atoms.filter(a => !isMate(a.chain)); sele = new Set(); contacts = []; reindex();
+  }
+  $("cxGo").onclick = guard(async () => {
+    if (!sources.length) throw new Error("Load a structure first");
+    removeMates(); window.symMates = []; window.latticeKeys = null;
+    const text = sources[0].text, cell = cellInfo(text);
+    if (!cell) throw new Error("No crystal cell in this file (NMR and predicted models have none)");
+    say("Building symmetry mates...");
+    const O = orth(cell.abc, cell.ang), Oi = inv3(O), got = await getOps(text, cell, O);
+    if (!got) throw new Error("Space group " + (cell.sg || "unknown") + " is not in the offline table: load the PDB-format file, which lists its operators");
+    const cut = +$("cxCut").value, base = atoms.filter(a => !isMate(a.chain) && a.model === 1 && !a.isWater);
+    const heavy = base.filter(a => a.element !== "H"), grid = new Map(), key = (x, y, z) => [Math.floor(x / cut), Math.floor(y / cut), Math.floor(z / cut)].join();
+    for (const a of heavy) { const k = key(a.rawX, a.rawY, a.rawZ); (grid.get(k) || grid.set(k, []).get(k)).push(a); }
+    const mean = [0, 1, 2].map(i => heavy.reduce((t, a) => t + [a.rawX, a.rawY, a.rawZ][i], 0) / heavy.length), f0 = app(Oi, mean), found = [];
+    got.ops.forEach((op, oi) => {
+      const home = app(Oi, app(op.R, mean).map((v, i) => v + op.t[i])), n0 = f0.map((v, i) => Math.round(v - home[i])), identity = op.R.every((r, i) => r.every((v, j) => Math.abs(v - (i === j)) < 1e-4)) && op.t.every(v => Math.abs(v) < 1e-4);
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) {
+        const nf = [n0[0] + i, n0[1] + j, n0[2] + k];
+        if (identity && !nf.some(Boolean)) continue;
+        const shift = app(O, nf), res = new Map();
+        for (const a of heavy) {
+          const p = app(op.R, [a.rawX, a.rawY, a.rawZ]).map((v, q) => v + op.t[q] + shift[q]);
+          for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++)
+            for (const b of grid.get(key(p[0] + x * cut, p[1] + y * cut, p[2] + z * cut)) || []) {
+              const d = Math.hypot(p[0] - b.rawX, p[1] - b.rawY, p[2] - b.rawZ);
+              if (d > cut) continue;
+              const rk = b.resKey + "|" + a.resKey, old = res.get(rk);
+              if (!old || d < old.d) res.set(rk, { a: b, b: a, d });
+            }
+        }
+        if (res.size) found.push({ op, oi, nf, pairs: [...res.values()] });
+      }
+    });
+    if (!found.length) throw new Error("No neighbouring molecules within " + cut + " Å");
+    found.sort((p, q) => q.pairs.length - p.pairs.length);
+    const kept = found.slice(0, 30), s = 1 / modelScale, a0 = atoms[0], c0 = [a0.rawX - a0.x * s, a0.rawY - a0.y * s, a0.rawZ - a0.z * s], extra = [];
+    kept.forEach((m, n) => {
+      m.n = n + 1; const shift = app(O, m.nf);
+      for (const a of base) {
+        const p = app(m.op.R, [a.rawX, a.rawY, a.rawZ]).map((v, q) => v + m.op.t[q] + shift[q]);
+        extra.push({ ...a, rawX: p[0], rawY: p[1], rawZ: p[2], x: (p[0] - c0[0]) / s, y: (p[1] - c0[1]) / s, z: (p[2] - c0[2]) / s,
+          chain: "sym" + m.n + ":" + a.chain, resKey: "sym" + m.n + ":" + a.resKey, model: 1000 + m.n });
+      }
+    });
+    atoms = atoms.concat(extra); contacts = []; reindex();
+    window.symMates = kept; window.latticeKeys = new Set(kept.flatMap(m => m.pairs.map(p => p.a.resKey)));
+    $("cxInfo").textContent = `${kept.length} neighbouring molecule(s)${found.length > 30 ? " (30 of " + found.length + " shown)" : ""}, ${window.latticeKeys.size} residues in contact. Operators from ${got.from}. Use the Chains list to hide mates.`;
+    const list = $("cxList"); list.replaceChildren();
+    kept.forEach(m => row(list, `Mate ${m.n}: ${m.pairs.length} residue pairs, ${new Set(m.pairs.map(p => p.a.resKey)).size} residues here  (operator ${m.oi + 1}, cell ${m.nf.join(",")})`, () => {
+      choose(new Set(m.pairs.flatMap(p => [p.a.resKey, "sym" + m.n + ":" + p.b.resKey]))); zoomTo(sele); render();
+    }));
+  });
+  $("cxSel").onclick = guard(() => { if (!window.latticeKeys) throw new Error("Make symmetry mates first"); choose(window.latticeKeys); });
+  $("cxOff").onclick = () => { removeMates(); window.symMates = []; window.latticeKeys = null; $("cxList").replaceChildren(); $("cxInfo").textContent = ""; };
+  $("cxCsv").onclick = guard(() => {
+    if (!window.symMates.length) throw new Error("Make symmetry mates first");
+    download("crystal_contacts.csv", "chain,residue,number,mate,mate_chain,mate_residue,mate_number,closest_distance_A\n" + window.symMates.flatMap(m => m.pairs.map(p =>
+      [p.a.chain, p.a.resName, p.a.resSeq, m.n, p.b.chain, p.b.resName, p.b.resSeq, p.d.toFixed(2)].join(","))).join("\n"));
+  });
+
+  // ---------- structure comparison (reference against one or many chains) ----------
+  let devSets = [], devRef = [];
+  window.deviationMap = null;
+  window.deviationColor = a => {
+    if (a.isHet) return ELEMENT_COLORS[a.element] || "#f97316";
+    const d = window.deviationMap?.get(a.resKey);
+    if (d === undefined) return "#888";
+    const t = Math.min(d / 4, 1);
+    return rgb(t < 0.375 ? lerp([37, 99, 235], [240, 240, 240], t / 0.375) : lerp([240, 240, 240], [220, 38, 38], (t - 0.375) / 0.625));
+  };
+  const COLS = ["#2dd4bf", "#f472b6", "#facc15", "#60a5fa", "#fb923c", "#a78bfa", "#4ade80", "#f87171", "#22d3ee", "#e879f9", "#a3e635", "#fbbf24"];
+  let sig = "";
+  setInterval(() => {
+    const names = [...chains().keys()], now = names.join("|");
+    if (now === sig) return;
+    sig = now;
+    for (const id of ["cmpRef", "cmpMob"]) $(id).replaceChildren(...names.map(n => new Option(n, n)));
+    $("cmpRef").value = names[0] || "";
+    const others = names.filter(n => n !== names[0]), added = others.filter(n => n.includes(":")), pick = added.length ? added : others.slice(0, 1);
+    [...$("cmpMob").options].forEach(o => { o.selected = pick.includes(o.value); });
+  }, 700);
+  window.cmpSync = () => { const names = [...chains().keys()]; sig = names.join("|"); for (const id of ["cmpRef", "cmpMob"]) $(id).replaceChildren(...names.map(n => new Option(n, n))); };
+  $("cmpAll").onclick = () => [...$("cmpMob").options].forEach(o => { o.selected = o.value !== $("cmpRef").value; });
+  $("cmpGo").onclick = guard(() => {
+    const ref = $("cmpRef").value, mobs = [...$("cmpMob").selectedOptions].map(o => o.value).filter(m => m !== ref).slice(0, 12);
+    if (!ref || !mobs.length) throw new Error("Choose a reference chain and one or more other chains (add files under Add-on, Alignment)");
+    const ca = c => atoms.filter(a => a.chain === c && !a.isHet && a.name === "CA"), A = ca(ref);
+    if (A.length < 3) throw new Error("The reference chain needs at least 3 residues");
+    const sets = [];
+    for (const mob of mobs) {
+      const B = ca(mob);
+      if (B.length < 3 || A.length * B.length > 25e6) continue;
+      const pairs = pairUp(A, B).pairs.reverse();
+      if (pairs.length < 3) continue;
+      let move = a => [a.rawX, a.rawY, a.rawZ], fitted = false;
+      if (A[0].model === B[0].model) {
+        let used = pairs; fitted = true;
+        for (let c = 0; c < 5; c++) {
+          move = fit(used);
+          const err = ([p, q]) => Math.hypot(...sub(move(p), [q.rawX, q.rawY, q.rawZ])), r = Math.sqrt(used.reduce((t, p) => t + err(p) ** 2, 0) / used.length), keep = used.filter(p => err(p) <= Math.max(2, 2 * r));
+          if (keep.length === used.length || keep.length < 3) break; used = keep;
+        }
+      }
+      const rows = pairs.map(([p, q]) => { const pos = move(p); return { ref: q, mob: p, pos, d: Math.hypot(...sub(pos, [q.rawX, q.rawY, q.rawZ])) }; });
+      sets.push({ name: mob, fitted, rows, rmsd: Math.sqrt(rows.reduce((t, r) => t + r.d * r.d, 0) / rows.length) });
+    }
+    if (!sets.length) throw new Error("None of the chains share enough sequence with the reference");
+    devSets = sets; devRef = A;
+    const at = new Map();                                    // reference residue -> one entry per structure
+    sets.forEach((s, i) => s.rows.forEach(r => (at.get(r.ref.resKey) || at.set(r.ref.resKey, []).get(r.ref.resKey)).push({ i, r })));
+    const mean = k => at.get(k).reduce((t, e) => t + e.r.d, 0) / at.get(k).length;
+    window.deviationMap = new Map();
+    sets.forEach(s => s.rows.forEach(r => window.deviationMap.set(r.mob.resKey, r.d)));
+    for (const k of at.keys()) window.deviationMap.set(k, mean(k));
+    const max = Math.max(...sets.flatMap(s => s.rows.map(r => r.d))), top = Math.max(4, Math.ceil(max));
+    const ns = "http://www.w3.org/2000/svg", mk = (tag, a) => { const n = document.createElementNS(ns, tag); for (const k in a) n.setAttribute(k, a[k]); return n; };
+    const svg = mk("svg", { viewBox: "0 0 300 130", width: "100%" }), w = 270 / A.length, X = i => 26 + (i + 0.5) * w, Y = d => 110 - 102 * d / top, where = new Map(A.map((a, i) => [a.resKey, i]));
+    svg.append(mk("rect", { x: 26, y: 8, width: 270, height: 102, fill: "#1d1f21", stroke: "#666" }),
+      mk("line", { x1: 26, x2: 296, y1: Y(2), y2: Y(2), stroke: "#aaa", "stroke-dasharray": "3 3" }));
+    sets.forEach((s, i) => svg.append(mk("polyline", { points: s.rows.map(r => X(where.get(r.ref.resKey)) + "," + Y(r.d)).join(" "), fill: "none", stroke: COLS[i], "stroke-width": 1.2 })));
+    A.forEach((a, i) => {
+      const e = at.get(a.resKey); if (!e) return;
+      const hit = mk("rect", { x: 26 + i * w, y: 8, width: Math.max(w, 1), height: 102, fill: "transparent", style: "cursor:pointer" }), tip = mk("title", {});
+      tip.textContent = `${a.resName} ${a.resSeq}: ` + e.map(x => `${sets[x.i].name} ${x.r.d.toFixed(2)}`).join(", ") + " Å";
+      hit.append(tip); hit.onclick = () => { choose(new Set([a.resKey, ...e.map(x => x.r.mob.resKey)])); zoomTo(sele); say(tip.textContent); render(); };
+      svg.append(hit);
+    });
+    for (const [txt, x, y, an] of [["0", 22, 112, "end"], [top + " Å", 22, 16, "end"], [A[0].resSeq, 26, 124, "start"], [A.at(-1).resSeq, 296, 124, "end"]]) {
+      const t = mk("text", { x, y, fill: "#ccc", "font-size": 9, "text-anchor": an }); t.textContent = txt; svg.append(t);
+    }
+    const info = $("cmpInfo"); info.replaceChildren();
+    sets.forEach((s, i) => { const l = el("div", `${s.name}: CA RMSD ${s.rmsd.toFixed(2)} Å over ${s.rows.length} residues, ${s.rows.filter(r => r.d > 2).length} above 2 Å${s.fitted ? " (chains superposed here)" : ""}`); l.style.borderLeft = "4px solid " + COLS[i]; l.style.paddingLeft = "4px"; info.append(l); });
+    info.append(el("div", "Colour in 3D: blue small, red 4 Å or more" + (sets.length > 1 ? "; the reference shows the mean over all structures." : ".")));
+    const list = $("cmpList"); list.replaceChildren(svg);
+    if (sets.length > 1) {                                    // pairwise RMSD over residues shared through the reference
+      const names = [ref, ...sets.map(s => s.name)], pos = [new Map(A.map(a => [a.resKey, [a.rawX, a.rawY, a.rawZ]])), ...sets.map(s => new Map(s.rows.map(r => [r.ref.resKey, r.pos])))];
+      const rm = (i, j) => { let n = 0, t = 0; for (const [k, p] of pos[i]) { const q = pos[j].get(k); if (q) { n++; t += (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2; } } return n ? Math.sqrt(t / n).toFixed(2) : "-"; };
+      const tbl = el("table"); tbl.style.cssText = "font-size:11px;border-collapse:collapse;margin:6px 0";
+      [["RMSD", ...names], ...names.map((n, i) => [n, ...names.map((_, j) => i === j ? "" : rm(i, j))])].forEach((cells, r) => {
+        const tr = el("tr"); cells.forEach(c => { const td = el(r ? "td" : "th", c); td.style.cssText = "padding:2px 5px;border:1px solid #555"; tr.append(td); }); tbl.append(tr);
+      });
+      list.append(el("div", "Pairwise CA RMSD (Å)"), tbl);
+    }
+    list.append(el("div", "Most variable residues"));
+    [...at.keys()].sort((p, q) => mean(q) - mean(p)).slice(0, 8).forEach(k => {
+      const a = A[where.get(k)];
+      row(list, `${a.resName} ${a.resSeq}  ${mean(k).toFixed(2)} Å`, () => { choose(new Set([k, ...at.get(k).map(x => x.r.mob.resKey)])); zoomTo(sele); render(); });
+    });
+    colorMode.value = "dev"; styleVersion++; render();
+  });
+  $("cmpCsv").onclick = guard(() => {
+    if (!devSets.length) throw new Error("Plot a comparison first");
+    const by = devSets.map(s => new Map(s.rows.map(r => [r.ref.resKey, r.d])));
+    download("deviation.csv", "ref_chain,ref_residue,ref_number," + devSets.map(s => s.name).join(",") + "\n" +
+      devRef.filter(a => by.some(m => m.has(a.resKey))).map(a => [a.chain, a.resName, a.resSeq, ...by.map(m => m.has(a.resKey) ? m.get(a.resKey).toFixed(2) : "")].join(",")).join("\n"));
+  });
+
+  // ---------- sequence motifs ----------
+  let hits = [];
+  function toRegex(p) {
+    let s = p.trim().toUpperCase().replace(/\s+/g, "").replace(/\.$/, "");
+    if (!s) throw new Error("Enter a motif");
+    if (/-|\{|<|>|\(\d/.test(s)) s = s.split("-").map(t => {
+      let pre = "", post = "", rep = "";
+      if (t.startsWith("<")) { pre = "^"; t = t.slice(1); }
+      if (t.endsWith(">")) { post = "$"; t = t.slice(0, -1); }
+      const m = t.match(/^(.*?)\((\d+)(?:,(\d+))?\)$/);
+      if (m) { t = m[1]; rep = m[3] ? `{${m[2]},${m[3]}}` : `{${m[2]}}`; }
+      const core = t === "X" ? "." : t[0] === "{" ? "[^" + t.slice(1, -1) + "]" : t[0] === "[" ? t : t.includes("/") ? "[" + t.replace(/\//g, "") + "]" : t;
+      return pre + core + rep + post;
+    }).join(""); else s = s.replace(/X/g, ".");
+    try { return new RegExp("(?=(" + s + "))", "g"); } catch (e) { throw new Error("Cannot read this motif"); }
+  }
+  $("mtPre").onchange = e => { if (e.target.value) $("mtPat").value = e.target.value; };
+  $("mtGo").onclick = guard(() => {
+    const re = toRegex($("mtPat").value); hits = [];
+    for (const [chain, list] of chains()) {
+      const seq = list.map(r => AA_3TO1[r.resName] || "X").join(""); re.lastIndex = 0; let m;
+      while ((m = re.exec(seq)) && hits.length < 2000) {
+        if (!m[1].length) { re.lastIndex++; continue; }
+        const part = list.slice(m.index, m.index + m[1].length);
+        hits.push({ chain, text: m[1], first: part[0].resSeq, last: part.at(-1).resSeq, keys: part.map(r => r.key) }); re.lastIndex = m.index + 1;
+      }
+    }
+    const out = $("mtList"); out.replaceChildren(el("div", hits.length + " match(es)" + (hits.length === 2000 ? " (first 2000)" : "")));
+    hits.slice(0, 300).forEach(h => row(out, `${h.chain}  ${h.first}-${h.last}  ${h.text}`, () => { choose(new Set(h.keys)); zoomTo(sele); render(); }));
+  });
+  const allKeys = () => { if (!hits.length) throw new Error("Search first"); return new Set(hits.flatMap(h => h.keys)); };
+  $("mtSel").onclick = guard(() => choose(allKeys()));
+  $("mtShow").onclick = guard(() => paint(allKeys(), "#facc15", true));
+  $("mtHide").onclick = guard(() => { if (hits.length) paint(allKeys(), null, false); });
+  $("mtCsv").onclick = guard(() => { allKeys(); download("motif_matches.csv", "chain,first,last,sequence\n" + hits.map(h => [h.chain, h.first, h.last, h.text].join(",")).join("\n")); });
+
+  const reset = window.resetTools;
+  window.resetTools = g => {
+    reset?.(g); window.conservation = null; window.deviationMap = null; window.symMates = []; window.latticeKeys = null; devSets = []; hits = [];
+    ["cvInfo", "cxInfo", "cxList", "cmpInfo", "cmpList", "mtList"].forEach(id => $(id).replaceChildren());
+  };
+})();
+</script>
+<script>
+// truncation finder: flexible termini and loops from B-factor/pLDDT, exposure, packing and secondary structure
+(() => {
+  const $ = id => document.getElementById(id);
+  const isMate = c => c.startsWith("sym");
+  const el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text || "" }, props);
+  const say = t => { cmdStatus.textContent = t; };
+  const guard = fn => () => { try { fn(); } catch (e) { say(e.message || String(e)); } };
+  const clamp = v => Math.max(0, Math.min(1, v));
+  const lerp = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  const MODIFIED = ["MSE", "SEP", "TPO", "PTR", "CSO", "HYP", "MLY"];
+  document.querySelector(".sidebar").insertAdjacentHTML("beforeend", '<details class="sidebar-section"><summary class="sidebar-title">Truncation finder</summary><div class="toggle-row"><label for="trSrc">Flexibility from</label><select id="trSrc"><option value="auto">Auto</option><option value="b">B-factor</option><option value="plddt">pLDDT</option></select></div>' +
+    '<div class="toggle-row"><label for="trCut">Flexible above (%)</label><input type="number" id="trCut" value="60" min="30" max="90" style="width:60px"></div><div class="toggle-row"><label for="trMin">Minimum length</label><input type="number" id="trMin" value="4" min="2" max="30" style="width:60px"></div>' +
+    '<button id="trGo">Find segments</button> <button id="trSel">Select all</button> <button id="trCsv">CSV</button><div id="trInfo" style="margin-top:6px;font-size:12px"></div><div id="trList" style="max-height:300px;overflow:auto;margin-top:6px;font-size:12px"></div></details>');
+  $("colorMode").add(new Option("Flexibility (truncation)", "flex"));
+  window.flexMap = null;
+  window.flexColor = a => {
+    if (a.isHet) return ELEMENT_COLORS[a.element] || "#f97316";
+    const s = window.flexMap?.get(a.resKey);
+    if (s === undefined) return "#888";
+    const c = s < 0.5 ? lerp([37, 99, 235], [240, 240, 240], s * 2) : lerp([240, 240, 240], [220, 38, 38], (s - 0.5) * 2);
+    return "rgb(" + c.join(",") + ")";
+  };
+  let segs = [];
+  const choose = keys => { sele = new Set(atoms.filter(a => keys.has(a.resKey)).map(a => a.idx)); styleVersion++; updateSidebar(); render(); };
+
+  function analyse() {
+    if (!atoms.length) throw new Error("Load a structure first");
+    const thr = +$("trCut").value / 100, minLen = +$("trMin").value;
+    const cas = atoms.filter(a => !a.isHet && a.name === "CA" && !isMate(a.chain));
+    if (cas.length < 10) throw new Error("Need a protein chain with at least 10 residues");
+    const plddt = $("trSrc").value === "plddt" || ($("trSrc").value === "auto" && /AlphaFold|ma_qa_metric|pLDDT/i.test(sources[0].text.slice(0, 300000)));
+    window.ensureSasa?.();
+    // packing: number of CA atoms within 10 Å, relative to the median
+    const grid = new Map(), cell = a => [Math.floor(a.rawX / 10), Math.floor(a.rawY / 10), Math.floor(a.rawZ / 10)];
+    for (const a of cas) { const k = cell(a).join(); (grid.get(k) || grid.set(k, []).get(k)).push(a); }
+    const count = new Map();
+    for (const a of cas) {
+      const [x, y, z] = cell(a); let n = 0;
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++)
+        for (const b of grid.get([x + i, y + j, z + k].join()) || [])
+          if (b !== a && b.model === a.model && Math.hypot(a.rawX - b.rawX, a.rawY - b.rawY, a.rawZ - b.rawZ) < 10) n++;
+      count.set(a, n);
+    }
+    const sorted = [...count.values()].sort((p, q) => p - q), median = sorted[sorted.length >> 1] || 1;
+    const byChain = new Map();
+    for (const a of cas) (byChain.get(a.chain) || byChain.set(a.chain, []).get(a.chain)).push(a);
+    const lig = atoms.filter(a => a.isHet && !a.isWater && !MODIFIED.includes(a.resName) && a.element !== "H");
+    window.flexMap = new Map(); segs = [];
+    const plots = [], info = $("trInfo"), list = $("trList"); list.replaceChildren();
+    for (const [chain, res] of byChain) {
+      const n = res.length; if (n < 10) continue;
+      const bs = res.map(a => a.bFactor).sort((p, q) => p - q);
+      const flexOf = a => {
+        if (plddt) return clamp((90 - a.bFactor) / 50);
+        let lo = 0, eq = 0; for (const b of bs) { if (b < a.bFactor) lo++; else if (b === a.bFactor) eq++; }
+        return (lo + eq / 2) / n;
+      };
+      const expo = res.map(a => clamp(window.rsa?.get(a.resKey)?.rel ?? 0.5));
+      const raw = res.map((a, i) => 0.5 * flexOf(a) + 0.2 * expo[i] + 0.2 * (1 - Math.min(1, count.get(a) / median)) + 0.1 * (a.ss === "loop" ? 1 : 0));
+      const s = raw.map((_, i) => { let t = 0, m = 0; for (let j = Math.max(0, i - 2); j <= Math.min(n - 1, i + 2); j++) { t += raw[j]; m++; } return t / m; });
+      res.forEach((a, i) => window.flexMap.set(a.resKey, s[i]));
+      let head = 0; while (head < n && s[head] >= thr) head++;
+      let tail = 0; while (tail < n - head && s[n - 1 - tail] >= thr) tail++;
+      const found = [];
+      if (head >= minLen) found.push({ type: "N-terminus", from: 0, to: head - 1 });
+      if (tail >= minLen) found.push({ type: "C-terminus", from: n - tail, to: n - 1 });
+      for (let i = head; i < n - tail;) {
+        if (s[i] < thr) { i++; continue; }
+        let j = i; while (j + 1 < n - tail && s[j + 1] >= thr) j++;
+        if (j - i + 1 >= Math.max(minLen, 6) && res[j].resSeq - res[i].resSeq <= (j - i) + 3) found.push({ type: "internal loop", from: i, to: j });
+        i = j + 1;
+      }
+      for (const g of found) {
+        const part = res.slice(g.from, g.to + 1), keys = new Set(part.map(a => a.resKey)), body = atoms.filter(a => keys.has(a.resKey) && a.element !== "H");
+        const near = (set, other) => body.some(a => set.some(b => (other ? b.chain !== a.chain && b.model === a.model : true) && Math.hypot(a.rawX - b.rawX, a.rawY - b.rawY, a.rawZ - b.rawZ) < 4));
+        const cons = window.conservation ? part.map(a => window.conservation.get(a.resKey)).filter(v => v !== undefined) : [];
+        const flags = [part.some(a => a.ss !== "loop") && "contains helix or sheet", near(lig) && "near ligand", near(cas.concat(atoms.filter(a => !a.isHet && !isMate(a.chain) && a.name !== "CA")), true) && "chain interface",
+          cons.length && cons.reduce((t, v) => t + v, 0) / cons.length >= 0.6 && "conserved", part.some(a => window.latticeKeys?.has(a.resKey)) && "crystal contact"].filter(Boolean);
+        const margin = 2, keep = g.type === "N-terminus" ? res[Math.max(0, g.to + 1 - margin)] : g.type === "C-terminus" ? res[Math.min(n - 1, g.from - 1 + margin)] : null;
+        Object.assign(g, { chain, res, keys, len: part.length, mean: part.reduce((t, a, i) => t + s[g.from + i], 0) / part.length,
+          expo: part.reduce((t, a, i) => t + expo[g.from + i], 0) / part.length, first: part[0].resSeq, last: part.at(-1).resSeq, flags,
+          advice: g.type === "N-terminus" ? "start the construct at residue " + keep.resSeq : g.type === "C-terminus" ? "end the construct at residue " + keep.resSeq : "consider a linker or deletion" });
+        segs.push(g);
+      }
+      plots.push({ chain, res, s, found });
+    }
+    const ns = "http://www.w3.org/2000/svg", mk = (tag, at) => { const e = document.createElementNS(ns, tag); for (const k in at) e.setAttribute(k, at[k]); return e; };
+    for (const pl of plots.slice(0, 4)) {
+      const { res, s, found } = pl, w = 270 / res.length, X = i => 26 + (i + 0.5) * w, Y = v => 60 - 52 * v, svg = mk("svg", { viewBox: "0 0 300 76", width: "100%" });
+      svg.append(mk("rect", { x: 26, y: 8, width: 270, height: 52, fill: "#1d1f21", stroke: "#666" }));
+      found.forEach(g => svg.append(mk("rect", { x: 26 + g.from * w, y: 8, width: (g.to - g.from + 1) * w, height: 52, fill: "#f97316", opacity: 0.3 })));
+      svg.append(mk("line", { x1: 26, x2: 296, y1: Y(thr), y2: Y(thr), stroke: "#aaa", "stroke-dasharray": "3 3" }),
+        mk("polyline", { points: s.map((v, i) => X(i) + "," + Y(v)).join(" "), fill: "none", stroke: "#2dd4bf", "stroke-width": 1.2 }));
+      res.forEach((a, i) => { const hit = mk("rect", { x: 26 + i * w, y: 8, width: Math.max(w, 1), height: 52, fill: "transparent", style: "cursor:pointer" }), tip = mk("title", {}); tip.textContent = `${a.resName} ${a.resSeq}: ${(s[i] * 100).toFixed(0)}%`; hit.append(tip); hit.onclick = () => { choose(new Set([a.resKey])); say(tip.textContent); }; svg.append(hit); });
+      for (const [t, x, y, an] of [["Chain " + pl.chain, 26, 72, "start"], [res[0].resSeq, 26, 70, "start"], [res.at(-1).resSeq, 296, 70, "end"], ["100%", 22, 14, "end"], ["0", 22, 60, "end"]]) { const e = mk("text", { x: t === "Chain " + pl.chain ? 120 : x, y, fill: "#ccc", "font-size": 8, "text-anchor": t === "Chain " + pl.chain ? "middle" : an }); e.textContent = t; svg.append(e); }
+      list.append(svg);
+    }
+    info.textContent = `${segs.length} candidate segment(s). Flexibility from ${plddt ? "pLDDT" : "B-factor rank within each chain"}, exposure, packing and loop content. Residues missing from the model are not visible to this tool.`;
+    segs.forEach(g => {
+      const b = el("button", `${g.chain}  ${g.type}  ${g.first}-${g.last} (${g.len} aa)  flexibility ${Math.round(g.mean * 100)}%  exposure ${Math.round(g.expo * 100)}%  → ${g.advice}${g.flags.length ? "  [" + g.flags.join(", ") + "]" : ""}`, { type: "button" });
+      b.style.cssText = "display:block;width:100%;text-align:left;height:auto;margin-bottom:3px";
+      b.onclick = () => { choose(g.keys); zoomTo(sele); render(); };
+      list.append(b);
+    });
+    colorModeEl.value = "flex"; styleVersion++; render();
+    say(segs.length + " truncation candidates; colour shows flexibility, blue rigid to red flexible");
+  }
+  $("trGo").onclick = guard(analyse);
+  $("trSel").onclick = guard(() => { if (!segs.length) throw new Error("Press Find segments first"); choose(new Set(segs.flatMap(g => [...g.keys]))); });
+  $("trCsv").onclick = guard(() => {
+    if (!segs.length) throw new Error("Press Find segments first");
+    download("truncation_candidates.csv", "chain,type,first,last,length,flexibility_percent,exposure_percent,suggestion,flags\n" +
+      segs.map(g => [g.chain, g.type, g.first, g.last, g.len, Math.round(g.mean * 100), Math.round(g.expo * 100), g.advice, g.flags.join("; ")].join(",")).join("\n"));
+  });
+  const reset = window.resetTools;
+  window.resetTools = g => { reset?.(g); window.flexMap = null; segs = []; $("trInfo").textContent = ""; $("trList").replaceChildren(); };
+})();
+</script>
+<script>
 // group the side menu into task tabs, with a search box
 (() => {
   const bar = document.querySelector(".sidebar");
   const TABS = {
-    Select: ["Chains", "Labels and", "Sequence", "Visibility"],
+    Select: ["Chains", "Labels and", "Sequence", "Residue groups", "Sequence motif", "Visibility"],
     Style: ["Appearance", "Surface", "Views, labels"],
-    Analyse: ["Ligand pocket", "2D ligand", "Interactions", "Protein", "Analysis"],
-    Load: ["Alignment", "Assembly", "Electron density"]
+    Analyse: ["Ligand pocket", "2D ligand", "Interactions", "Protein", "Analysis", "Nearby residues", "Clash check", "Disulfide", "Ramachandran", "Solvent accessibility", "SER prediction", "Conservation", "Crystal contacts", "Truncation finder"],
+    "Add-on": ["Alignment", "Structure comparison", "Assembly", "Electron density"],
+    Advanced: ["Structure colours", "Mouse controls"]
   };
-  const RENAME = { "Views, labels and effects": "Views and effects", "Analysis": "Measure and save session", "Visibility & Ligands": "Show / hide", "Sequence (Click to Highlight)": "Sequence (click to select)" };
+  const RENAME = { "Views, labels and effects": "Views and effects", "Analysis": "Measure", "Visibility & Ligands": "Show / hide", "Sequence (Click to Highlight)": "Sequence (click to select)" };
   // label and side-chain controls live next to the selection tools
   const box = document.createElement("details");
   box.className = "sidebar-section";
@@ -2538,20 +3445,29 @@ $("diagBtn").onclick = safe(() => {
   for (const id of ["labels", "labelStyle", "sideMode"]) box.appendChild(document.getElementById(id).closest(".toggle-row"));
   box.appendChild(document.getElementById("labelReset"));
   bar.appendChild(box);
+  const adv = (title, ids) => {
+    const d = document.createElement("details");
+    d.className = "sidebar-section adv";
+    d.innerHTML = '<summary class="sidebar-title">' + title + '</summary>';
+    ids.forEach(id => d.appendChild(document.getElementById(id).closest(".toggle-row")));
+    bar.appendChild(d);
+  };
+  adv("Structure colours", ["helixPick", "sheetPick", "loopPick", "hetPick", "hetCarbonOnly", "selPick"]);
+  adv("Mouse controls", ["invX", "invY"]);
   const all = [...bar.querySelectorAll(":scope > details")], groups = {};
   for (const [tab, names] of Object.entries(TABS))
     groups[tab] = names.map(n => all.find(d => d.querySelector("summary").textContent.trim().startsWith(n))).filter(Boolean);
   for (const d of all) {
-    if (!Object.values(groups).flat().includes(d)) groups.Load.push(d);
+    if (!Object.values(groups).flat().includes(d)) groups["Add-on"].push(d);
     const head = d.querySelector("summary");
     if (RENAME[head.textContent.trim()]) head.textContent = RENAME[head.textContent.trim()];
     d.open = false;
   }
   for (const [tab, list] of Object.entries(groups)) {
     list.forEach(d => bar.appendChild(d));
-    list.slice(0, tab === "Select" ? 3 : 1).forEach(d => { d.open = true; });
+    list.slice(0, 1).forEach(d => { d.open = true; });
   }
-  bar.insertAdjacentHTML("afterbegin", '<div class="side-head"><div class="side-tabs">' +
+  bar.insertAdjacentHTML("afterbegin", '<div class="side-head"><div class="sel-status" id="selBox"><span id="selText">Nothing selected</span><button type="button" id="selClear">Clear</button></div><div class="side-tabs">' +
     Object.keys(TABS).map(t => `<button data-tab="${t}">${t}</button>`).join("") +
     '</div><input id="findTool" type="search" placeholder="Find a tool, e.g. surface, label, movie"></div>');
   const find = document.getElementById("findTool");
@@ -2575,6 +3491,23 @@ $("diagBtn").onclick = safe(() => {
     try { localStorage.setItem("molsight-tab", tab); } catch (err) {}
   });
   find.addEventListener("input", show);
+  // one section open at a time within a tab (search results can open several)
+  all.forEach(d => d.addEventListener("toggle", () => {
+    if (!d.open || find.value.trim()) return;
+    (Object.values(groups).find(g => g.includes(d)) || []).forEach(p => { if (p !== d) p.open = false; });
+  }));
+  // selection status
+  const selBox = document.getElementById("selBox"), selText = document.getElementById("selText"), selClear = document.getElementById("selClear");
+  let lastSel = null, lastN = -1;
+  setInterval(() => {
+    if (sele === lastSel && sele.size === lastN) return;
+    lastSel = sele; lastN = sele.size;
+    const res = lastN && lastN <= 20000 ? new Set([...sele].map(i => atoms[i].resKey)).size : 0;
+    selText.textContent = lastN ? lastN.toLocaleString() + " atoms" + (res ? ", " + res + " residue" + (res === 1 ? "" : "s") : "") + " selected" : "Nothing selected";
+    selBox.classList.toggle("on", lastN > 0);
+    selClear.disabled = !lastN;
+  }, 250);
+  selClear.addEventListener("click", () => document.getElementById("clearSelBtn").click());
   show();
 })();
 </script>
@@ -2593,6 +3526,623 @@ $("diagBtn").onclick = safe(() => {
   add("Pin labels", () => keys().forEach(k => window.pinned.add(k)));
   add("Unpin selected", () => keys().forEach(k => window.pinned.delete(k)));
   add("Unpin all", () => window.pinned.clear());
+})();
+</script>
+<script>
+(() => {
+  const menu = document.getElementById("exportMenu"), panel = menu.querySelector(".panel");
+  const movie = document.getElementById("movieBtn");
+  if (movie) { movie.textContent = "Rotation movie (8 s)"; panel.appendChild(movie); }
+  panel.addEventListener("click", e => { if (e.target.closest("button")) setTimeout(() => menu.removeAttribute("open"), 0); });
+  document.addEventListener("click", e => { if (!menu.contains(e.target)) menu.removeAttribute("open"); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") menu.removeAttribute("open"); });
+})();
+</script>
+<script>
+(() => {
+  const wrap = document.getElementById("canvas-wrap"), hide = document.getElementById("hdrHide");
+  const show = document.createElement("button");
+  show.id = "hdrShow"; show.type = "button"; show.innerHTML = "&#9660;"; show.title = "Show the top menu ( [ )"; show.setAttribute("aria-label", "Show the top menu"); show.hidden = true;
+  wrap.appendChild(show);
+  function setHeader(hidden) {
+    document.body.classList.toggle("hdr-hidden", hidden);
+    show.hidden = !hidden;
+    try { localStorage.setItem("molsight-header-hidden", hidden ? "1" : ""); } catch (e) {}
+    window.dispatchEvent(new Event("resize"));
+  }
+  hide.addEventListener("click", () => setHeader(true));
+  show.addEventListener("click", () => setHeader(false));
+  addEventListener("keydown", e => {
+    if (e.key === "[" && !e.ctrlKey && !e.metaKey && !["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)) setHeader(!document.body.classList.contains("hdr-hidden"));
+  });
+  try { if (localStorage.getItem("molsight-header-hidden") === "1") setHeader(true); } catch (e) {}
+  // blank-canvas message, hidden as soon as a structure is loaded
+  const empty = document.getElementById("emptyState");
+  setInterval(() => { empty.style.display = atoms.length ? "none" : "flex"; }, 200);
+})();
+</script>
+<script>
+// pinned side chains and per-residue colour
+(() => {
+  window.pinnedSide ||= new Set();
+  const box = document.getElementById("labelReset").closest("details");
+  box.querySelector("summary").textContent = "Labels, side chains and colour";
+  const picked = () => [...sele].map(i => atoms[i]);
+  const residueKeys = () => new Set(picked().filter(a => !a.isHet).map(a => a.resKey));
+  const group = document.createElement("div");
+  group.style.marginTop = "10px";
+  group.innerHTML = '<div class="toggle-row"><label for="resPick">Side chain colour</label><input type="color" id="resPick" value="#22c55e"></div>';
+  box.appendChild(group);
+  const button = (parent, text, fn) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = text; b.style.margin = "0 4px 4px 0";
+    b.onclick = () => { cmdStatus.textContent = fn(); styleVersion++; render(); };
+    parent.appendChild(b);
+  };
+  const need = fn => () => sele.size ? fn() : "Select residues first";
+  const count = () => window.pinnedSide.size + " side chains pinned";
+  const sides = document.createElement("div");
+  sides.style.marginTop = "6px";
+  box.insertBefore(sides, group);
+  button(sides, "Pin side chains", need(() => { residueKeys().forEach(k => window.pinnedSide.add(k)); return count(); }));
+  button(sides, "Unpin selected side chains", need(() => { residueKeys().forEach(k => window.pinnedSide.delete(k)); return count(); }));
+  button(sides, "Unpin all side chains", () => { window.pinnedSide.clear(); return count(); });
+  // side chain carbons only: cartoon and backbone keep their colour, N, O and S stay recognisable
+  button(group, "Colour selected", need(() => {
+    const color = document.getElementById("resPick").value;
+    picked().forEach(a => { if (a.element === "C" && !a.isHet && !["N","C","O","OXT"].includes(a.name)) a.sideCol = color; });
+    return "Side chains coloured";
+  }));
+  button(group, "Reset selected colour", need(() => { picked().forEach(a => { a.sideCol = null; }); return "Colour reset"; }));
+})();
+</script>
+<aside id="cmp2Dock" hidden>
+<form id="cmp2Form" autocomplete="off">
+  <div class="dk-head"><b>Compare structures</b><span style="display:flex;gap:4px"><button type="button" id="cmp2Swap" title="Move to the other side"></button><button type="button" id="cmp2Close" title="Close">×</button></span></div>
+  <div class="dk-sec">Structures</div>
+  <div id="cmp2List"></div>
+  <select id="cmp2With" hidden></select>
+  <details class="cmp2-fold"><summary>+ Add structure</summary>
+    <div class="cmp2-row"><label for="cmp2Code3">PDB / file</label><input id="cmp2Code3" type="text" maxlength="4" placeholder="PDB code" autocomplete="off" spellcheck="false"><label class="btn">File<input type="file" id="cmp2File3" accept=".pdb,.ent,.cif,.mmcif"></label></div>
+    <div class="cmp2-row"><label for="cmp2Part3">Part to align</label><input id="cmp2Part3" type="text" placeholder="whole structure"></div>
+    <button type="button" id="cmp2Add">Add and align to Structure 1</button>
+  </details>
+  <div class="dk-tabs" role="tablist"><button type="button" data-pane="align" class="on">Align</button><button type="button" data-pane="analyze">Analyze</button><button type="button" data-pane="view">View</button><button type="button" data-pane="export">Export</button></div>
+  <div class="dk-pane" data-pane="align">
+    <div class="dk-sec">Quick compare</div>
+    <div class="cmp2-row"><label for="cmp2Code1">Structure 1</label><input id="cmp2Code1" type="text" maxlength="4" placeholder="PDB code" autocomplete="off" spellcheck="false"><label class="btn">File<input type="file" id="cmp2File1" accept=".pdb,.ent,.cif,.mmcif"></label></div>
+    <div class="cmp2-row"><label for="cmp2Code2">Structure 2</label><input id="cmp2Code2" type="text" maxlength="4" placeholder="PDB code" autocomplete="off" spellcheck="false"><label class="btn">File<input type="file" id="cmp2File2" accept=".pdb,.ent,.cif,.mmcif"></label></div>
+    <details class="cmp2-fold"><summary>Align only part (optional), e.g. A:10-120</summary>
+      <div class="cmp2-row"><label for="cmp2Part1">Structure 1</label><input id="cmp2Part1" type="text" placeholder="whole structure"></div>
+      <div class="cmp2-row"><label for="cmp2Part2">Structure 2</label><input id="cmp2Part2" type="text" placeholder="whole structure"></div>
+    </details>
+    <button type="submit" id="cmp2Go">Align and compare</button>
+    <div id="cmp2Msg" role="status" class="dk-hint">Enter a PDB code or choose a file for each.</div>
+    <div class="dk-sec">Align on a part</div>
+    <div class="cmp2-row"><input id="cmp2Dom1" type="text" placeholder="Domain 1, e.g. A:1-100"><input id="cmp2Dom2" type="text" placeholder="Domain 2, e.g. A:101-214"></div>
+    <div class="cmp2-tools"><button type="button" id="cmp2Dom1Go">Align on domain 1</button><button type="button" id="cmp2Dom2Go">Align on domain 2</button></div>
+    <div class="cmp2-row"><label for="cmp2Site">Ligand site</label><select id="cmp2Site"></select></div>
+    <div class="cmp2-tools"><button type="button" id="cmp2SiteGo">Align on ligand site</button><button type="button" id="cmp2Undo">Undo alignment</button></div>
+  </div>
+  <div class="dk-pane" data-pane="analyze" hidden>
+    <div class="cmp2-tools"><button type="button" id="cmp2Tm" title="Similarity of each added structure to Structure 1">TM-score</button><button type="button" id="cmp2Diff" title="Mutations and missing residues">Sequence differences</button><button type="button" id="cmp2Lig" title="Residues around each ligand">Ligand sites</button><button type="button" id="cmp2Dom" title="Uses the two domains typed in the Align tab">Domain motion</button></div>
+    <div class="dk-hint">Click a structure in the list above to choose which one is compared with Structure 1. Domain motion uses the domains typed in the Align tab.</div>
+  </div>
+  <div class="dk-pane" data-pane="view" hidden>
+    <div class="cmp2-tools"><button type="button" id="cmp2Side">Side by side</button><button type="button" id="cmp2Morph">Play morph</button></div>
+  </div>
+  <div class="dk-pane" data-pane="export" hidden>
+    <div class="cmp2-tools"><button type="button" id="cmp2Save" title="Structure in its aligned position">Save aligned PDB</button><button type="button" id="cmp2Sess" title="Saves views, colours and the whole comparison, including aligned positions">Save session</button></div>
+    <div class="dk-hint">Open a saved session with the normal Open button. The comparison comes back as you left it.</div>
+  </div>
+  <div class="dk-res"><div class="dk-sec">Results<button type="button" id="cmp2Clear">Clear</button></div><div id="cmp2Out"></div></div>
+  <div id="cmp2Status"></div>
+</form>
+<div id="cmp2Grip" title="Drag to resize, double-click to reset"></div>
+</aside>
+<div id="cmp2Pal" hidden><input id="cmp2PalIn" type="text" placeholder="Type a command, e.g. ligand, undo, domain" autocomplete="off"><div id="cmp2PalList"></div></div>
+<script>
+// load two structures, superpose the second on the first, then plot the deviation
+(() => {
+  const $ = id => document.getElementById(id), msg = t => { $("cmp2Msg").textContent = t; };
+  for (const i of [1, 2, 3]) {
+    const code = $("cmp2Code" + i), file = $("cmp2File" + i);
+    file.addEventListener("change", () => { if (file.files[0]) { code.value = ""; code.placeholder = file.files[0].name; } });
+    code.addEventListener("input", () => { file.value = ""; code.placeholder = "PDB code"; });
+  }
+  // "A:10-120", "10-120" or "A"; empty means everything
+  function readPart(i) {
+    const v = $("cmp2Part" + i).value.replace(/\s/g, "");
+    if (!v) return undefined;
+    const range = v.match(/^(?:(\w+):)?(-?\d+)-(-?\d+)$/);
+    if (range) return { chain: range[1], from: +range[2], to: +range[3] };
+    if (/^[A-Za-z0-9]{1,4}$/.test(v)) return { chain: v, from: -Infinity, to: Infinity };
+    throw new Error("Write the part as A:10-120, 10-120 or A");
+  }
+  // open-ended bounds do not survive a saved session, so use large numbers
+  const bound = p => p && { ...p, from: Math.max(p.from, -1e9), to: Math.min(p.to, 1e9) };
+  async function read(i) {
+    const code = $("cmp2Code" + i).value.trim().toUpperCase(), file = $("cmp2File" + i).files[0];
+    let text, name;
+    if (code) {
+      if (!/^[0-9][A-Z0-9]{3}$/.test(code)) throw new Error(code + " is not a 4-character PDB code");
+      const res = await fetch("https://files.rcsb.org/download/" + code + ".cif").catch(() => null);
+      if (!res || !res.ok) throw new Error("Could not fetch " + code + ". Check the code and your connection.");
+      text = await res.text(); name = code;
+    } else if (file) { text = await file.text(); name = file.name; }
+    else throw new Error("Enter a PDB code or choose a file for both structures");
+    const part = readPart(i);
+    if (parsePDB(text).filter(a => !a.isHet && a.name === "CA" && inPart(a, part)).length < 3) throw new Error(name + ": fewer than 3 protein residues to align. Check the chain and range.");
+    return { text, name, part };
+  }
+  $("cmp2Form").addEventListener("submit", async e => {
+    e.preventDefault();
+    $("cmp2Go").disabled = true; msg("Loading both structures…");
+    try {
+      const [a, b] = await Promise.all([read(1), read(2)]);   // both must load before the view changes
+      loadText(a.text, a.name);
+      const best = addStructure(b.text, b.name, { ref: bound(a.part), mob: bound(b.part) });
+      window.cmpSync(); window.cmp2Refresh?.();
+      $("cmpRef").value = best.r;
+      for (const o of $("cmpMob").options) o.selected = o.value === best.m;
+      $("cmpGo").click();
+      if (a.part || b.part) $("cmpInfo").prepend("Aligned on the chosen part. " + best.msg + ". The figures below cover the whole chains.");
+      document.querySelector('[data-tab="Add-on"]')?.click();
+      $("cmpInfo").closest("details").open = true;
+      msg("Enter a PDB code or choose a file for each.");
+    } catch (err) { msg(err.message); }
+    $("cmp2Go").disabled = false;
+  });
+  // a third, fourth ... structure, each aligned to Structure 1
+  $("cmp2Add").addEventListener("click", async () => {
+    if (!sources.length) return msg("Load or align Structure 1 first.");
+    $("cmp2Add").disabled = true; msg("Loading…");
+    try {
+      const c = await read(3), r = addStructure(c.text, c.name, { ref: bound(readPart(1)), mob: bound(c.part) });
+      window.cmp2Refresh?.(); $("cmp2With").value = sources.length;
+      msg("Added as Structure " + sources.length + ". " + r.msg);
+    } catch (err) { msg(err.message); }
+    $("cmp2Add").disabled = false;
+  });
+})();
+</script>
+<script>
+// tools for two aligned structures, all inside the Compare menu
+(() => {
+  const $ = id => document.getElementById(id), out = $("cmp2Out");
+  const line = (text, onclick) => { const n = document.createElement(onclick ? "button" : "div"); n.textContent = text; if (onclick) { n.type = "button"; n.onclick = onclick; } out.append(n); };
+  const redraw = () => { styleVersion++; meshKey = ""; render(); };
+  const others = () => [...new Set(atoms.map(a => a.model))].filter(m => m > 1).sort((x, y) => x - y);
+  const other = () => +$("cmp2With").value || 2;
+  const gap = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), xyz = a => [a.rawX, a.rawY, a.rawZ];
+  const sel = keys => () => { keys.forEach((k, i) => pickResidue(k, i > 0)); zoomTo(sele); render(); };
+  const tag = a => a.resName + " " + a.resSeq + " (" + a.chain + ")";
+  const ligs = model => [...Map.groupBy(atoms.filter(a => a.model === model && a.isHet && !a.isWater), a => a.resKey).values()];
+  const site = (lig, model) => {   // protein residues with an atom within 4.5 Å of the ligand
+    const r = new Map();
+    for (const p of atoms) if (p.model === model && !p.isHet && !r.has(p.resKey) && lig.some(l => gap(xyz(l), xyz(p)) <= 4.5)) r.set(p.resKey, p);
+    return r;
+  };
+  const snaps = new Map();
+  const undoLabel = () => { $("cmp2Undo").lastChild.textContent = snaps.get(other())?.list === atoms ? "Redo alignment" : "Undo alignment"; };
+  function refresh() {
+    const ms = [...new Set(atoms.map(a => a.model))].sort((x, y) => x - y), w = $("cmp2With"), kw = w.value;
+    const name = m => m + " · " + (sources[m - 1]?.name || "");
+    w.replaceChildren(...ms.filter(m => m > 1).map(m => new Option(name(m), m)));
+    if ([...w.options].some(o => o.value === kw)) w.value = kw;
+    const st = $("cmp2Site"), ks = st.value;
+    st.replaceChildren(new Option("Choose ligand…", ""), ...ligs(1).slice(0, 60).map(l => new Option(tag(l[0]), l[0].resKey)));
+    if ([...st.options].some(o => o.value === ks)) st.value = ks;
+    undoLabel();
+    const list = $("cmp2List"), act = other();
+    list.replaceChildren(...ms.map(m => {
+      const r = document.createElement("div"); r.className = "dk-row" + (m === act && m > 1 ? " on" : ""); r.dataset.m = m;
+      r.innerHTML = '<input type="checkbox" title="Show or hide"' + (hidden.has(m) ? "" : " checked") + '><span class="nm"></span><small>' + (m === 1 ? "reference" : "aligned") + '</small><button type="button" class="rm" title="Remove">×</button>';
+      r.querySelector(".nm").textContent = m + " · " + (sources[m - 1]?.name || "");
+      return r;
+    }));
+    const n = ms.length;
+    $("cmp2Status").textContent = [n + (n === 1 ? " structure" : " structures"), n > 1 && $("alignInfo").textContent, n > 1 && window.cmp2TmText].filter(Boolean).join(" · ");
+  }
+  $("cmp2List").addEventListener("click", e => {
+    const row = e.target.closest(".dk-row"); if (!row) return;
+    const m = +row.dataset.m;
+    if (e.target.matches("input")) { hidden[e.target.checked ? "delete" : "add"](m); return applyVis(); }
+    stopMorph(); unside();
+    if (e.target.matches(".rm")) {
+      const keep = sources.filter((_, i) => i !== m - 1);
+      if (!keep.length) return;
+      try { hidden.clear(); snaps.clear(); window.cmp2TmText = ""; loadText(keep[0].text, keep[0].name); keep.slice(1).forEach(x => addStructure(x.text, x.name, x.part)); }
+      catch (err) { out.replaceChildren(); line(err.message); }
+    } else if (m > 1) { $("cmp2With").value = m; $("cmp2With").dispatchEvent(new Event("change")); }
+    refresh();
+  });
+  window.cmp2Refresh = refresh;
+  const ready = () => { out.replaceChildren(); if (sources.length > 1) return true; line("Align two structures first."); return false; };
+  const centre = c => ["rawX", "rawY", "rawZ"].map(k => c.reduce((t, a) => t + a[k], 0) / c.length);
+  // one-to-one chain matches: best sequence score first, then the nearest in space
+  function matches(mm = other()) {
+    const traces = m => [...Map.groupBy(atoms.filter(a => a.model === m && !a.isHet && a.name === "CA"), a => a.chain).values()].filter(c => c.length >= 3 && c.length < 4000);
+    const all = [];
+    for (const A of traces(1)) for (const B of traces(mm)) {
+      const { score, pairs } = pairUp(A, B), p = centre(A), q = centre(B);
+      if (score > 0) all.push({ A, B, score, pairs: pairs.reverse(), gap: Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) });
+    }
+    const used = new Set();
+    return all.sort((x, y) => y.score - x.score || x.gap - y.gap).filter(m => {
+      if (used.has(m.A[0].chain) || used.has(m.B[0].chain)) return false;
+      used.add(m.A[0].chain); used.add(m.B[0].chain); return true;
+    });
+  }
+  const hidden = new Set();
+  const applyVis = () => { visibleChains = new Set(atoms.filter(a => !hidden.has(a.model)).map(a => a.chain)); updateSidebar(); redraw(); };
+  function show(model) {
+    hidden.clear();
+    if (model) for (const m of new Set(atoms.map(a => a.model))) if (m !== model) hidden.add(m);
+    applyVis(); refresh();
+  }
+  let morph = null;
+  function stopMorph() {
+    if (!morph) return;
+    clearInterval(morph.timer);
+    morph.moves.forEach(([a, from]) => { [a.x, a.y, a.z] = from; });
+    if (morph.list === atoms) show(0);
+    morph = null; $("cmp2Morph").lastChild.textContent = "Play morph";
+  }
+  function playMorph() {
+    if (morph) return stopMorph();
+    if (!ready()) return;
+    const byRes = Map.groupBy(atoms, a => a.resKey), moves = [];
+    for (const m of matches()) for (const [b, a] of m.pairs) {
+      const target = new Map(byRes.get(b.resKey).map(t => [t.name, t]));
+      for (const x of byRes.get(a.resKey)) {
+        const t = target.get(x.name);   // atoms with no partner follow their CA
+        moves.push([x, [x.x, x.y, x.z], t ? [t.x, t.y, t.z] : [x.x + b.x - a.x, x.y + b.y - a.y, x.z + b.z - a.z]]);
+      }
+    }
+    if (!moves.length) return line("No matching residues to morph.");
+    show(1);
+    let k = 0;
+    morph = { moves, list: atoms, timer: setInterval(() => {
+      if (morph.list !== atoms) return stopMorph();
+      const f = (1 - Math.cos(++k / 20 * Math.PI)) / 2;
+      moves.forEach(([a, p, q]) => { a.x = p[0] + (q[0] - p[0]) * f; a.y = p[1] + (q[1] - p[1]) * f; a.z = p[2] + (q[2] - p[2]) * f; });
+      redraw();
+    }, 80) };
+    $("cmp2Morph").lastChild.textContent = "Stop morph";
+    line("Morphing 1 towards " + other() + ". In-between shapes are for viewing only.");
+  }
+  function differences() {
+    if (!ready()) return;
+    const tag = a => a.resName + " " + a.resSeq;
+    const pick = keys => () => { keys.forEach((k, i) => pickResidue(k, i > 0)); zoomTo(sele); render(); };
+    let n = 0;
+    for (const m of matches()) {
+      const inA = new Set(m.pairs.map(p => p[1])), inB = new Set(m.pairs.map(p => p[0]));
+      const rows = [
+        ...m.pairs.filter(([b, a]) => a.resName !== b.resName).map(([b, a]) => [tag(a) + " → " + tag(b), [a.resKey, b.resKey]]),
+        ...m.A.filter(a => !inA.has(a)).map(a => ["Only in 1: " + tag(a), [a.resKey]]),
+        ...m.B.filter(b => !inB.has(b)).map(b => ["Only in " + other() + ": " + tag(b), [b.resKey]])];
+      line("Chain " + m.A[0].chain + " vs " + m.B[0].chain + ": " + rows.length + " difference(s)");
+      rows.slice(0, 100).forEach(([t, keys]) => line(t, pick(keys)));
+      if (rows.length > 100) line("First 100 shown.");
+      n++;
+    }
+    if (!n) line("No matching chains.");
+  }
+  function tmScore() {
+    if (!ready()) return;
+    for (const mm of others()) for (const m of matches(mm)) {
+      const L = m.A.length, d0 = Math.max(0.5, 1.24 * Math.cbrt(Math.max(L - 15, 0)) - 1.8), P = m.pairs;
+      let top = 0;
+      // try several starting fragments and refine each on the well-fitting residues
+      for (const size of [P.length, Math.ceil(P.length / 2), Math.ceil(P.length / 4)]) {
+        for (let start = 0; start + size <= P.length && size >= 3; start += Math.max(1, size >> 1)) {
+          let used = P.slice(start, start + size);
+          for (let c = 0; c < 6 && used.length >= 3; c++) {
+            const move = fit(used), d = P.map(([b, a]) => { const v = move(b); return Math.hypot(v[0] - a.rawX, v[1] - a.rawY, v[2] - a.rawZ); });
+            top = Math.max(top, d.reduce((t, x) => t + 1 / (1 + (x / d0) ** 2), 0) / L);
+            used = P.filter((_, i) => d[i] < Math.max(d0, 4.5));
+          }
+        }
+      }
+      line("Structure " + mm + ", chain " + m.A[0].chain + " vs " + m.B[0].chain + ": TM-score about " + top.toFixed(3)); window.cmp2TmText = "TM-score " + top.toFixed(2);
+    }
+    line("Scaled to the Structure 1 chain length. Above 0.5 usually means the same fold.");
+  }
+  function savePdb() {
+    if (!ready()) return;
+    const f = (v, w, d) => v.toFixed(d).padStart(w);
+    const rows = atoms.filter(a => a.model === other()).map((a, i) => {
+      const icode = a.resKey.slice((a.chain + ":" + a.resSeq).length).slice(0, 1) || " ";
+      const name = a.name.length < 4 && a.element.length < 2 ? " " + a.name : a.name;
+      return (a.isHet ? "HETATM" : "ATOM  ") + String((i + 1) % 100000).padStart(5) + " " + name.padEnd(4).slice(0, 4) + " " + a.resName.slice(-3).padStart(3) + " " +
+        a.chain.split(":").pop().slice(0, 1) + String(a.resSeq).padStart(4).slice(-4) + icode + "   " + f(a.rawX, 8, 3) + f(a.rawY, 8, 3) + f(a.rawZ, 8, 3) + "  1.00" + f(a.bFactor, 6, 2) + "          " + a.element.padStart(2);
+    });
+    download("structure" + other() + "_aligned.pdb", rows.join("\n") + "\nEND\n");
+    line("Saved structure" + other() + "_aligned.pdb");
+  }
+  function ligandSites() {
+    if (!ready()) return;
+    const mm = other(), ms = matches(mm), toA = new Map(), toB = new Map();
+    if (!ms.length) return line("No matching protein chains.");
+    ms.forEach(m => m.pairs.forEach(([b, a]) => { toA.set(b.resKey, a.resKey); toB.set(a.resKey, b.resKey); }));
+    const L1 = ligs(1), L2 = ligs(mm), used = new Set();
+    if (!L1.length && !L2.length) return line("No ligands found.");
+    for (const l1 of L1) {
+      const c1 = centre(l1), l2 = L2.filter(l => l[0].resName === l1[0].resName && !used.has(l[0].resKey)).sort((x, y) => gap(centre(x), c1) - gap(centre(y), c1))[0];
+      if (!l2) { line("Only in 1: " + tag(l1[0])); continue; }
+      used.add(l2[0].resKey);
+      const s1 = site(l1, 1), s2 = site(l2, mm), only1 = [], changed = [];
+      let shared = 0, sum = 0, cnt = 0;
+      for (const [k, a] of s1) { const b = s2.get(toB.get(k)); if (!b) only1.push(a); else { shared++; if (b.resName !== a.resName) changed.push([a, b]); } }
+      const only2 = [...s2].filter(([k]) => !s1.has(toA.get(k))).map(e => e[1]), byName = new Map(l2.map(y => [y.name, y]));
+      for (const x of l1) { const y = byName.get(x.name); if (y) { sum += gap(xyz(x), xyz(y)) ** 2; cnt++; } }
+      line(tag(l1[0]) + ": moved " + gap(c1, centre(l2)).toFixed(2) + " Å" + (cnt ? ", RMSD " + Math.sqrt(sum / cnt).toFixed(2) + " Å" : "") + ". Residues within 4.5 Å: " + shared + " shared, " + only1.length + " only in 1, " + only2.length + " only in " + mm + ", " + changed.length + " changed.");
+      only1.slice(0, 40).forEach(a => line("Only in 1: " + tag(a), sel([a.resKey])));
+      only2.slice(0, 40).forEach(a => line("Only in " + mm + ": " + tag(a), sel([a.resKey])));
+      changed.slice(0, 40).forEach(([a, b]) => line("Changed: " + a.resName + " " + a.resSeq + " → " + b.resName + " " + b.resSeq, sel([a.resKey, b.resKey])));
+    }
+    L2.filter(l => !used.has(l[0].resKey)).forEach(l => line("Only in " + mm + ": " + tag(l[0])));
+  }
+  // the two domains are written in Structure 1 numbering, e.g. A:1-100
+  function domainFits() {
+    const ds = ["cmp2Dom1", "cmp2Dom2"].map(id => {
+      const m = $(id).value.replace(/\s/g, "").match(/^(?:(\w+):)?(-?\d+)-(-?\d+)$/);
+      if (!m) throw new Error("Write both domains as A:1-100");
+      return { chain: m[1], from: +m[2], to: +m[3] };
+    });
+    const all = matches().flatMap(m => m.pairs), sets = ds.map(d => all.filter(([, a]) => inPart(a, d)));
+    sets.forEach((x, i) => { if (x.length < 3) throw new Error("Domain " + (i + 1) + " has fewer than 3 matched residues"); });
+    return { sets, moves: sets.map(fit) };
+  }
+  function domainMotion() {
+    if (!ready()) return;
+    const { sets, moves } = domainFits();
+    const R = moves.map(mv => { const t = mv({ rawX: 0, rawY: 0, rawZ: 0 }); return [0, 1, 2].map(i => [0, 1, 2].map(j => mv({ rawX: +(j === 0), rawY: +(j === 1), rawZ: +(j === 2) })[i] - t[i])); });
+    const P = [0, 1, 2].map(i => [0, 1, 2].map(j => [0, 1, 2].reduce((t, k) => t + R[1][i][k] * R[0][j][k], 0)));
+    const ang = Math.acos(Math.max(-1, Math.min(1, (P[0][0] + P[1][1] + P[2][2] - 1) / 2))) * 180 / Math.PI;
+    const ax = [P[2][1] - P[1][2], P[0][2] - P[2][0], P[1][0] - P[0][1]], len = Math.hypot(...ax);
+    const rms = sets.map((x, i) => Math.sqrt(x.reduce((t, [b, a]) => t + gap(moves[i](b), xyz(a)) ** 2, 0) / x.length));
+    line("Domain 2 turns " + ang.toFixed(1) + "° relative to domain 1" + (len > 1e-6 && ang > 1 ? ", about the axis (" + ax.map(v => (v / len).toFixed(2)).join(", ") + ")" : "") + ".");
+    line("Fit inside each domain: " + rms[0].toFixed(2) + " Å and " + rms[1].toFixed(2) + " Å over " + sets[0].length + " and " + sets[1].length + " residues. Low values mean each domain moves as a rigid body.");
+  }
+  function alignOn(i) {
+    if (!ready()) return;
+    const mv = domainFits().moves[i], mm = other();
+    atoms.forEach(a => { if (a.model === mm) [a.rawX, a.rawY, a.rawZ] = mv(a); });
+    normalize(atoms); redraw();
+    line("Structure " + mm + " is now aligned on domain " + (i + 1) + ". Click Plot deviation in Structure comparison to see how far the rest moved.");
+  }
+  function alignOnSite() {
+    if (!ready()) return;
+    const mm = other(), l1 = ligs(1).find(l => l[0].resKey === $("cmp2Site").value);
+    if (!l1) throw new Error("Choose a ligand from the Ligand site list (Structure 1)");
+    const keys = site(l1, 1), pairs = matches(mm).flatMap(m => m.pairs).filter(([, a]) => keys.has(a.resKey));
+    if (pairs.length < 3) throw new Error("Fewer than 3 matched residues around " + tag(l1[0]));
+    const mv = fit(pairs), err = Math.sqrt(pairs.reduce((t, [b, a]) => t + gap(mv(b), xyz(a)) ** 2, 0) / pairs.length);
+    atoms.forEach(a => { if (a.model === mm) [a.rawX, a.rawY, a.rawZ] = mv(a); });
+    normalize(atoms); redraw();
+    const c1 = centre(l1), l2 = ligs(mm).filter(l => l[0].resName === l1[0].resName).sort((x, y) => gap(centre(x), c1) - gap(centre(y), c1))[0];
+    line("Structure " + mm + " aligned on the " + pairs.length + " residues around " + tag(l1[0]) + ": site RMSD " + err.toFixed(2) + " Å" + (l2 ? ", ligand moved " + gap(c1, centre(l2)).toFixed(2) + " Å." : "."));
+  }
+  function undoAlign() {
+    if (!ready()) return;
+    const mm = other(), mine = atoms.filter(a => a.model === mm), snap = snaps.get(mm);
+    if (snap?.list === atoms) {
+      mine.forEach((a, i) => [a.rawX, a.rawY, a.rawZ] = snap.coords[i]);
+      snaps.delete(mm); line("Alignment restored for Structure " + mm + ".");
+    } else {
+      const orig = parsePDB(sources[mm - 1].text);
+      if (orig.length !== mine.length) throw new Error("Cannot restore the original position of Structure " + mm);
+      snaps.set(mm, { list: atoms, coords: mine.map(xyz) });
+      mine.forEach((a, i) => [a.rawX, a.rawY, a.rawZ] = xyz(orig[i]));
+      line("Structure " + mm + " is back at its original position. Click again to redo the alignment.");
+    }
+    normalize(atoms); redraw(); undoLabel();
+  }
+  // the offset only changes drawn positions (a.x), never the coordinates the tools use
+  let side = null;
+  const fitView = () => { try { zoomTo(new Set(atoms.map((_, i) => i))); } catch (e) {} };
+  function unside() {
+    if (!side) return;
+    if (side.list === atoms) { atoms.forEach(a => { a.x -= side.off(a.model); }); redraw(); fitView(); }
+    side = null; $("cmp2Side").lastChild.textContent = "Side by side";
+  }
+  function toggleSide() {
+    if (side) { out.replaceChildren(); unside(); return line("Back to overlay."); }
+    if (!ready()) return;
+    const xs = atoms.filter(a => a.model === 1).map(a => a.x), n = new Set(atoms.map(a => a.model)).size;
+    const dx = (xs.reduce((m, v) => Math.max(m, v), -Infinity) - xs.reduce((m, v) => Math.min(m, v), Infinity)) * 1.1 + 0.05;
+    side = { list: atoms, off: m => (m - 1 - (n - 1) / 2) * dx };
+    atoms.forEach(a => { a.x += side.off(a.model); });
+    redraw(); fitView(); $("cmp2Side").lastChild.textContent = "Overlay";
+    line("Structures placed side by side. Click Overlay to bring them back. Surfaces may stay in the overlaid position.");
+  }
+  const FIELDS = ["cmp2Code1", "cmp2Code2", "cmp2Code3", "cmp2Part1", "cmp2Part2", "cmp2Part3", "cmp2Dom1", "cmp2Dom2"];
+  window.cmp2Save = () => {
+    const ms = others();
+    if (!ms.length) return null;
+    return { coords: Object.fromEntries(ms.map(m => [m, atoms.filter(a => a.model === m).flatMap(a => [a.rawX, a.rawY, a.rawZ].map(v => +v.toFixed(3)))])),
+      inputs: Object.fromEntries(FIELDS.map(id => [id, $(id).value])), site: $("cmp2Site").value, active: other(), hidden: [...hidden], side: !!side,
+      view: [rotX, rotY, zoom, panX, panY], tab: document.querySelector("#cmp2Dock .dk-tabs .on")?.dataset.pane, open: !$("cmp2Dock").hidden };
+  };
+  window.cmp2Load = c => {
+    stopMorph(); side = null; snaps.clear(); hidden.clear(); window.cmp2TmText = ""; $("cmp2Side").lastChild.textContent = "Side by side";
+    if (!c) return refresh();
+    for (const [m, flat] of Object.entries(c.coords || {})) {     // aligned positions, including manual re-alignments
+      const mine = atoms.filter(a => a.model === +m);
+      if (mine.length * 3 === flat.length) mine.forEach((a, i) => { a.rawX = flat[3 * i]; a.rawY = flat[3 * i + 1]; a.rawZ = flat[3 * i + 2]; });
+    }
+    normalize(atoms);
+    FIELDS.forEach(id => { $(id).value = c.inputs?.[id] ?? ""; });
+    (c.hidden || []).forEach(m => hidden.add(m));
+    refresh();
+    for (const [id, v] of [["cmp2With", c.active], ["cmp2Site", c.site]]) if ([...$(id).options].some(o => o.value == v)) $(id).value = v;
+    refresh();
+    if (c.side) { toggleSide(); if (c.view) [rotX, rotY, zoom, panX, panY] = c.view; }
+    $("cmp2Dock").hidden = !c.open;
+    document.querySelector('#cmp2Dock .dk-tabs [data-pane="' + (c.tab || "align") + '"]')?.click();
+    out.replaceChildren();
+  };
+  $("cmp2With").addEventListener("change", undoLabel);
+  $("cmp2With").addEventListener("change", refresh);
+  $("cmp2Form").addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b || b.closest("#cmp2Out")) return;
+    if (b.id === "cmp2Morph") { unside(); return playMorph(); }
+    const run = { cmp2Diff: differences, cmp2Tm: tmScore, cmp2Save: savePdb, cmp2Lig: ligandSites, cmp2Dom: domainMotion, cmp2Dom1Go: () => alignOn(0), cmp2Dom2Go: () => alignOn(1), cmp2SiteGo: alignOnSite, cmp2Undo: undoAlign, cmp2Side: toggleSide }[b.id];
+    if (!run) return;
+    stopMorph();
+    if (b.id !== "cmp2Side") unside();
+    try { run(); } catch (err) { out.replaceChildren(); line(err.message); }
+    refresh();
+  });
+})();
+</script>
+<script>
+// distance between two residues, typed as chain:number (second structure: 2:A:45) or taken from the selection
+(() => {
+  const $ = id => document.getElementById(id), out = $("rdOut");
+  function residue(text) {
+    const m = text.trim().match(/^(?:(.+):)?(-?\d+)([A-Za-z]?)$/);
+    if (!m) throw new Error("Write residues as A:45, 45 or 2:A:45");
+    const hit = atoms.filter(a => !a.isHet && a.resSeq === +m[2] && (!m[1] || a.chain === m[1]) && (!m[3] || a.resKey.endsWith(m[3])));
+    if (!hit.length) throw new Error("Residue " + text.trim() + " not found");
+    const key = hit[0].resKey;
+    return hit.filter(a => a.resKey === key);
+  }
+  const label = r => r[0].resName + " " + r[0].resSeq + " (" + r[0].chain + ")";
+  const mid = r => ["rawX", "rawY", "rawZ"].map(k => r.reduce((t, a) => t + a[k], 0) / r.length);
+  const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+  const xyz = a => [a.rawX, a.rawY, a.rawZ];
+  $("rdGo").onclick = () => {
+    try {
+      const A = residue($("rdA").value), B = residue($("rdB").value), mode = $("rdMode").value;
+      let pair = null, d;
+      if (mode === "centre") d = dist(mid(A), mid(B));
+      else if (mode === "ca") {
+        const x = A.find(a => a.name === "CA"), y = B.find(a => a.name === "CA");
+        if (!x || !y) throw new Error("A chosen residue has no CA atom");
+        pair = [x, y]; d = dist(xyz(x), xyz(y));
+      } else {
+        d = Infinity;
+        for (const x of A) for (const y of B) { const t = dist(xyz(x), xyz(y)); if (t < d) { d = t; pair = [x, y]; } }
+      }
+      out.textContent = label(A) + " to " + label(B) + ": " + d.toFixed(2) + " Å" + (mode === "closest" ? " (" + pair[0].name + " to " + pair[1].name + ")" : "");
+      $("measureKind").value = "2";
+      measuredAtoms = pair || [];          // draws the line when two atoms define it
+      measureHud.style.display = "block"; measureHud.textContent = "Result: " + d.toFixed(2) + " Å";
+      render();
+    } catch (e) { out.textContent = e.message; }
+  };
+  $("rdSel").onclick = () => {
+    const keys = [...new Set([...sele].map(i => atoms[i].resKey))];
+    if (keys.length !== 2) { out.textContent = "Select exactly two residues first (click one, shift-click the other). Now: " + keys.length; return; }
+    const name = k => { const a = atoms.find(x => x.resKey === k); return a.chain + ":" + a.resSeq + (k.slice((a.chain + ":" + a.resSeq).length)); };
+    $("rdA").value = name(keys[0]); $("rdB").value = name(keys[1]); $("rdGo").click();
+  };
+  for (const id of ["rdA", "rdB"]) $(id).addEventListener("keydown", e => { if (e.key === "Enter") $("rdGo").click(); });
+})();
+</script>
+<script>
+// docked panel: open/close, tabs, results and the Ctrl+K command palette
+(() => {
+  const $ = id => document.getElementById(id), dock = $("cmp2Dock"), pal = $("cmp2Pal"), input = $("cmp2PalIn"), list = $("cmp2PalList");
+  const open = on => { dock.hidden = !on; if (on) window.cmp2Refresh(); };
+  const tab = name => { dock.querySelectorAll("[data-pane]").forEach(n => { if (n.matches(".dk-pane")) n.hidden = n.dataset.pane !== name; else n.classList.toggle("on", n.dataset.pane === name); }); };
+  $("cmp2Toggle").onclick = () => open(dock.hidden);
+  // move the panel: drag the title bar, swap sides with the arrow button, double-click the title to reset
+  const head = dock.querySelector(".dk-head"), clamp = (v, hi) => Math.max(0, Math.min(hi, v));
+  const put = (x, y) => {
+    const r = dock.getBoundingClientRect();
+    dock.style.height = r.height + "px"; dock.style.bottom = "auto";
+    dock.style.left = clamp(x, innerWidth - 60) + "px"; dock.style.top = clamp(y, innerHeight - 60) + "px";
+    dock.style.maxHeight = (innerHeight - clamp(y, innerHeight - 60) - 10) + "px";   // keep the bottom on screen
+  };
+  let grab = null;
+  head.addEventListener("pointerdown", e => {
+    if (e.target.closest("button")) return;
+    const r = dock.getBoundingClientRect(); grab = [e.clientX - r.left, e.clientY - r.top]; head.setPointerCapture(e.pointerId);
+  });
+  head.addEventListener("pointermove", e => { if (grab) put(e.clientX - grab[0], e.clientY - grab[1]); });
+  head.addEventListener("pointerup", () => { grab = null; });
+  const reset = () => ["left", "top", "bottom", "height", "max-height"].forEach(k => dock.style.removeProperty(k));
+  head.addEventListener("dblclick", e => { if (!e.target.closest("button")) reset(); });
+  $("cmp2Swap").onclick = () => {
+    const r = dock.getBoundingClientRect();
+    if (r.left + r.width / 2 < innerWidth / 2) put(innerWidth - r.width - 270, 48); else reset();   // 270 leaves room for the tool sidebar
+  };
+  $("cmp2Sess").onclick = () => $("saveBtn").click();
+  const grip = $("cmp2Grip");
+  grip.addEventListener("pointerdown", e => { grip.setPointerCapture(e.pointerId); grip.classList.add("drag"); });
+  grip.addEventListener("pointermove", e => {
+    if (!grip.classList.contains("drag")) return;
+    const w = Math.max(280, Math.min(innerWidth * 0.7, e.clientX - dock.getBoundingClientRect().left));
+    dock.style.setProperty("--dock-w", w + "px");
+  });
+  grip.addEventListener("pointerup", () => grip.classList.remove("drag"));
+  grip.addEventListener("dblclick", () => dock.style.removeProperty("--dock-w"));
+  const P = {
+    layers: '<path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>',
+    target: '<circle cx="12" cy="12" r="9"/><path d="M22 12h-4M6 12H2M12 6V2M12 22v-4"/>',
+    undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+    pulse: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+    list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+    hex: '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>',
+    rotate: '<path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8"/><path d="M21 3v5h-5"/>',
+    cols: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18"/>',
+    play: '<path d="M6 3 20 12 6 21z"/>',
+    eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',
+    swap: '<path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4"/>',
+    down: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>'
+  };
+  const icons = { cmp2Go: "layers", cmp2Dom1Go: "target", cmp2Dom2Go: "target", cmp2SiteGo: "target", cmp2Undo: "undo", cmp2Tm: "pulse", cmp2Diff: "list", cmp2Lig: "hex", cmp2Dom: "rotate", cmp2Side: "cols", cmp2Morph: "play", cmp2Save: "down", cmp2Sess: "down", cmp2Add: "layers", cmp2Swap: "swap" };
+  const tabIcons = [["#cmp2Toggle", "layers"], ['.dk-tabs [data-pane="align"]', "layers"], ['.dk-tabs [data-pane="analyze"]', "pulse"], ['.dk-tabs [data-pane="view"]', "eye"], ['.dk-tabs [data-pane="export"]', "down"], ["#cmp2Clear", "trash"]];
+  for (const [sel, k] of tabIcons) document.querySelector(sel).insertAdjacentHTML("afterbegin", '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + P[k] + "</svg>");
+  for (const [id, k] of Object.entries(icons)) $(id).insertAdjacentHTML("afterbegin", '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + P[k] + "</svg>");
+  $("cmp2Close").onclick = () => open(false);
+  $("cmp2Clear").onclick = () => $("cmp2Out").replaceChildren();
+  dock.querySelector(".dk-tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) tab(b.dataset.pane); });
+  const commands = [["Align and compare two structures", "cmp2Go", "align"], ["Align on domain 1", "cmp2Dom1Go", "align"], ["Align on domain 2", "cmp2Dom2Go", "align"], ["Align on ligand site", "cmp2SiteGo", "align"], ["Undo or redo alignment", "cmp2Undo", "align"], ["TM-score", "cmp2Tm", "analyze"], ["Sequence differences", "cmp2Diff", "analyze"], ["Ligand sites comparison", "cmp2Lig", "analyze"], ["Domain motion", "cmp2Dom", "analyze"], ["Side by side or overlay", "cmp2Side", "view"], ["Play or stop morph", "cmp2Morph", "view"], ["Save aligned PDB", "cmp2Save", "export"], ["Save session", "cmp2Sess", "export"], ["Add structure", "cmp2Code3", "align"]];
+  let shown = [], at = 0;
+  const draw = () => {
+    const q = input.value.trim().toLowerCase();
+    shown = commands.filter(c => c[0].toLowerCase().includes(q)); at = Math.min(at, Math.max(shown.length - 1, 0));
+    list.replaceChildren(...shown.map((c, i) => { const d = document.createElement("div"); d.textContent = c[0]; d.className = i === at ? "on" : ""; d.onclick = () => run(c); return d; }));
+  };
+  const run = c => {
+    pal.hidden = true; open(true); tab(c[2]);
+    const el = $(c[1]);
+    if (c[1] === "cmp2Code3") { el.closest("details").open = true; el.focus(); } else el.click();
+  };
+  const togglePal = () => { pal.hidden = !pal.hidden; if (!pal.hidden) { input.value = ""; at = 0; draw(); input.focus(); } };
+  input.addEventListener("input", () => { at = 0; draw(); });
+  input.addEventListener("keydown", e => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); at = Math.max(0, Math.min(shown.length - 1, at + (e.key === "ArrowDown" ? 1 : -1))); draw(); }
+    else if (e.key === "Enter") { e.preventDefault(); if (shown[at]) run(shown[at]); }
+  });
+  document.addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); togglePal(); }
+    else if (e.key === "Escape" && !pal.hidden) pal.hidden = true;
+  });
+  document.addEventListener("pointerdown", e => { if (!pal.hidden && !pal.contains(e.target)) pal.hidden = true; }, true);
+})();
+</script>
+<script>
+// resizable tool sidebar (Select, Style, Analyse, Add-on): drag its left edge, double-click to reset
+(() => {
+  const side = document.querySelector("aside.sidebar"), grip = document.createElement("div"), root = document.documentElement;
+  grip.id = "sbGrip"; grip.title = "Drag to resize, double-click to reset"; side.before(grip);
+  const set = w => { root.style.setProperty("--sb-w", w + "px"); try { localStorage.setItem("molsight-side-w", w); } catch (e) {} render(); };
+  try { const w = +localStorage.getItem("molsight-side-w"); if (w >= 200) root.style.setProperty("--sb-w", w + "px"); } catch (e) {}
+  grip.addEventListener("pointerdown", e => { grip.setPointerCapture(e.pointerId); grip.classList.add("drag"); });
+  grip.addEventListener("pointermove", e => {
+    if (grip.classList.contains("drag")) set(Math.round(Math.max(200, Math.min(innerWidth * 0.6, side.getBoundingClientRect().right - e.clientX))));
+  });
+  grip.addEventListener("pointerup", () => grip.classList.remove("drag"));
+  grip.addEventListener("dblclick", () => { root.style.removeProperty("--sb-w"); try { localStorage.removeItem("molsight-side-w"); } catch (e) {} render(); });
 })();
 </script>
 </body>
