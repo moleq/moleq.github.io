@@ -61,6 +61,12 @@ aside{display:grid;gap:16px}
 .axes{display:flex;gap:6px;margin-bottom:6px}.axes select{flex:1;min-width:0}
 canvas{width:100%;height:300px;display:block;touch-action:none;cursor:crosshair}
 .hint{color:var(--mut);font-size:12px;margin:6px 0 0}
+button:disabled{opacity:.45;cursor:default}button:disabled:hover{border-color:var(--ln)}
+.pfoot{margin:8px 20px 20px;padding:10px 0 0;border-top:1px solid var(--ln);display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;text-align:center;color:var(--mut);font-size:12px}
+.pfoot button{font-size:12px;padding:2px 8px}
+#pdlg{width:min(640px,94vw)}#pdlg h3{font-size:13px;margin:14px 0 4px;color:var(--pe)}#pdlg p{margin:0 0 6px}#pdlg ul{margin:0 0 6px;padding-left:18px}
+#pdlg .pst{padding:8px 10px;background:var(--el);border-radius:6px;margin:12px 0 4px}
+.detail .dh input{flex:1;min-width:0}
 .qbox{border:1px dashed var(--ln);border-radius:8px;min-height:112px;display:flex;align-items:center;justify-content:center;color:var(--mut);padding:6px;text-align:center;font-size:12px;margin-bottom:6px}
 .qbox.over{border-color:var(--ac);background:var(--el)}
 #qprev svg{display:block;filter:var(--inv)}
@@ -80,6 +86,14 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .sc.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
 .sc svg{display:block;width:100%;height:auto;filter:var(--inv)}
 .sc b{position:absolute;top:3px;right:6px;font-size:12px;color:var(--or)}
+.alist{display:flex;flex-wrap:wrap;gap:5px;max-height:260px;overflow:auto;margin:8px 0}
+.al{padding:3px 8px;font-size:12px;background:var(--el);border:1px solid var(--ln);border-radius:12px;cursor:pointer}
+#bReset{color:#F0716A;border-color:#F0716A;background:transparent}
+#bReset:hover{background:#F0716A;color:#202224}
+:root[data-theme=light] #bReset{color:#C62828;border-color:#C62828}
+:root[data-theme=light] #bReset:hover{background:#C62828;color:#fff}
+.rs{background:var(--ac);color:var(--onor);border-color:var(--ac);font-weight:600}
+.al b{color:var(--or);margin-left:4px}.al.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
 .cc{position:relative;padding:4px;background:var(--el);border:1px solid var(--ln);border-radius:6px;cursor:pointer}
 .cc.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
 .cc svg{display:block;width:100%;height:auto;filter:var(--inv)}
@@ -130,7 +144,7 @@ dialog textarea{width:100%;height:220px;font:13px/1.4 ui-monospace,monospace;bac
 #msg p button{padding:2px 10px}
 @media print{
 :root{--bg:#fff;--sf:#fff;--el:#f2f2f2;--ink:#111;--mut:#555;--ln:#bbb;--ac:#0E8F84;--or:#c4500f;--pe:#6b4a22;--onor:#fff;--hlbg:#fff;--inv:none;color-scheme:light}
-header .row,aside,#pg,#msg,#bgst,.detail,dialog{display:none!important}
+header .row,aside,#pg,#msg,#bgst,.detail,.pfoot,dialog{display:none!important}
 header{background:#fff;border-bottom:2px solid #111}
 main{display:block;padding:0}
 main>section{width:100%}
@@ -239,13 +253,15 @@ header .bt .sub{padding:0;font-size:14px;font-weight:500;color:var(--mut)}
       <button data-a="stat">Summary statistics</button>
     </div></details>
     <button id="bView">Show all columns</button>
-    <button id="bResume" hidden></button>
+    <button id="bUndo" disabled title="Nothing to undo">Undo</button><button id="bRedo" disabled title="Nothing to redo">Redo</button>
+    <button id="bReset" title="Clear the table, filters and selection and start over">Reset</button>
     <details id="mmenu" class="mn"><summary>More</summary><div class="mp">
       <button id="bSdf">Export SDF</button>
       <button id="bExp">Export CSV</button>
       <button id="bXlsx" title="Excel workbook with a picture of each structure">Export Excel (with structures)</button>
       <label class="btn" style="background:var(--el);color:var(--ink);border-color:var(--ln);font-weight:400" title="Add columns from a second file, matched by structure or name">Merge file<input id="mergeFile" type="file" accept=".csv,.tsv,.txt,.smi,.sdf" hidden></label>
       <button id="bReport" title="Create a printable report of the selected compounds">Report</button>
+      <button id="bPrivM">Privacy and data</button>
     </div></details>
     <button id="bCmd" title="Command palette (Ctrl/⌘ K)">Commands <kbd id="kCmd">Ctrl K</kbd></button>
     <button id="bHelp" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>
@@ -259,7 +275,7 @@ header .bt .sub{padding:0;font-size:14px;font-weight:500;color:var(--mut)}
     <div class="stabs" id="stabs" role="tablist" aria-label="Sidebar sections"><button role="tab" data-t="filter">Filter</button><button role="tab" data-t="analyze">Analyze</button><button role="tab" data-t="quality">Quality</button><button role="tab" data-t="plot">Plot</button></div>
     <section class="card">
       <h2>Filters</h2>
-      <input type="search" id="q" placeholder="Search name or SMILES" aria-label="Search name or SMILES">
+      <input type="search" id="q" placeholder="Search name, SMILES or InChIKey" aria-label="Search name, SMILES or InChIKey">
       <select id="sortSel" aria-label="Sort by" style="width:100%;margin-bottom:8px"></select>
       <select id="qmode" aria-label="Query mode"><option value="sub">Substructure match</option><option value="sim">Similarity search</option><option value="scaf">Scaffold match</option></select>
       <div id="simc" hidden>
@@ -295,7 +311,7 @@ header .bt .sub{padding:0;font-size:14px;font-weight:500;color:var(--mut)}
       <details id="fdet"><summary id="fsum">Property filters</summary><div id="flt"></div></details>
       <div class="row">
         <label><input type="checkbox" id="onlySel"> Selected only</label>
-        <button id="bClr">Clear filters</button><button id="bDesel">Clear selection</button>
+        <button id="bClr">Clear filters</button><button id="bDesel">Clear selection</button><button id="bDelSel" title="Remove the selected compounds from the table. You can undo this.">Delete selected</button>
       </div>
     </section>
     <section class="card">
@@ -333,11 +349,33 @@ header .bt .sub{padding:0;font-size:14px;font-weight:500;color:var(--mut)}
         <div class="row" style="margin:4px 0 0"><button id="bStd">Standardise</button><button id="bStdUndo" hidden>Revert</button></div>
       </div>
       <div class="dq"><b>Duplicates</b>
+        <label>Compare by <select id="dMode" aria-label="How to compare structures"><option value="exact">Exact structure</option><option value="inchi">Tautomers merged (InChI)</option><option value="ket">Tautomers merged, including keto–enol (InChI)</option></select></label>
+        <div class="hint" id="dModeH"></div>
         <label><input type="checkbox" id="dStereo"> Ignore stereochemistry</label>
         <label><input type="checkbox" id="dMerge" checked> Merge names when removing copies</label>
         <div class="row" style="margin:4px 0 0"><button id="bDup">Find duplicates</button><button id="bDupSel" hidden>Show extra copies</button><button id="bDupRm" hidden>Remove extra copies</button></div>
       </div>
+      <div class="dq"><b>Identifiers</b>
+        <div class="row" style="margin:4px 0 0"><button id="bIk" title="Adds a standard InChIKey column, calculated with RDKit">Calculate InChIKeys</button></div>
+        <div class="hint">Adds an InChIKey column you can search and use to match other databases. Stereochemistry is included when the loaded structures have it. Uses RDKit, downloaded on first use.</div>
+      </div>
       <div class="row" style="margin:0"><button id="bQual">Quality summary</button><button id="bRep">Import report</button></div>
+    </section>
+    <section class="card">
+      <h2>Drug-likeness &amp; alerts</h2>
+      <p class="hint" style="margin:0 0 8px">Adds QED, Fsp3, ring counts, rule violation counts and structural alert columns to the table. Rules use the logP, TPSA and H-bond counts that MolTable already calculates, so results can differ a little from other software.</p>
+      <div class="dq"><b>Structural alerts</b>
+        <label><input type="checkbox" id="dpInt" checked> Assay interference motifs (PAINS-type)</label>
+        <label><input type="checkbox" id="dpRea" checked> Reactive and unwanted groups (Brenk-type)</label>
+        <details><summary>Custom alerts</summary>
+          <textarea id="dpCus" rows="4" style="width:100%;height:84px;font:12px/1.4 ui-monospace,monospace" placeholder="one per line:&#10;name = pattern&#10;nitrile = C#N"></textarea>
+          <p class="hint">Patterns use SMARTS-style text: atoms such as C, c, [N+], [OH], [#6], [Cl,Br], ! for not, ; for and, R for ring atom, D and X for connections, H for hydrogens; bonds - = # : ~. Use | between alternatives. Recursive $() patterns are not supported.</p>
+        </details>
+      </div>
+      <div class="row" style="margin:0"><button id="bDp" class="p">Calculate</button><button id="bDpTest">Check patterns</button><button id="bDpClr" hidden>Clear alert filter</button></div>
+      <p class="hint" id="dpout"></p>
+      <div id="alout" class="alist"></div>
+      <p class="hint">The built-in alert lists are curated subsets of common families, not the complete published PAINS or Brenk catalogues. QED follows Bickerton et al. and counts the reactive alerts, so treat it as approximate.</p>
     </section>
     <section class="card">
       <h2>Plot</h2>
@@ -362,6 +400,24 @@ header .bt .sub{padding:0;font-size:14px;font-weight:500;color:var(--mut)}
     <div id="pg"></div>
   </section>
 </main>
+<dialog id="pdlg" aria-labelledby="pdT">
+  <div class="dh"><h2 id="pdT" style="margin:0">Privacy and data</h2><button id="pdX" aria-label="Close">×</button></div>
+  <p><b>Your compounds stay on this device.</b> MolTable has no server of its own. It does not upload, sync or share your structures, names, properties or files, and it has no analytics, advertising or tracking cookies.</p>
+  <h3>Processed in your browser</h3>
+  <p>Opening files, pasting SMILES, drawing, calculations, searches, clustering, charts and exports all run on your computer, including in background workers. Downloads and reports are created locally.</p>
+  <h3>Loaded from the internet</h3>
+  <p>The chemistry library (OpenChemLib) is fetched from cdn.jsdelivr.net when the page opens, and the Excel library (ExcelJS) from the same host the first time you export to Excel. The RDKit library (about 7 MB) comes from the same host, but only the first time you calculate InChIKeys or compare structures with InChI. These requests download program code only and carry none of your data, but that host can see your IP address and which library you asked for. If you opened this page from a web server, that server sees the page request like any website does, but not what you load into it.</p>
+  <h3>Saved in this browser</h3>
+  <ul>
+    <li>Your theme and your recent commands.</li>
+    <li>A copy of your last table (structures, names, properties, imported and calculated columns, up to 200,000 compounds), so you can resume it later. You can turn this off below.</li>
+    <li>Library databases you create, kept in this browser or in a folder you choose.</li>
+  </ul>
+  <p>The undo history is kept in memory only. It is gone when you close or reload the page.</p>
+  <div class="pst"><label><input type="checkbox" id="pRem"> Remember my last table on this device</label><div class="hint" id="pSt" role="status"></div></div>
+  <p class="hint">On a shared computer, switch this off or use a private window, and delete any Library databases in the Library panel.</p>
+  <div class="row"><button id="pDel">Delete saved table</button><button id="pdX2" style="margin-left:auto">Close</button></div>
+</dialog>
 <dialog id="rdlg"><h2>Report</h2>
 <div class="dq"><b>Compounds to include</b>
 <label><input type="radio" name="rs" value="sel"> Selected (<span id="rnSel">0</span>)</label>
@@ -393,7 +449,7 @@ header .bt .sub{padding:0;font-size:14px;font-weight:500;color:var(--mut)}
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <div id="detail" class="detail" hidden></div>
 <dialog id="edlg">
-  <h2>Draw a substructure query</h2>
+  <h2 id="edT">Draw a substructure query</h2>
   <div class="edw"><div id="edit" style="width:100%;height:480px"></div></div>
   <div class="row"><button id="eOk" class="p">Search</button><button id="eX">Cancel</button></div>
 </dialog>
@@ -493,6 +549,9 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const BASE=[['mw','MW',1],['logp','logP',2],['logs','logS',2],['tpsa','TPSA',1],['hbd','HBD',0],['hba','HBA',0],['rot','RotB',0]];
+const DPN=[['qed','QED',2],['fsp3','Fsp3',2],['heavy','Heavy atoms',0],['rings','Rings',0],['arom','Arom. rings',0],['chg','Net charge',0],['lip','Lipinski viol.',0],['veb','Veber viol.',0],['egan','Egan viol.',0],['gho','Ghose viol. (no MR)',0],['mue','Muegge viol.',0],['ro3','Rule-of-3 viol.',0],['aint','Interference alerts',0],['area','Reactive alerts',0],['acus','Custom alerts',0]];
+const DPK=DPN.map(d=>d[0]);
+let alertSel='',dpBusy=false,dpDone=false,resumeSess=null;
 const SAMPLE=`CC(=O)Oc1ccccc1C(=O)O Aspirin
 Cn1cnc2c1c(=O)n(C)c(=O)n2C Caffeine
 CC(C)Cc1ccc(cc1)C(C)C(=O)O Ibuprofen
@@ -556,7 +615,7 @@ self.onmessage=function(e){
   const out=e.data.items.map(function(s){
     try{const m=OCL.Molecule.fromSmiles(s);if(!m.getAllAtoms())return null;
       const p=new OCL.MoleculeProperties(m),f=m.getMolecularFormula();
-      return[m.toSmiles(),f.formula,f.relativeWeight,p.logP,p.logS,p.polarSurfaceArea,p.donorCount,p.acceptorCount,p.rotatableBondCount]}
+      return[m.toIsomericSmiles(),f.formula,f.relativeWeight,p.logP,p.logS,p.polarSurfaceArea,p.donorCount,p.acceptorCount,p.rotatableBondCount]}
     catch(x){return null}});
   self.postMessage({out:out});
 };`;
@@ -608,7 +667,7 @@ async function load0(items){
         const m=it.mb!=null?OCL.Molecule.fromMolfile(it.mb):OCL.Molecule.fromSmiles(it.smi);
         if(!m.getAllAtoms())throw 0;
         const p=new OCL.MoleculeProperties(m),f=m.getMolecularFormula();
-        a=[m.toSmiles(),f.formula,f.relativeWeight,p.logP,p.logS,p.polarSurfaceArea,p.donorCount,p.acceptorCount,p.rotatableBondCount];
+        a=[m.toIsomericSmiles(),f.formula,f.relativeWeight,p.logP,p.logS,p.polarSurfaceArea,p.donorCount,p.acceptorCount,p.rotatableBondCount];
       }
       out.push({i:out.length,smi:a[0],name:it.name||'',formula:a[1],x:it.x||{},v:{mw:a[2],logp:a[3],logs:a[4],tpsa:a[5],hbd:a[6],hba:a[7],rot:a[8]},t:{},fp:it.fp||{}});
     }catch(e){bad++;fails.push({n:i+1,name:it.name||'',smi:it.mb!=null?'(structure block in SDF file)':(it.smi||''),why:(e&&e.message)||'Empty or unreadable structure'})}
@@ -616,7 +675,7 @@ async function load0(items){
     if(performance.now()-t0>40){msg('Calculating properties (MW, logP, logS, TPSA, H-bond donors/acceptors, rotatable bonds) · '+(i+1).toLocaleString()+' of '+items.length.toLocaleString()+etaTxt(st,i+1,items.length));await new Promise(r=>setTimeout(r));t0=performance.now()}
   }
   const keys=[...new Set(out.flatMap(r=>Object.keys(r.x)))];
-  num=BASE.map(b=>b.slice());txt=[];
+  hMark();num=BASE.map(b=>b.slice());txt=[];
   for(const k of keys){
     const vals=out.map(r=>r.x[k]).filter(v=>v!==''&&v!=null);
     if(vals.length&&vals.every(v=>isFinite(+v)))num.push([k,k,2]);else if(txt.length<4)txt.push(k);
@@ -627,7 +686,7 @@ async function load0(items){
   adopt(out,bad?bad+' of '+items.length+' entries could not be read and were skipped. See Data quality, Import report.':'');
 }
 function adopt(out,m){
-  rows=out;svgc.clear();gc.clear();sel=new Set();colReset();fl={};subKey='';simKey='';simBusy=false;simTok++;subTok++;subHit=null;sk=null;page=0;scafDone=false;scafSel='';$('scaflist').innerHTML='';clusSel=0;clusInfo=null;$('clusout').innerHTML='';$('bCen').hidden=true;$('bClusClr').hidden=true;cur=-1;$('detail').hidden=true;
+  rows=out;alertSel='';dpDone=false;if($('alout')){$('alout').innerHTML='';$('dpout').textContent=''}svgc.clear();gc.clear();sel=new Set();colReset();fl={};subKey='';simKey='';simBusy=false;simTok++;subTok++;subHit=null;sk=null;page=0;scafDone=false;scafSel='';$('scaflist').innerHTML='';clusSel=0;clusInfo=null;$('clusout').innerHTML='';$('bCen').hidden=true;$('bClusClr').hidden=true;cur=-1;$('detail').hidden=true;
   $('q').value='';$('sub').value='';$('onlySel').checked=false;updatePreview();
   msg(m||'');
   dupInfo=null;buildUI();refresh();bgFp();updQ();
@@ -646,7 +705,7 @@ async function bgFp(){
 }
 
 /* ---------- UI ---------- */
-const CALC=new Set([...BASE.map(b=>b[0]),'sim','cluster','pc1','pc2','copies']),isCalc=k=>CALC.has(k);
+const CALC=new Set([...BASE.map(b=>b[0]),...DPK,'sim','cluster','pc1','pc2','copies']),isCalc=k=>CALC.has(k);
 let ftab='calc';
 function grp(fn){
   const c=num.filter(x=>isCalc(x[0])),f=num.filter(x=>!isCalc(x[0]));
@@ -703,13 +762,14 @@ function refresh(){
   let mx=0;if(mode==='sim'&&ss)for(const r of rows)if(r.v.sim!=null&&r.v.sim>mx)mx=r.v.sim;
   const cut=thr*mx-1e-9;
   view=rows.filter(r=>{
-    if(tq&&!(r.name.toLowerCase().includes(tq)||r.smi.toLowerCase().includes(tq)))return false;
+    if(tq&&!(r.name.toLowerCase().includes(tq)||r.smi.toLowerCase().includes(tq)||(r.t&&r.t.InChIKey&&r.t.InChIKey.toLowerCase().includes(tq))))return false;
     for(const k in fl){const v=r.v[k],f=fl[k];if(f.min!=null&&(v==null||v<f.min))return false;if(f.max!=null&&(v==null||v>f.max))return false}
     if(mode==='sub'&&subHit&&!subHit.has(r.i))return false;
     if(mode==='sim'&&ss&&!simBusy&&(r.v.sim==null||r.v.sim<cut))return false;
     if(mode==='scaf'&&ss&&scafDone&&(!qs||r.scaf!==qs))return false;
     if(scafSel&&r.scaf!==scafSel)return false;
     if(clusSel&&r.v.cluster!==clusSel)return false;
+    if(alertSel&&(r.t.Alerts||'').split('; ').indexOf(alertSel)<0)return false;
     if($('onlySel').checked&&!sel.has(r.i))return false;
     return true;
   });
@@ -719,7 +779,7 @@ function refresh(){
     return(n?x-y:String(x).localeCompare(String(y)))*sd});}
   page=0;$('t').parentNode.scrollTop=0;draw();
 }
-function draw(){table();plot();count();markScaf();markClus();syncSort();fcount()}
+function draw(){table();plot();count();markScaf();markClus();markAlert();syncSort();fcount()}
 function fcount(){const n=Object.keys(fl).length;$('fsum').textContent='Property filters'+(n?' ('+n+' active)':'');updTabs()}
 function syncSort(){const e=$('sortSel'),v=sk?sk+'|'+sd:'';e.value=[...e.options].some(o=>o.value===v)?v:''}
 $('sortSel').addEventListener('change',e=>{const v=e.target.value;if(!v)sk=null;else{const a=v.split('|');sk=a[0];sd=+a[1]}refresh()});
@@ -805,7 +865,7 @@ function table(){
   const t=$('t');
   if(!rows.length){t.innerHTML='';$('pg').innerHTML='';
     t.outerHTML='<table id="t"></table>';
-    $('t').innerHTML='<tbody><tr><td class="empty" style="white-space:normal"><p>No compounds loaded yet.</p><div class="row"><button class="p" onclick="openPick(\'data\')">Open file</button><button onclick="openPick(\'proj\')">Open saved project</button><button onclick="$(\'bPaste\').click()">Paste SMILES</button></div><p>Open SMILES lists, CSV/TSV files with a SMILES column, SDF files, or a saved MolTable project. You can also drop a file anywhere on this page.</p></td></tr></tbody>';return}
+    $('t').innerHTML='<tbody><tr><td class="empty" style="white-space:normal"><p>No compounds loaded yet.</p><div class="row"><button class="p" onclick="openPick(\'data\')">Open file</button><button onclick="openPick(\'proj\')">Open saved project</button><button onclick="$(\'bPaste\').click()">Paste SMILES</button>'+resumeBtn()+'</div><p>Open SMILES lists, CSV/TSV files with a SMILES column, SDF files, or a saved MolTable project. You can also drop a file anywhere on this page.</p></td></tr></tbody>';return}
   const cs=colVis();
   t.className=full?'cust':'';
   t.innerHTML=(full?'<colgroup>'+cs.map(()=>'<col>').join('')+'</colgroup>':'')+'<thead><tr>'+cs.map(thOf).join('')+'</tr></thead><tbody></tbody>';
@@ -866,7 +926,7 @@ function showDetail(i){
   try{svg=cropSvg(OCL.Molecule.fromSmiles(r.smi).toSVG(260,180))}catch(e){}
   const props=num.filter(c=>r.v[c[0]]!=null).map(([k,l,dg])=>`<dt>${esc(l)}</dt><dd>${r.v[k].toFixed(dg)}</dd>`).join('');
   const ex=txt.filter(k=>r.t[k]).map(k=>`<dt>${esc(k)}</dt><dd>${esc(r.t[k])}</dd>`).join('');
-  d.innerHTML=`<div class="dh"><b>${esc(r.name||'Compound '+(i+1))}</b><button id="dClose" aria-label="Close details">×</button></div><div class="dsvg">${svg}</div><dl><dt>SMILES</dt><dd class="sm">${esc(r.smi)}</dd><dt>Formula</dt><dd>${esc(r.formula)}</dd>${props}${ex}</dl><div class="row" style="margin:0"><button id="dSel"></button><button id="dQ">Use as query</button><button id="dCp">Copy SMILES</button><button id="dImg">Copy image</button><button id="dMol">Copy Molfile</button></div>`;
+  d.innerHTML=`<div class="dh"><b>${esc(r.name||'Compound '+(i+1))}</b><button id="dClose" aria-label="Close details">×</button></div><div class="dsvg">${svg}</div><dl><dt>SMILES</dt><dd class="sm">${esc(r.smi)}</dd><dt>Formula</dt><dd>${esc(r.formula)}</dd>${props}${ex}</dl><div class="row" style="margin:0"><button id="dSel"></button><button id="dQ">Use as query</button><button id="dCp">Copy SMILES</button><button id="dImg">Copy image</button><button id="dMol">Copy Molfile</button><button id="dName">Edit name</button><button id="dEdit">Edit structure</button><button id="dDel" title="Remove this compound. You can undo this.">Delete</button></div>`;
   d.hidden=false;detailSel();markAct();
 }
 function detailSel(){const b=$('dSel');if(b&&cur>=0)b.textContent=sel.has(cur)?'Deselect':'Select'}
@@ -876,6 +936,9 @@ $('detail').addEventListener('click',e=>{
   if(id==='dClose'){cur=-1;$('detail').hidden=true;markAct()}
   else if(id==='dSel')toggleSel(cur,document.querySelector(`.tile[data-i="${cur}"]`));
   else if(id==='dQ')setQuery(rows[cur].smi);
+  else if(id==='dName')editName();
+  else if(id==='dEdit')editStructure();
+  else if(id==='dDel'){const r=rows[cur];if(r&&!qBusy&&!loadBusy){removeRows(new Set([r]),'deleting '+(r.name||'compound '+(r.i+1)));msg('Deleted 1 compound. '+rows.length.toLocaleString()+' remain. Press '+MODK+'+Z or Undo to bring it back.')}}
   else if(id==='dCp'){if(navigator.clipboard)navigator.clipboard.writeText(rows[cur].smi).catch(()=>{});e.target.textContent='Copied';setTimeout(()=>{e.target.textContent='Copy SMILES'},1200)}
 });
 $('t').parentNode.addEventListener('click',e=>{
@@ -965,21 +1028,25 @@ tw.addEventListener('dragstart',e=>{
 });
 tw.addEventListener('dblclick',e=>{const el=e.target.closest('td.th,.tile');if(el)setQuery(rows[+el.closest('[data-i]').dataset.i].smi)});
 $('bQclr').onclick=()=>setQuery('');
-let ed=null;
-$('bDraw').onclick=()=>{
+let ed=null,edRow=null;
+$('bDraw').onclick=()=>{edRow=null;openEd()};
+function openEd(){
   if(!window.OCL){msg('The chemistry library did not load, so the editor is unavailable.');return}
+  $('edT').textContent=edRow?'Edit structure':'Draw a substructure query';$('eOk').textContent=edRow?'Apply changes':'Search';
   $('edlg').showModal();
   try{
     if(!ed){const SE=OCL.StructureEditor;ed=SE.createSVGEditor?SE.createSVGEditor('edit',1.5):SE.create('edit')}
-    const v=$('sub').value.trim();
+    const v=edRow?edRow.smi:$('sub').value.trim();
     if(v){try{ed.setSmiles(v)}catch(_){ed.setMolecule(OCL.Molecule.fromSmiles(v))}}
     else{try{ed.setSmiles('')}catch(_){try{ed.clearAll()}catch(__){}}}
   }catch(e){$('edlg').close();msg('Could not start the structure editor: '+(e&&e.message||e))}
-};
+}
 $('eX').onclick=()=>$('edlg').close();
+$('edlg').addEventListener('close',()=>{edRow=null});
 $('eOk').onclick=()=>{
-  let m=null;try{m=ed&&ed.getMolecule()}catch(e){}
+  const row=edRow;let m=null;try{m=ed&&ed.getMolecule()}catch(e){}
   $('edlg').close();
+  if(row){applyStructure(row,m);return}
   if(m&&m.getAllAtoms()>0)setQuery(m.toSmiles());else if(m)setQuery('');
 };
 
@@ -1563,7 +1630,7 @@ cards.forEach((c,i)=>{
 });
 /* sidebar tabs: one group of cards at a time (cards no longer auto-collapse) */
 let curTab='filter';
-{const TABOF={'Filters':'filter','Scaffolds':'analyze','Analysis':'analyze','Data quality':'quality','Plot':'plot'};
+{const TABOF={'Filters':'filter','Scaffolds':'analyze','Analysis':'analyze','Data quality':'quality','Drug-likeness & alerts':'quality','Plot':'plot'};
  cards.forEach(c=>{c.dataset.tab=TABOF[c.firstElementChild.textContent.trim()]||'filter'})}
 function selectTab(t,open){
   curTab=t;
@@ -1668,7 +1735,7 @@ async function openCache(f){
     const out=o.rows.map((a,i)=>{
       const fpo={};if(a.p)for(const k in a.p)fpo[k]=b2f(a.p[k]);
       const r={i,smi:a.s,name:a.n||'',formula:a.f||'',x:{},v:a.v||{},t:a.t||{},fp:fpo};if(a.c!==undefined)r.scaf=a.c;r.v.sim=null;return r});
-    num=o.num.map(c=>c.slice());txt=(o.txt||[]).slice();
+    hMark();num=o.num.map(c=>c.slice());txt=(o.txt||[]).slice();
     if(!num.some(c=>c[0]==='sim'))num.splice(BASE.length,0,['sim','Sim',2]);
     lastReport=null;
     adopt(out,'Opened project'+(o.name?' "'+o.name+'"':'')+': '+out.length.toLocaleString()+' compounds. No calculation was needed.');
@@ -1694,15 +1761,15 @@ function updQ(){
 }
 function recalcRow(r,smi){
   const m=OCL.Molecule.fromSmiles(smi),p=new OCL.MoleculeProperties(m),f=m.getMolecularFormula();
-  r.smi=m.toSmiles();r.formula=f.formula;
+  r.smi=m.toIsomericSmiles();r.formula=f.formula;
   Object.assign(r.v,{mw:f.relativeWeight,logp:p.logP,logs:p.logS,tpsa:p.polarSurfaceArea,hbd:p.donorCount,hba:p.acceptorCount,rot:p.rotatableBondCount});
-  r.fp={};gc.delete(r.i);r.scaf=undefined;r.nk=undefined;
+  r.fp={};gc.delete(r.i);r.scaf=undefined;r.nk=undefined;r.ik=undefined;if(r.t&&r.t.InChIKey)r.t.InChIKey='';
 }
 function stdOne(smi,o){
   let m=OCL.Molecule.fromSmiles(smi);const ch={};
   if(o.frag&&smi.includes('.')){
     let best=null,bn=-1;
-    for(const p of m.toSmiles().split('.')){let n=0;try{n=OCL.Molecule.fromSmiles(p).getAllAtoms()}catch(e){}if(n>bn){bn=n;best=p}}
+    for(const p of m.toIsomericSmiles().split('.')){let n=0;try{n=OCL.Molecule.fromSmiles(p).getAllAtoms()}catch(e){}if(n>bn){bn=n;best=p}}
     if(best){m=OCL.Molecule.fromSmiles(best);ch.frag=true}
   }
   if(o.neut){
@@ -1717,12 +1784,13 @@ function stdOne(smi,o){
       else if(c>0&&z===7&&m.getAllHydrogens(i)>0){m.setAtomCharge(i,0);ch.neut=true}
     }
   }
-  if(o.ster){const b=m.toSmiles();try{m.stripStereoInformation()}catch(e){}if(m.toSmiles()!==b)ch.ster=true}
-  return{smi:m.toSmiles(),ch};
+  if(o.ster){const b=m.toIsomericSmiles();try{m.stripStereoInformation()}catch(e){}if(m.toIsomericSmiles()!==b)ch.ster=true}
+  return{smi:m.toIsomericSmiles(),ch};
 }
 function invalidateDerived(){
   svgc.clear();scafDone=false;scafSel='';$('scaflist').innerHTML='';simKey='';subKey='';subHit=null;
-  for(const r of rows){r.v.cluster=null;r.v.pc1=null;r.v.pc2=null;r.v.copies=null}
+  for(const r of rows){r.v.cluster=null;r.v.pc1=null;r.v.pc2=null;r.v.copies=null;for(const k of DPK)r.v[k]=null;if(r.t)r.t.Alerts=''}
+  alertSel='';dpDone=false;$('alout').innerHTML='';$('dpout').textContent='';
   clusInfo=null;clusSel=0;listClus();dupInfo=null;
 }
 async function runStd(){
@@ -1730,31 +1798,32 @@ async function runStd(){
   if(qBusy)return;
   const o={frag:$('sFrag').checked,neut:$('sNeut').checked,ster:$('sSter').checked};
   if(!o.frag&&!o.neut&&!o.ster){msg('Tick at least one standardisation step.');return}
-  qBusy=true;const rs=rows,n=rs.length,st=performance.now();let t0=st,nc=0,nf=0,nn=0,ns=0,er=0;
+  qBusy=true;const rs=rows,n=rs.length,st=performance.now();let t0=st,nc=0,nf=0,nn=0,ns=0,er=0;const chg=[];
   try{
     for(let i=0;i<n;i++){
       if(rows!==rs)return;
       const r=rs[i];
       try{
         const res=stdOne(r.smi,o);
-        if(res.smi!==r.smi){if(r.orig==null)r.orig=r.smi;recalcRow(r,res.smi);nc++;if(res.ch.frag)nf++;if(res.ch.neut)nn++;if(res.ch.ster)ns++}
+        if(res.smi!==r.smi){chg.push(snapRow(r));if(r.orig==null)r.orig=r.smi;recalcRow(r,res.smi);nc++;if(res.ch.frag)nf++;if(res.ch.neut)nn++;if(res.ch.ster)ns++}
       }catch(e){er++}
       if(performance.now()-t0>40){msg('Standardising structures and recalculating their properties · '+(i+1).toLocaleString()+' of '+n.toLocaleString()+etaTxt(st,i+1,n));await tick();t0=performance.now()}
     }
-    if(nc){invalidateDerived();rebuildKeep();refresh();bgFp()}
+    if(nc){hRec('standardising '+nc.toLocaleString()+' structures',chg);invalidateDerived();rebuildKeep();refresh();bgFp()}
     updQ();
-    msg(nc?`Standardised ${nc.toLocaleString()} of ${n.toLocaleString()} compounds (${nf} salt/solvent parts removed, ${nn} neutralised, ${ns} stereo removed). Properties were recalculated; use Revert to restore the originals.`+(er?` ${er} could not be processed.`:''):'Nothing needed changing with these settings.'+(er?` ${er} could not be processed.`:''));
+    msg(nc?`Standardised ${nc.toLocaleString()} of ${n.toLocaleString()} compounds (${nf} salt/solvent parts removed, ${nn} neutralised, ${ns} stereo removed). Properties were recalculated. Use Undo or Revert to restore the originals.`+(er?` ${er} could not be processed.`:''):'Nothing needed changing with these settings.'+(er?` ${er} could not be processed.`:''));
   }catch(e){msg('Standardisation failed: '+(e&&e.message||e))}
   finally{qBusy=false}
 }
 async function revertStd(){
-  if(qBusy)return;qBusy=true;const rs=rows;let k=0,t0=performance.now();
+  if(qBusy)return;qBusy=true;const rs=rows;let k=0,t0=performance.now();const chg=[];
   try{
     for(let i=0;i<rs.length;i++){
       if(rows!==rs)return;const r=rs[i];
-      if(r.orig!=null){try{recalcRow(r,r.orig)}catch(e){}r.orig=undefined;k++}
+      if(r.orig!=null){chg.push(snapRow(r));try{recalcRow(r,r.orig)}catch(e){}r.orig=undefined;k++}
       if(performance.now()-t0>40){msg('Restoring original structures… '+(i+1)+' of '+rs.length);await tick();t0=performance.now()}
     }
+    if(k)hRec('restoring '+k.toLocaleString()+' original structures',chg);
     invalidateDerived();rebuildKeep();refresh();bgFp();updQ();
     msg('Restored '+k.toLocaleString()+' original structures.');
   }catch(e){msg('Could not revert: '+(e&&e.message||e))}
@@ -1762,17 +1831,31 @@ async function revertStd(){
 }
 $('bStd').onclick=runStd;$('bStdUndo').onclick=revertStd;
 
+function exactKey(r,ig){
+  if(!ig)return r.smi;
+  if(r.nk===undefined){try{const m=OCL.Molecule.fromSmiles(r.smi);m.stripStereoInformation();r.nk=m.toSmiles()}catch(e){r.nk=r.smi}}
+  return r.nk;
+}
 async function findDups(){
   if(!rows.length){msg('Load compounds first.');return}
-  if(qBusy)return;qBusy=true;
-  const rs=rows,n=rs.length,ig=$('dStereo').checked,map=new Map(),st=performance.now();let t0=st;
+  if(qBusy||loadBusy)return;qBusy=true;
+  const mode=$('dMode').value,viaIk=mode!=='exact';
+  const rs=rows,n=rs.length,ig=$('dStereo').checked,map=new Map();let R=null,bad=0,own=false;
   try{
+    if(viaIk){
+      loadBusy=true;own=true;loadAbort=false;
+      msg(RDK.mod?'Comparing structures with RDKit…':'Downloading RDKit (about 7 MB, first use only)…');
+      R=await rdkLoad();
+    }
+    const st=performance.now();let t0=st;
     for(let i=0;i<n;i++){
-      if(rows!==rs)return;const r=rs[i];let key=r.smi;
-      if(ig){
-        if(r.nk===undefined){try{const m=OCL.Molecule.fromSmiles(r.smi);m.stripStereoInformation();r.nk=m.toSmiles()}catch(e){r.nk=r.smi}}
-        key=r.nk;
-      }
+      if(rows!==rs)return;
+      if(loadAbort)throw new Error('cancelled');
+      const r=rs[i];let key;
+      if(viaIk){
+        const inc=inchiOf(R,r,mode==='ket');
+        if(inc)key=ig?noStereo(inc):inc;else{bad++;key='x:'+exactKey(r,ig)}
+      }else key=exactKey(r,ig);
       const g=map.get(key);if(g)g.push(r);else map.set(key,[r]);
       if(performance.now()-t0>40){msg('Looking for duplicate structures · '+(i+1).toLocaleString()+' of '+n.toLocaleString()+etaTxt(st,i+1,n));await tick();t0=performance.now()}
     }
@@ -1780,9 +1863,10 @@ async function findDups(){
     const groups=[...map.values()].filter(g=>g.length>1),extra=groups.reduce((a,g)=>a+g.length-1,0);
     addCols([['copies','Copies',0]]);
     dupInfo=groups.length?{groups}:null;updQ();refresh();
-    msg(groups.length?`${groups.length.toLocaleString()} duplicated structures found, ${extra.toLocaleString()} extra copies in total${ig?' (ignoring stereochemistry)':''}. A "Copies" column was added; use the buttons below to review or remove them.`:'No duplicate structures found.');
-  }catch(e){msg('Duplicate search failed: '+(e&&e.message||e))}
-  finally{qBusy=false}
+    const how=[viaIk?(mode==='ket'?'tautomers merged, including keto–enol':'tautomers merged'):'',ig?'ignoring stereochemistry':''].filter(Boolean).join(', ');
+    msg((groups.length?`${groups.length.toLocaleString()} duplicated structures found, ${extra.toLocaleString()} extra copies in total${how?' ('+how+')':''}. A "Copies" column was added; use the buttons below to review or remove them.`:'No duplicate structures found'+(how?' ('+how+').':'.'))+(bad?` ${bad.toLocaleString()} structure${bad===1?'':'s'} RDKit could not convert ${bad===1?'was':'were'} compared as exact structures.`:''));
+  }catch(e){msg(e&&e.message==='cancelled'?'Duplicate search cancelled.':'Duplicate search failed: '+(e&&e.message||e))}
+  finally{qBusy=false;if(own){loadBusy=false;const c=$('bCancelLoad');if(c)c.remove()}}
 }
 $('bDup').onclick=findDups;
 const dupExtra=()=>dupInfo?dupInfo.groups.flatMap(g=>g.slice(1)):[];
@@ -1792,14 +1876,12 @@ $('bDupSel').onclick=()=>{
   msg(ex.length.toLocaleString()+' extra copies selected and shown. Untick "Selected only" to see everything again.');
 };
 $('bDupRm').onclick=()=>{
+  if(qBusy||loadBusy)return;
   const ex=dupExtra();if(!ex.length)return;
-  if(!confirm('Remove '+ex.length.toLocaleString()+' extra copies, keeping the first of each? This cannot be undone except by reloading the data.'))return;
-  if($('dMerge').checked)for(const g of dupInfo.groups){const nm=[...new Set(g.map(r=>r.name).filter(Boolean))];g[0].name=nm.join(' | ')}
-  const gone=new Set(ex);rows=rows.filter(r=>!gone.has(r));
-  rows.forEach((r,i)=>r.i=i);svgc.clear();sel=new Set();$('onlySel').checked=false;cur=-1;$('detail').hidden=true;simTok++;subTok++;
-  invalidateDerived();for(const r of rows)r.v.copies=1;
-  rebuildKeep();refresh();bgFp();updQ();
-  msg('Removed '+ex.length.toLocaleString()+' extra copies. '+rows.length.toLocaleString()+' compounds remain.');
+  const names=[];
+  if($('dMerge').checked)for(const g of dupInfo.groups){const j=[...new Set(g.map(r=>r.name).filter(Boolean))].join(' | ');if(j!==g[0].name)names.push([g[0],g[0].name,j])}
+  removeRows(new Set(ex),'removing '+ex.length.toLocaleString()+' extra copies',names,true);
+  msg('Removed '+ex.length.toLocaleString()+' extra copies. '+rows.length.toLocaleString()+' compounds remain. Press '+MODK+'+Z or Undo to bring them back.');
 };
 
 /* quality summary and import report */
@@ -2169,7 +2251,7 @@ $('bPlotPng').onclick=()=>savePng(cv,'moltable-plot.png');
 
 
 /* ---------- SDF export ---------- */
-const ANA=new Set(['sim','cluster','pc1','pc2','copies']);
+const ANA=new Set(['sim','cluster','pc1','pc2','copies',...DPK]);
 $('bSdf').onclick=()=>{
   if(!rows.length){msg('Nothing to export yet.');return}
   $('xnSel').textContent=sel.size.toLocaleString();$('xnView').textContent=view.length.toLocaleString();$('xnAll').textContent=rows.length.toLocaleString();
@@ -2394,10 +2476,10 @@ $('mergeFile').addEventListener('change',async e=>{
     const t=await readText(f);if(t==null)return;
     const items=parseKeyed(t)||(f.size>8e6?await parseBig(t,f.name):parseText(t,f.name));
     const bySmi=new Map(),byName=new Map();
-    rs.forEach(r=>{bySmi.set(r.smi,r);if(r.name)byName.set(r.name.toLowerCase(),r)});
+    rs.forEach(r=>{bySmi.set(exactKey(r,true),r);if(r.name)byName.set(r.name.toLowerCase(),r)});
     const have=new Set([...num.map(c=>c[0]),...txt]),keys=[...new Set(items.flatMap(it=>Object.keys(it.x)))],isNum={},nm={};
     for(const k of keys){const v=items.map(it=>it.x[k]).filter(x=>x!==''&&x!=null);isNum[k]=v.length>0&&v.every(x=>isFinite(+x));let n=k;while(have.has(n))n+=' (2)';nm[k]=n;have.add(n)}
-    let hit=0,t0=performance.now();
+    let hit=0,t0=performance.now();const applied=[];
     for(let i=0;i<items.length;i++){
       if(loadAbort)throw new Error('cancelled');
       const it=items[i];let r=null,s=it.smi;
@@ -2405,12 +2487,13 @@ $('mergeFile').addEventListener('change',async e=>{
       if(s){try{r=bySmi.get(OCL.Molecule.fromSmiles(s).toSmiles())||null}catch(x){}}
       if(!r&&it.name)r=byName.get(it.name.toLowerCase())||null;
       if(!r)continue;hit++;
-      for(const k of keys){const v=it.x[k];if(v==null||v==='')continue;if(isNum[k])r.v[nm[k]]=+v;else r.t[nm[k]]=v}
+      for(const k of keys){const v=it.x[k];if(v==null||v==='')continue;if(isNum[k]){r.v[nm[k]]=+v;applied.push([r,nm[k],true,+v])}else{r.t[nm[k]]=v;applied.push([r,nm[k],false,v])}}
       if(performance.now()-t0>40){msg('Merging '+f.name+' · '+(i+1).toLocaleString()+' of '+items.length.toLocaleString());await yieldUI();t0=performance.now()}
     }
     if(rows!==rs)return;
     for(const k of keys)if(isNum[k])num.push([nm[k],nm[k],2]);else txt.push(nm[k]);
     for(const r of rs)for(const k of keys)if(isNum[k]&&r.v[nm[k]]===undefined)r.v[nm[k]]=null;
+    if(keys.length)hMerge(f.name,rs,keys.map(k=>({n:nm[k],num:isNum[k]})),applied);
     rebuildKeep();refresh();autosave();
     msg(hit?'Merged '+f.name+': '+hit.toLocaleString()+' of '+items.length.toLocaleString()+' entries matched compounds by structure or name; '+(rs.length-hit).toLocaleString()+' compounds got no new data. Added '+keys.length+' column'+(keys.length===1?'':'s')+'.':'Nothing in '+f.name+' matched by structure or name. Use a SMILES column, or put the compound name or ID in the first column.');
   }catch(x){msg(x&&x.message==='cancelled'?'Merge cancelled.':'Could not merge '+f.name+': '+(x&&x.message||x))}
@@ -2421,28 +2504,255 @@ $('mergeFile').addEventListener('change',async e=>{
 const IDB={db:null,
   open(){return new Promise((res,rej)=>{if(this.db)return res(this.db);const q=indexedDB.open('moltable',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>{this.db=q.result;res(q.result)};q.onerror=()=>rej(q.error)})},
   async get(){const d=await this.open();return new Promise((res,rej)=>{const q=d.transaction('s').objectStore('s').get('last');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})},
-  async put(v){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction('s','readwrite');t.objectStore('s').put(v,'last');t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}};
+  async put(v){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction('s','readwrite');t.objectStore('s').put(v,'last');t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})},
+  async del(){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction('s','readwrite');t.objectStore('s').delete('last');t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}};
 let asT=0;
 function autosave(){
-  $('bResume').hidden=true;clearTimeout(asT);
+  resumeSess=null;clearTimeout(asT);
   asT=setTimeout(async()=>{
-    if(!rows.length||rows.length>200000||!window.indexedDB)return;
+    if(!rows.length||rows.length>200000||!window.indexedDB||!remember())return;
     try{await IDB.put({when:Date.now(),num:num.filter(c=>c[0]!=='sim'),txt:txt.slice(),rows:rows.map(r=>{const v={};for(const k in r.v)if(k!=='sim'&&r.v[k]!=null)v[k]=r.v[k];return{s:r.smi,n:r.name,f:r.formula,v,t:r.t}})})}catch(e){}
   },2500);
 }
-const adopt0=adopt;adopt=function(o,m){adopt0(o,m);autosave()};
-(async()=>{
-  if(!window.indexedDB)return;
+/* ---------- undo and redo ---------- */
+const MODK=/Mac|iPhone|iPad/i.test((navigator.platform||'')+' '+(navigator.userAgent||''))?'⌘':'Ctrl';
+let hToastT=0;function hToast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(hToastT);hToastT=setTimeout(()=>{el.hidden=true},2400)}
+const HIST={u:[],r:[],cap:600000,max:50,busy:false,pend:null};
+function hUpd(){
+  const u=HIST.u[HIST.u.length-1],r=HIST.r[HIST.r.length-1],bu=$('bUndo'),br=$('bRedo');
+  bu.disabled=!u;br.disabled=!r;
+  bu.title=u?'Undo '+u.label+' ('+MODK+'+Z)':'Nothing to undo';
+  br.title=r?'Redo '+r.label+' ('+MODK+'+Shift+Z)':'Nothing to redo';
+}
+function hClear(){HIST.u=[];HIST.r=[];HIST.pend=null;hUpd()}
+function hPush(label,undo,redo,cost){
+  if(HIST.busy)return;
+  cost=cost||1;
+  if(cost>HIST.cap){hClear();return}
+  HIST.u.push({label,undo,redo,cost});HIST.r=[];
+  let t=HIST.u.reduce((a,e)=>a+e.cost,0);
+  while((HIST.u.length>HIST.max||t>HIST.cap)&&HIST.u.length>1)t-=HIST.u.shift().cost;
+  hUpd();
+}
+async function hStep(dir){
+  if(HIST.busy)return;
+  if(qBusy||loadBusy){hToast('Wait for the current task to finish first');return}
+  const from=dir<0?HIST.u:HIST.r,to=dir<0?HIST.r:HIST.u,e=from.pop();
+  if(!e){hToast(dir<0?'Nothing to undo':'Nothing to redo');return}
+  HIST.busy=true;
+  try{await(dir<0?e.undo():e.redo());to.push(e);hToast((dir<0?'Undone: ':'Redone: ')+e.label)}
+  catch(err){hClear();msg('Could not '+(dir<0?'undo ':'redo ')+e.label+': '+(err&&err.message||err)+'. The undo history was cleared.')}
+  finally{HIST.busy=false;hUpd()}
+}
+$('bUndo').onclick=()=>hStep(-1);$('bRedo').onclick=()=>hStep(1);
+const BKEYS=BASE.map(b=>b[0]);
+function snapRow(r){const v={};for(const k of BKEYS)v[k]=r.v[k];return{r,smi:r.smi,formula:r.formula,name:r.name,orig:r.orig,v}}
+function putRow(t){const r=t.r;r.smi=t.smi;r.formula=t.formula;r.name=t.name;r.orig=t.orig;Object.assign(r.v,t.v);r.fp={};gc.delete(r.i);r.scaf=undefined;r.nk=undefined;r.ik=undefined;if(r.t&&r.t.InChIKey)r.t.InChIKey=''}
+function afterRows(pre){
+  invalidateDerived();if(pre)pre();simTok++;subTok++;
+  rebuildKeep();refresh();bgFp();updQ();autosave();
+  if(!$('detail').hidden&&cur>=0&&cur<rows.length)showDetail(cur);
+}
+function hRec(label,before){
+  const after=before.map(t=>snapRow(t.r));
+  hPush(label,()=>{before.forEach(putRow);afterRows()},()=>{after.forEach(putRow);afterRows()},before.length);
+}
+function removeRows(gone,label,names,copies1){
+  names=names||[];
+  const old=rows,oldI=old.map(r=>r.i),kept=old.filter(r=>!gone.has(r)),removed=old.filter(r=>gone.has(r));
+  const post=pre=>{
+    gc.clear();svgc.clear();$('onlySel').checked=false;cur=-1;$('detail').hidden=true;
+    afterRows(pre);if(!rows.length)table();
+  };
+  const toKept=()=>{rows=kept;kept.forEach((r,k)=>{r.i=k});names.forEach(n=>{n[0].name=n[2]});sel=new Set();post(copies1?()=>{for(const r of rows)r.v.copies=1}:null)};
+  const toOld=()=>{rows=old;old.forEach((r,k)=>{r.i=oldI[k]});names.forEach(n=>{n[0].name=n[1]});sel=new Set(removed.map(r=>r.i));post()};
+  toKept();
+  hPush(label,toOld,toKept,old.length);
+}
+function delSelected(){
+  if(qBusy||loadBusy)return;
+  const gone=new Set(rows.filter(r=>sel.has(r.i)));
+  if(!gone.size){msg('Select one or more compounds first, then choose Delete selected.');return}
+  const n=gone.size;
+  removeRows(gone,'deleting '+n.toLocaleString()+' compound'+(n===1?'':'s'));
+  msg('Deleted '+n.toLocaleString()+' compound'+(n===1?'':'s')+'. '+rows.length.toLocaleString()+' remain. Press '+MODK+'+Z or Undo to bring '+(n===1?'it':'them')+' back.');
+}
+$('bDelSel').onclick=delSelected;
+function afterName(r){refresh();autosave();if(!$('detail').hidden&&cur>=0&&rows[cur]===r)showDetail(cur)}
+function setName(r,v){
+  const o=r.name||'';r.name=v;
+  hPush('renaming '+(o||'compound '+(r.i+1)),()=>{r.name=o;afterName(r)},()=>{r.name=v;afterName(r)},1);
+  afterName(r);
+}
+function editName(){
+  const r=rows[cur],b=$('detail').querySelector('.dh b');if(!r||!b)return;
+  const inp=document.createElement('input');inp.type='text';inp.value=r.name||'';inp.setAttribute('aria-label','Compound name');
+  b.replaceWith(inp);inp.focus();inp.select();
+  let done=false;
+  const fin=ok=>{if(done)return;done=true;const v=inp.value.trim();if(ok&&v!==(r.name||''))setName(r,v);else showDetail(cur)};
+  inp.addEventListener('keydown',e=>{
+    if(e.key==='Enter'){e.preventDefault();fin(true)}
+    else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();fin(false)}
+  });
+  inp.addEventListener('blur',()=>fin(true));
+}
+function editStructure(){
+  if(cur<0||!rows[cur]||qBusy||loadBusy)return;
+  edRow=rows[cur];openEd();
+}
+function applyStructure(r,m){
+  if(!m||!m.getAllAtoms()){msg('The drawing was empty, so the structure was left unchanged.');return}
+  let smi;try{smi=m.toIsomericSmiles()}catch(e){msg('That drawing could not be read as a structure. Nothing was changed.');return}
+  const before=snapRow(r);
+  try{r.orig=undefined;recalcRow(r,smi)}catch(e){putRow(before);msg('That drawing could not be read as a structure. Nothing was changed.');return}
+  if(r.smi===before.smi){putRow(before);msg('The structure was not changed.');return}
+  const after=snapRow(r);
+  hPush('editing the structure of '+(r.name||'compound '+(r.i+1)),()=>{putRow(before);afterRows()},()=>{putRow(after);afterRows()},1);
+  afterRows();
+  msg('Structure updated and its properties recalculated. Clusters, PCA, alert results and duplicate counts were cleared because they depended on the old structure. Press '+MODK+'+Z or Undo to revert.');
+}
+function hMerge(fname,rs,added,applied){
+  const gone=names=>{for(const n of names){delete fl[n];if(sk===n){sk=null;sd=1}}};
+  hPush('merging '+fname,
+    ()=>{
+      for(const a of added){
+        if(a.num){const j=num.findIndex(c=>c[0]===a.n);if(j>=0)num.splice(j,1);for(const r of rs)delete r.v[a.n]}
+        else{const j=txt.indexOf(a.n);if(j>=0)txt.splice(j,1);for(const r of rs)delete r.t[a.n]}
+      }
+      gone(added.map(a=>a.n));rebuildKeep();refresh();autosave();
+    },
+    ()=>{
+      for(const a of added){if(a.num){num.push([a.n,a.n,2]);for(const r of rs)r.v[a.n]=null}else txt.push(a.n)}
+      for(const[r,n,isn,val]of applied){if(isn)r.v[n]=val;else r.t[n]=val}
+      rebuildKeep();refresh();autosave();
+    },applied.length+added.length);
+}
+function hCapture(){return{rows,num:num.map(c=>c.slice()),txt:txt.slice(),lr:lastReport}}
+function hMark(){HIST.pend=hCapture()}
+const adopt0=adopt;
+function hRestore(st){
+  num=st.num.map(c=>c.slice());txt=st.txt.slice();lastReport=st.lr;
+  adopt0(st.rows,'');
+  if(st.rows.length)autosave();
+  else{clearTimeout(asT);resumeSess=null;try{if(window.indexedDB)IDB.del().catch(()=>{})}catch(e){}table()}
+}
+adopt=function(o,m){
+  if(HIST.busy){HIST.pend=null;adopt0(o,m);autosave();return}
+  const prev=HIST.pend||hCapture();HIST.pend=null;
+  adopt0(o,m);autosave();
+  const next=hCapture();
+  hPush(o.length?'loading '+o.length.toLocaleString()+' compounds':'clearing the table',()=>hRestore(prev),()=>hRestore(next),Math.max(prev.rows.length,next.rows.length));
+};
+
+/* ---------- RDKit.js: InChI, InChIKey and tautomer-aware keys ---------- */
+const RDK={ver:'2026.9.3',base:'https://cdn.jsdelivr.net/npm/@rdkit/rdkit@2026.9.3/dist/',mod:null,p:null};
+function rdkLoad(){
+  if(RDK.mod)return Promise.resolve(RDK.mod);
+  if(RDK.p)return RDK.p;
+  RDK.p=new Promise((res,rej)=>{
+    const boot=()=>{
+      if(typeof initRDKitModule!=='function'){rej(new Error('RDKit did not load. Check your connection and try again.'));return}
+      initRDKitModule({locateFile:f=>RDK.base+f}).then(m=>{RDK.mod=m;res(m)},e=>rej(new Error('RDKit could not start: '+(e&&e.message||e))));
+    };
+    if(typeof initRDKitModule==='function'){boot();return}
+    const t=document.createElement('script');t.src=RDK.base+'RDKit_minimal.js';t.onload=boot;
+    t.onerror=()=>{t.remove();rej(new Error('RDKit could not be downloaded. Check your connection and try again.'))};
+    document.head.appendChild(t);
+  }).catch(e=>{RDK.p=null;throw e});
+  return RDK.p;
+}
+function inchiOf(R,r,ket){
+  const k=ket?'k':'s';if(!r.ik)r.ik={};
+  if(r.ik[k]===undefined){
+    let m=null,v=null;
+    try{m=R.get_mol(r.smi);if(m){v=ket?m.get_inchi('-KET -15T'):m.get_inchi();if(!v)v=null}}catch(e){v=null}
+    finally{if(m)m.delete()}
+    r.ik[k]=v;
+  }
+  return r.ik[k];
+}
+const noStereo=inc=>inc.split('/').filter(p=>!/^[btms]/.test(p)).join('/');
+async function calcInchiKeys(){
+  if(!rows.length){msg('Load compounds first.');return}
+  if(qBusy||loadBusy)return;
+  qBusy=true;loadBusy=true;loadAbort=false;
+  const rs=rows,n=rs.length;let bad=0,done=0;
+  try{
+    msg(RDK.mod?'Calculating InChIKeys…':'Downloading RDKit (about 7 MB, first use only)…');
+    const R=await rdkLoad();
+    if(!txt.includes('InChIKey'))txt.push('InChIKey');
+    const st=performance.now();let t0=st;
+    for(let i=0;i<n;i++){
+      if(rows!==rs)return;
+      if(loadAbort)throw new Error('cancelled');
+      const r=rs[i],inc=inchiOf(R,r,false);let key='';
+      if(inc){try{key=R.get_inchikey_for_inchi(inc)||''}catch(e){key=''}}
+      r.t.InChIKey=key;if(key)done++;else bad++;
+      if(performance.now()-t0>40){msg('Calculating InChIKeys · '+(i+1).toLocaleString()+' of '+n.toLocaleString()+etaTxt(st,i+1,n));await tick();t0=performance.now()}
+    }
+    rebuildKeep();refresh();autosave();
+    msg('Added standard InChIKeys for '+done.toLocaleString()+' of '+n.toLocaleString()+' compounds'+(bad?'; '+bad.toLocaleString()+' could not be converted and were left blank':'')+'. The search box also matches InChIKeys.'+(full?'':' Choose Show all columns to see the new column.'));
+  }catch(e){
+    if(e&&e.message==='cancelled'){rebuildKeep();refresh();autosave();msg('InChIKey calculation cancelled. '+done.toLocaleString()+' compounds have keys so far.')}
+    else msg('Could not calculate InChIKeys: '+(e&&e.message||e));
+  }
+  finally{qBusy=false;loadBusy=false;const c=$('bCancelLoad');if(c)c.remove()}
+}
+$('bIk').onclick=calcInchiKeys;
+const DMH={exact:'Fast. Compares canonical structures exactly.',inchi:'Merges common tautomers such as amide and imidic acid, or pyridone and hydroxypyridine. Uses RDKit, downloaded on first use.',ket:'Also merges keto–enol and 1,5 tautomers. This is broader, so review the matches before removing anything.'};
+$('dMode').onchange=()=>{$('dModeH').textContent=DMH[$('dMode').value]};$('dModeH').textContent=DMH.exact;
+
+/* ---------- privacy and saved data ---------- */
+const remember=()=>{try{return localStorage.getItem('molremember')!=='off'}catch(e){return true}};
+async function privStatus(){
+  const el=$('pSt');$('pRem').checked=remember();
+  if(!window.indexedDB){el.textContent='This browser does not allow saved tables.';return}
+  el.textContent='Checking…';
+  try{
+    const sv=await IDB.get();
+    el.textContent=sv&&sv.rows&&sv.rows.length?'A saved table is stored here: '+sv.rows.length.toLocaleString()+' compounds, saved '+new Date(sv.when).toLocaleString()+'.':(remember()?'No saved table. One is saved automatically after you load or change compounds.':'No saved table. Saving is switched off.');
+  }catch(e){el.textContent='Could not check saved data in this browser.'}
+}
+async function wipeSession(){
+  clearTimeout(asT);resumeSess=null;
+  try{if(window.indexedDB)await IDB.del()}catch(e){}
+  if(!rows.length)table();
+}
+function openPriv(){const m=$('mmenu');if(m)m.open=false;privStatus();if(!$('pdlg').open)$('pdlg').showModal()}
+$('bPrivM').onclick=openPriv;
+$('pdX').onclick=$('pdX2').onclick=()=>$('pdlg').close();
+$('pRem').onchange=async e=>{
+  try{localStorage.setItem('molremember',e.target.checked?'on':'off')}catch(x){}
+  if(!e.target.checked)await wipeSession();else if(rows.length)autosave();
+  privStatus();
+};
+$('pDel').onclick=async()=>{await wipeSession();await privStatus();hToast('Saved table deleted')};
+function resumeBtn(){return resumeSess?'<button class="rs" onclick="resumeSession()" title="Saved '+esc(new Date(resumeSess.when).toLocaleString())+'">Resume last session ('+resumeSess.rows.length.toLocaleString()+' compounds)</button>':''}
+async function offerResume(){
+  resumeSess=null;
+  if(!window.indexedDB||rows.length||!remember())return;
   try{
     const s=await IDB.get();if(!s||!s.rows||!s.rows.length||rows.length)return;
-    const b=$('bResume');b.textContent='Resume last session ('+s.rows.length.toLocaleString()+')';b.title='Saved '+new Date(s.when).toLocaleString();b.hidden=false;
-    b.onclick=()=>{
-      const out=s.rows.map((a,i)=>({i,smi:a.s,name:a.n||'',formula:a.f||'',x:{},v:Object.assign({sim:null},a.v),t:a.t||{},fp:{}}));
-      num=s.num.map(c=>c.slice());txt=s.txt.slice();if(!num.some(c=>c[0]==='sim'))num.splice(BASE.length,0,['sim','Sim',2]);
-      lastReport=null;adopt(out,'Resumed your last session: '+out.length.toLocaleString()+' compounds with their properties and imported columns.');
-    };
+    resumeSess=s;table();
   }catch(e){}
-})();
+}
+function resumeSession(){
+  const s=resumeSess;if(!s)return;
+  const out=s.rows.map((a,i)=>({i,smi:a.s,name:a.n||'',formula:a.f||'',x:{},v:Object.assign({sim:null},a.v),t:a.t||{},fp:{}}));
+  hMark();num=s.num.map(c=>c.slice());txt=s.txt.slice();if(!num.some(c=>c[0]==='sim'))num.splice(BASE.length,0,['sim','Sim',2]);
+  lastReport=null;adopt(out,'Resumed your last session: '+out.length.toLocaleString()+' compounds with their properties and imported columns.');
+}
+offerResume();
+$('bReset').onclick=async()=>{
+  if(loadBusy){msg('Wait for the file to finish loading, or cancel it, before resetting.');return}
+  if((rows.length||resumeSess)&&!confirm('Clear the table, filters and selection, and delete the saved last session?\n\nUndo can bring the table back until you reload the page. Filters, plots and column layout are not restored.'))return;
+  clearTimeout(asT);
+  hMark();num=BASE.map(b=>b.slice());num.splice(BASE.length,0,['sim','Sim',2]);txt=[];lastReport=null;
+  cur=-1;if($('detail'))$('detail').hidden=true;
+  adopt([],'Reset done. The table and your saved last session were cleared.');
+  try{if(window.indexedDB)await IDB.del()}catch(e){}
+  resumeSess=null;table();
+};
 
 /* ---------- Library: million-compound database in IndexedDB ---------- */
 const LSRC=`self.window=self;let ok=false;try{importScripts('https://cdn.jsdelivr.net/npm/openchemlib@7.5.0/dist/openchemlib-core.js');ok=!!self.OCL}catch(e){}
@@ -2815,6 +3125,312 @@ async function libQuery(rec,q,say){
 })();
 
 if(!window.OCL)msg('The chemistry library did not load. Check your connection and reload the page.');
+/* ---------- drug-likeness: pattern matcher, alerts, QED, rules (pure functions) ---------- */
+const ELZ={H:1,Li:3,B:5,C:6,N:7,O:8,F:9,Na:11,Mg:12,Al:13,Si:14,P:15,S:16,Cl:17,Ca:20,Ti:22,Cr:24,Mn:25,Fe:26,Co:27,Ni:28,Cu:29,Zn:30,Ge:32,As:33,Se:34,Br:35,Pd:46,Ag:47,Cd:48,Sn:50,Sb:51,Te:52,I:53,Pt:78,Au:79,Hg:80,Pb:82};
+const ARZ={b:5,c:6,n:7,o:8,p:15,s:16,se:34,as:33};
+const BDEF=t=>t===1||t===4;
+const BONDS={'-':t=>t===1,'=':t=>t===2,'#':t=>t===3,':':t=>t===4,'~':()=>true};
+function ringAtoms(g){
+  if(g.rg)return g.rg;
+  const n=g.n,disc=new Int32Array(n).fill(-1),low=new Int32Array(n),rg=new Uint8Array(n);let T=0;
+  const dfs=(u,pa)=>{
+    disc[u]=low[u]=T++;
+    const A=g.adj[u];
+    for(let k=0;k<A.length;k++){
+      const v=A[k][0];
+      if(disc[v]<0){dfs(v,u);if(low[v]<low[u])low[u]=low[v];if(low[v]<=disc[u]){rg[u]=1;rg[v]=1}}
+      else if(v!==pa&&disc[v]<low[u])low[u]=disc[v];
+    }
+  };
+  for(let i=0;i<n;i++)if(disc[i]<0)dfs(i,-1);
+  return g.rg=rg;
+}
+function qPrim(s,k){
+  const c=s[k];let m;
+  const num=(from)=>{let j=from;while(j<s.length&&s[j]>='0'&&s[j]<='9')j++;return[j>from?+s.slice(from,j):null,j]};
+  if(c==='*')return[()=>true,1];
+  if(c==='#'){const[v,j]=num(k+1);if(v==null)throw new Error('bad #');return[(g,i)=>g.z[i]===v,j-k]}
+  if(c==='H'&&!(s[k+1]>='a'&&s[k+1]<='z')){const[v,j]=num(k+1),h=v==null?1:v;return[(g,i)=>g.h[i]===h,j-k]}
+  if(c==='D'){const[v,j]=num(k+1),d=v==null?1:v;return[(g,i)=>g.adj[i].length===d,j-k]}
+  if(c==='X'){const[v,j]=num(k+1),d=v==null?1:v;return[(g,i)=>g.adj[i].length+(g.h[i]>0?g.h[i]:0)===d,j-k]}
+  if(c==='R'){const[v,j]=num(k+1);return v===0?[(g,i)=>!ringAtoms(g)[i],j-k]:[(g,i)=>!!ringAtoms(g)[i],j-k]}
+  if(c==='a')return[(g,i)=>!!g.ar[i],1];
+  if(c==='A')return[(g,i)=>!g.ar[i],1];
+  if(c==='+'||c==='-'){
+    const sg=c==='+'?1:-1;let j=k+1,v=1;
+    if(s[j]>='0'&&s[j]<='9'){const r=num(j);v=r[0];j=r[1]}else{while(s[j]===c){v++;j++}}
+    return[(g,i)=>g.ch[i]===sg*v,j-k];
+  }
+  if(c==='$')throw new Error('recursive SMARTS is not supported');
+  if(c>='a'&&c<='z'){
+    const two=s.substr(k,2);
+    if(ARZ[two]&&two.length===2&&two!=='as'&&two!=='se'||false){}
+    if(two==='se'||two==='as'){const z=ARZ[two];return[(g,i)=>g.z[i]===z&&!!g.ar[i],2]}
+    if(ARZ[c]!=null){const z=ARZ[c];return[(g,i)=>g.z[i]===z&&!!g.ar[i],1]}
+    throw new Error('unknown atom '+c);
+  }
+  if(c>='A'&&c<='Z'){
+    const two=s.substr(k,2);
+    if(two.length===2&&ELZ[two]!=null&&/[a-z]/.test(two[1])){const z=ELZ[two];return[(g,i)=>g.z[i]===z&&!g.ar[i],2]}
+    if(ELZ[c]!=null){const z=ELZ[c];return[(g,i)=>g.z[i]===z&&!g.ar[i],1]}
+  }
+  throw new Error('unknown symbol '+c);
+}
+function qAnd(item){
+  const P=[];let k=0;
+  while(k<item.length){
+    if(item[k]==='&'){k++;continue}
+    let neg=false;if(item[k]==='!'){neg=true;k++}
+    const[f,len]=qPrim(item,k);k+=len;
+    P.push(neg?(g,i)=>!f(g,i):f);
+  }
+  if(!P.length)throw new Error('empty atom expression');
+  return(g,i)=>{for(let j=0;j<P.length;j++)if(!P[j](g,i))return false;return true};
+}
+function qBracket(b){
+  const parts=b.split(';').map(p=>p.split(',').map(qAnd));
+  return(g,i)=>parts.every(or=>or.some(f=>f(g,i)));
+}
+function qParse(s){
+  if(/[.@]/.test(s))throw new Error('unsupported syntax');
+  const at=[],par=[],pb=[],ed=[],rc={},stack=[];let prev=-1,pend=null;
+  const addAtom=f=>{const k=at.length;at.push(f);par.push(prev);pb.push(prev<0?null:(pend||BDEF));ed.push([]);prev=k;pend=null};
+  for(let i=0;i<s.length;i++){
+    const c=s[i];
+    if(c==='('){stack.push(prev)}
+    else if(c===')'){if(!stack.length)throw new Error('unbalanced )');prev=stack.pop()}
+    else if(BONDS[c]){pend=BONDS[c]}
+    else if(c>='0'&&c<='9'){
+      if(prev<0)throw new Error('ring digit before atom');
+      if(rc[c]){const o=rc[c];ed[prev].push([o.a,pend||o.b||BDEF]);delete rc[c]}else rc[c]={a:prev,b:pend};
+      pend=null;
+    }
+    else if(c==='['){
+      const j=s.indexOf(']',i);if(j<0)throw new Error('unclosed [');
+      addAtom(qBracket(s.slice(i+1,j)));i=j;
+    }
+    else if(c==='*'){addAtom(()=>true)}
+    else if(s.substr(i,2)==='Cl'||s.substr(i,2)==='Br'){const z=ELZ[s.substr(i,2)];addAtom((g,a)=>g.z[a]===z&&!g.ar[a]);i++}
+    else if('BCNOPSFI'.includes(c)){const z=ELZ[c];addAtom((g,a)=>g.z[a]===z&&!g.ar[a])}
+    else if('cnosp'.includes(c)){const z=ARZ[c];addAtom((g,a)=>g.z[a]===z&&!!g.ar[a])}
+    else throw new Error('unexpected "'+c+'"');
+  }
+  if(stack.length)throw new Error('unbalanced (');
+  if(Object.keys(rc).length)throw new Error('unclosed ring');
+  if(!at.length)throw new Error('empty pattern');
+  return{n:at.length,at,par,pb,ed};
+}
+function qMatch(g,q){
+  const n=q.n,map=new Int32Array(n).fill(-1),used=new Uint8Array(g.n);
+  const bt=(a,b)=>{const A=g.adj[a];for(let k=0;k<A.length;k++)if(A[k][0]===b)return A[k][1];return 0};
+  const rec=k=>{
+    if(k===n)return true;
+    const tryA=c=>{
+      if(used[c]||!q.at[k](g,c))return false;
+      const E=q.ed[k];
+      for(let e=0;e<E.length;e++){const t=bt(c,map[E[e][0]]);if(!t||!E[e][1](t))return false}
+      map[k]=c;used[c]=1;
+      if(rec(k+1))return true;
+      used[c]=0;map[k]=-1;return false;
+    };
+    const P=q.par[k];
+    if(P<0){for(let c=0;c<g.n;c++)if(tryA(c))return true;return false}
+    const A=g.adj[map[P]];
+    for(let m=0;m<A.length;m++)if(q.pb[k](A[m][1])&&tryA(A[m][0]))return true;
+    return false;
+  };
+  return rec(0);
+}
+/* name, SMARTS-style pattern ("|" separates alternatives), set (i = assay interference, r = reactive/unwanted), an example that must match */
+const ALERTS=[
+['ene_rhodanine','S=C1SC(=C)C(=O)N1','i','S=C1SC(=Cc2ccccc2)C(=O)N1'],
+['ene_five_het','C=C1[S,N,O]C(=[O,S,N])[N,S]C1=O','i','O=C1NC(=O)C(=Cc2ccccc2)S1'],
+['catechol','[OH]c:c[OH]','i','Oc1ccccc1O'],
+['hydroquinone','[OH]c1ccc([OH])cc1','i','Oc1ccc(O)cc1'],
+['pyrogallol','[OH]c:c([OH]):c[OH]','i','Oc1cccc(O)c1O'],
+['quinone','O=[#6]1[#6]~[#6][#6](=O)[#6]~[#6]1','i','O=C1C=CC(=O)C=C1'],
+['azo_aryl','cN=Nc','i','c1ccccc1N=Nc1ccccc1'],
+['aminothiophene','Nc1sccc1','i','Nc1sccc1C(=O)OC'],
+['aminothiazole','Nc1nccs1','i','Nc1nccs1'],
+['mannich_phenol','[OH]c:c[CH2]N','i','Oc1ccccc1CN(C)C'],
+['hydroxyphenyl_hydrazone','[OH]c:c[CH]=NN','i','Oc1ccccc1C=NNc1ccccc1'],
+['ene_cyano','C=C(C#N)C#N|C=C(C#N)C=O','i','N#CC(C#N)=Cc1ccccc1'],
+['dienone','C=CC(=O)C=C','i','O=C(C=Cc1ccccc1)C=Cc1ccccc1'],
+['8_hydroxyquinoline','[OH]c1cccc2cccnc12','i','Oc1cccc2cccnc12'],
+['hydroxamic_acid','C(=O)N[OH]','i','CC(=O)NO'],
+['aldehyde','[CH](=O)[#6]','r','O=Cc1ccccc1'],
+['acyl_halide','C(=O)[F,Cl,Br,I]','r','CC(=O)Cl'],
+['sulfonyl_halide','S(=O)(=O)[F,Cl,Br,I]','r','CS(=O)(=O)Cl'],
+['isocyanate','N=C=O','r','CN=C=O'],
+['isothiocyanate','N=C=S','r','CN=C=S'],
+['epoxide','C1OC1','r','C1CO1'],
+['aziridine','C1NC1','r','C1CN1'],
+['azide','N=[N+]=[N-]','r','CN=[N+]=[N-]'],
+['diazo','C=[N+]=[N-]','r','C=[N+]=[N-]'],
+['peroxide','OO','r','COOC'],
+['thiol','[SH]','r','CS'],
+['disulfide','SS','r','CSSC'],
+['michael_acceptor_terminal','[CH2]=[C]C(=O)','r','C=CC(=O)N'],
+['enone_acyclic','[C;!R]=[C;!R]C(=O)[#6]','r','O=C(C=Cc1ccccc1)c1ccccc1'],
+['nitro','[#6][N+](=O)[O-]|[#6]N(=O)=O','r','c1ccccc1[N+](=O)[O-]'],
+['nitroso','[#6][N;+0;D2]=O','r','CN=O'],
+['hydrazine','[NH2][NX3]','r','NNc1ccccc1'],
+['alkyl_halide','[CX4][Cl,Br,I]','r','CCCl'],
+['sulfonate_ester','S(=O)(=O)O[CX4]','r','CS(=O)(=O)OC'],
+['thioester','[#6]C(=O)S[#6]','r','CC(=O)SC'],
+['aldimine','[CH;!R]=[N;!R][#6]','r','C(=Nc1ccccc1)c1ccccc1'],
+['anhydride','C(=O)OC(=O)','r','CC(=O)OC(C)=O'],
+['aryl_ester','C(=O)Oc','r','CC(=O)Oc1ccccc1'],
+['thiocarbonyl','C=S','r','CC(=S)N'],
+['aromatic_amine','[NH2]c','r','Nc1ccccc1'],
+['aryl_hydroxylamine','c[NX3][OH]','r','ONc1ccccc1'],
+['quaternary_N','[N+;D4]','r','C[N+](C)(C)C'],
+['long_alkyl_chain','[CH2;!R][CH2;!R][CH2;!R][CH2;!R][CH2;!R][CH2;!R][CH2;!R]','r','CCCCCCCCC'],
+['unusual_element','[!#1;!#5;!#6;!#7;!#8;!#9;!#15;!#16;!#17;!#35;!#53]','r','C[Si](C)(C)C']
+];
+function qCompile(smarts){return smarts.split('|').map(x=>qParse(x.trim()))}
+function qAny(g,qs){for(let i=0;i<qs.length;i++)if(qMatch(g,qs[i]))return true;return false}
+/* ---------- QED (Bickerton et al. 2012), mean weights ---------- */
+const QP={
+mw:[2.817065973,392.5754953,290.7489764,2.419764353,49.22325677,65.37051707,104.9805561],
+lp:[3.172690585,137.8624751,2.534937431,4.581497897,0.822739154,0.576295591,131.3186604],
+ha:[2.948620388,160.4605972,3.615294657,4.435986202,0.290141953,1.300669958,148.7763046],
+hd:[1.618662227,1010.051101,0.985094388,0.000000001,0.713820843,0.920922555,258.1632616],
+ps:[1.876861559,125.2232657,62.90773554,87.83366614,12.01999824,28.51324732,104.5686167],
+rb:[0.010000000,272.4121427,2.558379970,1.565547684,1.271567166,2.758063707,105.4420403],
+ar:[3.217788970,957.7374108,2.274627939,0.000000001,1.317690384,0.375760881,312.3372610],
+al:[0.010000000,1199.094025,-0.09002883,0.000000001,0.185904477,0.875193390,417.7253140]};
+const QW={mw:.66,lp:.46,ha:.05,hd:.61,ps:.06,rb:.65,ar:.48,al:.95};
+function qAds(x,p){
+  const e1=1/(1+Math.exp(-(x-p[2]+p[3]/2)/p[4])),e2=1-1/(1+Math.exp(-(x-p[2]-p[3]/2)/p[5]));
+  return(p[0]+p[1]*e1*e2)/p[6];
+}
+function qedOf(d){
+  let s=0,w=0;
+  for(const k in QW){const y=Math.max(qAds(d[k],QP[k]),1e-10);s+=QW[k]*Math.log(y);w+=QW[k]}
+  return Math.exp(s/w);
+}
+/* ---------- graph-derived counts ---------- */
+function cycNum(g,onlyAr){
+  const p=new Int32Array(g.n);for(let i=0;i<g.n;i++)p[i]=i;
+  const f=x=>{while(p[x]!==x){p[x]=p[p[x]];x=p[x]}return x};
+  let V=0,E=0,C=0;const inV=new Uint8Array(g.n);
+  for(let i=0;i<g.n;i++){
+    if(g.z[i]<2)continue;
+    for(const[j,t]of g.adj[i]){
+      if(j<=i||g.z[j]<2)continue;
+      if(onlyAr&&t!==4)continue;
+      E++;inV[i]=inV[j]=1;const a=f(i),b=f(j);if(a!==b)p[a]=b;
+    }
+  }
+  for(let i=0;i<g.n;i++){
+    if(onlyAr?inV[i]:g.z[i]>1){V++;if(f(i)===i)C++}
+  }
+  return E-V+C;
+}
+function graphProps(g){
+  let heavy=0,tot=0,C=0,sp3=0,chg=0,het=0;
+  for(let i=0;i<g.n;i++){
+    const z=g.z[i];if(z<2)continue;
+    heavy++;tot+=1+(g.h[i]>0?g.h[i]:0);chg+=g.ch[i];
+    if(z===6){C++;if(!g.ar[i]&&g.adj[i].every(a=>a[1]===1))sp3++}else het++;
+  }
+  return{heavy,tot,C,het,chg,fsp3:C?sp3/C:0,rings:cycNum(g,false),arom:cycNum(g,true)};
+}
+function ruleCounts(v,gp){
+  const mw=v.mw,lp=v.logp,ps=v.tpsa,hd=v.hbd,ha=v.hba,rb=v.rot,b=x=>x?1:0;
+  return{
+    lip:b(mw>500)+b(lp>5)+b(hd>5)+b(ha>10),
+    veb:b(rb>10)+b(ps>140),
+    egan:b(ps>131.6)+b(lp>5.88),
+    gho:b(mw<160||mw>480)+b(lp<-0.4||lp>5.6)+b(gp.tot<20||gp.tot>70),
+    mue:b(mw<200||mw>600)+b(lp<-2||lp>5)+b(ps>150)+b(gp.rings>7)+b(gp.C<=4)+b(gp.het<=1)+b(rb>15)+b(ha>10)+b(hd>5),
+    ro3:b(mw>300)+b(lp>3)+b(hd>3)+b(ha>3)+b(rb>3)+b(ps>60)
+  };
+}
+
+/* ---------- drug-likeness and alerts: calculation and interface ---------- */
+const DPB=ALERTS.map(a=>{try{return{name:a[0],set:a[2],qs:qCompile(a[1]),ex:a[3],ok:true}}catch(e){return{name:a[0],set:a[2],ex:a[3],ok:false,err:e.message}}});
+function dpCustom(){
+  const list=[],errors=[];
+  ($('dpCus').value||'').split(/\r?\n/).forEach((ln,k)=>{
+    const t=ln.trim();if(!t||t[0]==='#')return;
+    const p=t.indexOf('=');
+    if(p<1||p===t.length-1){errors.push('line '+(k+1)+': use  name = pattern');return}
+    const name=t.slice(0,p).trim(),pat=t.slice(p+1).trim();
+    try{list.push({name,set:'c',qs:qCompile(pat),ok:true})}catch(e){errors.push('line '+(k+1)+' ('+name+'): '+e.message)}
+  });
+  return{list,errors};
+}
+async function dpRun(){
+  if(!rows.length){msg('Load compounds first.');return}
+  if(dpBusy){msg('A calculation is already running.');return}
+  if(!window.OCL){msg('The chemistry library did not load. Check your connection and reload the page.');return}
+  const useI=$('dpInt').checked,useR=$('dpRea').checked,cus=dpCustom();
+  if(cus.errors.length){msg('Custom alerts not understood. '+cus.errors[0]);return}
+  dpBusy=true;const rs=rows,n=rs.length,st=performance.now();let t0=st,bad=0;
+  try{
+    for(let i=0;i<n;i++){
+      if(rows!==rs)return;
+      const r=rs[i],v=r.v;
+      try{
+        const g=graph(OCL.Molecule.fromSmiles(r.smi)),gp=graphProps(g),hit={i:[],r:[]};
+        for(const a of DPB)if(a.ok&&qAny(g,a.qs))hit[a.set].push(a.name);
+        const cu=[];for(const a of cus.list)if(qAny(g,a.qs))cu.push(a.name);
+        v.fsp3=gp.fsp3;v.heavy=gp.heavy;v.rings=gp.rings;v.arom=gp.arom;v.chg=gp.chg;
+        const ok=[v.mw,v.logp,v.tpsa,v.hbd,v.hba,v.rot].every(x=>x!=null);
+        if(ok){
+          const rc=ruleCounts(v,gp);
+          v.lip=rc.lip;v.veb=rc.veb;v.egan=rc.egan;v.gho=rc.gho;v.mue=rc.mue;v.ro3=rc.ro3;
+          v.qed=qedOf({mw:v.mw,lp:v.logp,ha:v.hba,hd:v.hbd,ps:v.tpsa,rb:v.rot,ar:gp.arom,al:hit.r.length});
+        }
+        v.aint=useI?hit.i.length:null;v.area=useR?hit.r.length:null;v.acus=cus.list.length?cu.length:null;
+        r.t.Alerts=[...(useI?hit.i:[]),...(useR?hit.r:[]),...cu].join('; ');
+      }catch(e){bad++}
+      if(performance.now()-t0>40){msg('Calculating drug-likeness and alerts · '+(i+1).toLocaleString()+' of '+n.toLocaleString()+etaTxt(st,i+1,n));await tick();t0=performance.now()}
+    }
+    const want=DPN.filter(d=>d[0]==='aint'?useI:d[0]==='area'?useR:d[0]==='acus'?cus.list.length>0:true);
+    addCols(want);
+    if(!txt.includes('Alerts'))txt.push('Alerts');
+    dpDone=true;alertSel='';dpList();rng='';refresh();
+    msg(bad?'Done, but '+bad.toLocaleString()+' structures could not be analysed.':'');
+    $('dpout').dataset.bad=bad;
+  }finally{dpBusy=false}
+}
+function dpList(){
+  const cnt=new Map(),qs=[];let done=0,any=0,lipOk=0;
+  for(const r of rows){
+    if(r.v.fsp3==null)continue;done++;
+    if(r.v.lip!=null&&r.v.lip<=1)lipOk++;
+    if(r.v.qed!=null)qs.push(r.v.qed);
+    const a=(r.t.Alerts||'');if(a){any++;for(const k of a.split('; '))cnt.set(k,(cnt.get(k)||0)+1)}
+  }
+  if(!done){$('dpout').textContent='';$('alout').innerHTML='';return}
+  qs.sort((x,y)=>x-y);const med=qs.length?qs[qs.length>>1]:null,p=x=>Math.round(x/done*100)+'%';
+  $('dpout').textContent=done.toLocaleString()+' compounds analysed. '+any.toLocaleString()+' ('+p(any)+') have at least one alert, '+lipOk.toLocaleString()+' ('+p(lipOk)+') pass Lipinski with at most one violation'+(med!=null?', median QED '+med.toFixed(2):'')+'. Click an alert to filter the table.';
+  $('alout').innerHTML=[...cnt].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([k,c])=>`<button class="al" data-n="${esc(k)}">${esc(k)} <b>${c.toLocaleString()}</b></button>`).join('');
+  markAlert();
+}
+function markAlert(){
+  const b=$('bDpClr');if(!b)return;
+  b.hidden=!alertSel;
+  document.querySelectorAll('.al').forEach(x=>x.classList.toggle('on',x.dataset.n===alertSel));
+}
+function dpCheck(){
+  if(!window.OCL){msg('The chemistry library did not load.');return}
+  const fails=[];let n=0;
+  for(const a of DPB){
+    if(!a.ok){fails.push(a.name+' (pattern error: '+a.err+')');continue}
+    n++;
+    try{if(!qAny(graph(OCL.Molecule.fromSmiles(a.ex)),a.qs))fails.push(a.name+' did not match its example '+a.ex)}catch(e){fails.push(a.name+' (could not test: '+e.message+')')}
+  }
+  $('dpout').textContent=fails.length?'Pattern check: '+fails.length+' of '+DPB.length+' failed. '+fails.join('; ')+'.':'Pattern check passed: all '+n+' built-in alerts match their example structures.';
+}
+$('bDp').onclick=dpRun;
+$('bDpTest').onclick=dpCheck;
+$('bDpClr').onclick=()=>{alertSel='';refresh()};
+$('alout').addEventListener('click',e=>{const b=e.target.closest('.al');if(!b)return;alertSel=alertSel===b.dataset.n?'':b.dataset.n;refresh()});
+
 draw();
 </script>
 
@@ -3064,6 +3680,7 @@ document.addEventListener('keydown',e=>{
   if(e.altKey)return;
   const typing=typingEl(e.target),dlgOpen=!!document.querySelector('dialog[open]');
   if(mod&&!e.shiftKey&&lk==='a'){if(typing||dlgOpen)return;e.preventDefault();selectAllVisible();return}
+  if(mod&&!typing&&!dlgOpen&&(lk==='z'||lk==='y')){e.preventDefault();hStep(lk==='y'||e.shiftKey?1:-1);return}
   if(mod||typing||dlgOpen)return;
   if(k==='/'){e.preventDefault();focusSearch();return}
   if(k==='?'){e.preventDefault();showHelp();return}
@@ -3077,6 +3694,8 @@ const SH=[
   ['/','Focus the search box'],
   ['Esc','Close the open dialog, menu, palette or details panel'],
   [MOD+'+A','Select all visible compounds'],
+  [MOD+'+Z','Undo the last data or structure edit'],
+  [MOD+'+Shift+Z','Redo (also '+MOD+'+Y)'],
   ['↑ ↓','Previous or next compound, with its details'],
   ['← →','Gallery: previous or next compound. Table: scroll sideways'],
   ['PgUp PgDn','Move one screen'],
@@ -3107,12 +3726,19 @@ function cmdList(){
   add('mat','Similarity matrix','Analyze','heatmap pairwise tanimoto',an('bMat'));
   add('pca','Chemical space (PCA)','Analyze','pca principal component map projection',an('bPca'));
   add('stat','Summary statistics','Analyze','stats mean median describe distribution',an('bStat'));
+  add('dp','Drug-likeness and structural alerts…','Analyze','qed lipinski veber egan ghose muegge pains brenk rules alerts toxicophore reactive',qa('bDp'));
   add('std','Standardise structures','Data quality','salts neutralise clean charges stereochemistry',()=>{tab('quality');flash($('bStd'))});
-  add('dup','Find duplicates','Data quality','copies repeated unique',qa('bDup'));
+  add('dup','Find duplicates','Data quality','copies repeated unique tautomer inchi',qa('bDup'));
+  add('ik','Calculate InChIKeys','Data quality','inchi key identifier hash lookup rdkit',qa('bIk'));
   add('qual','Quality summary','Data quality','check problems',qa('bQual'));
   add('rep','Import report','Data quality','skipped failed unreadable errors',qa('bRep'));
   add('open','Open file…','File','load import csv sdf smiles tsv',()=>openPick('data'));
   add('proj','Open saved project…','File','load moltable project',()=>openPick('proj'));
+  add('reset','Reset (clear table and start over)','File','clear empty new start over remove all',clk('bReset'));
+  add('undo','Undo last change','Edit','revert back previous step',()=>hStep(-1),MOD+'+Z');
+  add('redo','Redo','Edit','repeat again forward step',()=>hStep(1),MOD+'+Shift+Z');
+  add('delsel','Delete selected compounds','Edit','remove rows erase',()=>$('bDelSel').click());
+  add('privacy','Privacy and data','Help','upload local storage cookies offline delete saved remember',openPriv);
   add('paste','Paste SMILES…','File','type enter input',clk('bPaste'));
   add('save','Save project…','File','store keep download',clk('bSave'));
   add('lib','Library (compound database)','File','database search store millions',clk('bLib'));
@@ -3295,7 +3921,7 @@ $('yOk').addEventListener('click',async()=>{
       for(const c of fileN)cols.push({h:c[1],w:Math.max(11,Math.min(24,c[1].length+3)),get:r=>r.v[c[0]]});
       for(const k of txt)cols.push({h:k,w:18,get:r=>r.t[k]});
     }
-    if(wa)for(const c of ana)cols.push({h:c[1],w:11,get:r=>r.v[c[0]],fmt:c[0]==='cluster'||c[0]==='copies'?'0':'0.00'});
+    if(wa)for(const c of ana)cols.push({h:c[1],w:11,get:r=>r.v[c[0]],fmt:c[2]===0?'0':'0.00'});
     const wb=new ExcelJS.Workbook();wb.creator='MolTable';
     const ws=wb.addWorksheet('MolTable',{views:[Object.assign({state:'frozen',ySplit:1},wImg?{xSplit:1}:{})]});
     ws.columns=cols.map(c=>({header:c.h,width:c.w,style:Object.assign({alignment:{vertical:'middle'}},c.fmt?{numFmt:c.fmt}:{})}));
