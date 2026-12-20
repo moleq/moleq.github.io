@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SPR Toolkit – Surface Plasmon Resonance Calculators</title>
+<meta name="claude:search" content="All-in-one surface plasmon resonance (SPR) calculator. Compute theoretical Rmax and immobilization levels, ka/kd/KD kinetics and half-life, steady-state affinity fits, analyte dilution series, simulated 1:1 sensorgrams and unit conversions, and a default Biacore-style method summary. Similar to Biacore planning tools.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+/* Calcite theme (from calcite.css) */
+--calcite-stone:#DDDCDB;--calcite-orange:#FD7B41;--calcite-peach:#EDBF9B;--calcite-slate:#242627;--calcite-deep:#1A1A1A;--calcite-ink:#202224;--calcite-teal:#2EC4B6;
+color-scheme:dark;--bg:var(--calcite-deep);--card:var(--calcite-slate);--ink:var(--calcite-stone);--mut:#BDBBB9;--line:#474B4E;--acc:var(--calcite-orange);--acc2:#313436;--warn:var(--calcite-peach);--soft:var(--calcite-peach);--c1:#FD7B41;--c2:#2EC4B6;--c3:#EDBF9B;--c4:#8ea3ee;--c5:#c796db;--c6:#9bd46b}
+h1,h2{color:var(--soft)}
+header{border-bottom:2px solid var(--calcite-teal);max-width:none;padding:18px max(20px,calc(50% - 470px)) 12px;background:var(--card)}
+.hint b,.card h2+.hint{color:var(--mut)}
+.hint b{color:var(--calcite-teal)}
+input,select,textarea{background:#313436}
+button:hover,select:hover,input:hover,textarea:hover{border-color:var(--calcite-teal)!important}
+:focus-visible{outline:2px solid var(--calcite-teal);outline-offset:1px}
+button.go,nav button.on{color:var(--calcite-ink)}
+.kv span{color:var(--calcite-stone)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:baseline;gap:6px 14px;flex-wrap:wrap;padding:10px max(20px,calc(50% - 470px)) 8px;border-bottom:0;background:var(--bg)}
+h1{font-size:18px;margin:0;letter-spacing:.2px}h1::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--acc);margin-right:8px;box-shadow:0 0 0 3px rgba(253,123,65,.25)}
+header p{margin:0;color:var(--mut);font-size:12px}
+nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;position:sticky;top:0;z-index:5;background:var(--card);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 0 12px;padding:0 max(14px,calc(50% - 480px))}
+nav::-webkit-scrollbar{display:none}
+nav button{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--mut);padding:9px 13px;cursor:pointer;white-space:nowrap;font:inherit;font-size:13px;font-weight:500;letter-spacing:.2px;transition:color .15s,border-color .15s}
+nav button:hover{color:var(--ink)}
+nav button.on{background:transparent;color:var(--acc);border-bottom-color:var(--acc)!important;font-weight:650}
+main{max-width:980px;margin:0 auto;padding:6px 20px 40px}
+.panel{display:none}.panel.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 4px}
+.hint{color:var(--mut);font-size:13px;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+label{display:block;font-size:12px;color:var(--mut)}
+.row{display:flex;gap:4px;margin-top:3px}
+input,select,textarea{width:100%;font:inherit;font-size:14px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+select{width:auto;flex:0 0 auto}
+textarea{min-height:130px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+button.go{margin-top:12px;background:var(--acc);color:var(--bg);border:0;border-radius:8px;padding:8px 16px;font:inherit;font-weight:600;cursor:pointer}
+.out{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:12px}
+.kv{background:var(--acc2);border-radius:10px;padding:9px 12px}
+.kv b{display:block;font-size:12px;font-weight:500;color:var(--mut)}
+.kv span{font-size:18px;font-weight:650;font-variant-numeric:tabular-nums}
+.note{margin-top:10px;font-size:13px;color:var(--warn)}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+svg.ch{width:100%;height:auto;display:block;margin-top:10px}
+svg text{fill:var(--mut);font-size:11px;font-family:inherit}
+.leg{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--mut);margin-top:4px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+details{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--card)}
+summary{cursor:pointer;padding:11px 14px;font-weight:600;color:var(--soft)}
+details>div{padding:0 16px 12px;font-size:14px}
+details li{margin:3px 0}details p{margin:6px 0}
+.g th,.g td{text-align:left;white-space:normal;vertical-align:top}
+.g th{color:var(--calcite-teal)}
+.b{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:650}
+.b.p,.vd.p{color:#7fd69a;background:rgba(127,214,154,.15)}.b.w,.vd.w{color:#EDBF9B;background:rgba(237,191,155,.15)}.b.f,.vd.f{color:#ff7a70;background:rgba(255,122,112,.16)}
+.b.c{color:var(--calcite-teal);background:rgba(46,196,182,.12);font-size:10px;margin-left:4px}
+.vd{font-size:22px;font-weight:700;padding:6px 18px;border-radius:10px}.vd.i{color:var(--mut);background:var(--acc2)}
+.g input,.g select{width:80px;padding:4px 6px}
+footer{max-width:980px;margin:0 auto;padding:0 20px 24px;color:var(--mut);font-size:12px}
+</style>
+</head>
+<body>
+<header><h1>SPR Toolkit</h1><p>Planning and analysis calculators for surface plasmon resonance experiments. 1 RU ≈ 1 pg/mm².</p></header>
+<nav id="nav"></nav>
+<main id="main"></main>
+<footer>Estimates assume a simple 1:1 Langmuir interaction. Always validate against your instrument’s evaluation software.</footer>
+<script>
+const U={pM:1e-12,nM:1e-9,"µM":1e-6,mM:1e-3,M:1};
+const $=id=>document.getElementById(id);
+const opts=d=>Object.keys(U).map(k=>`<option${k==d?" selected":""}>${k}</option>`).join("");
+const fld=(id,l,v,u)=>`<div><label for="${id}">${l}</label><div class="row"><input id="${id}" value="${v}" inputmode="decimal" autocomplete="off">${u?`<select id="${id}_u">${opts(u)}</select>`:""}</div></div>`;
+const kv=(l,v)=>`<div class="kv"><b>${l}</b><span>${v}</span></div>`;
+const val=id=>{const s=$(id).value.trim();return s===""?NaN:parseFloat(s)};
+const cv=id=>val(id)*U[$(id+"_u").value];
+function f(x,d=4){if(!isFinite(x))return "–";if(x===0)return "0";const a=Math.abs(x);return(a>=1e5||a<1e-3)?x.toExponential(d-1):parseFloat(x.toPrecision(d)).toString()}
+function fc(m){if(!isFinite(m)||m<=0)return "–";const ks=["pM","nM","µM","mM","M"];let k=ks[0];for(const s of ks)if(m>=U[s]*0.9999)k=s;return f(m/U[k],4)+" "+k}
+function ft(s){if(!isFinite(s))return "–";if(s<1)return f(s*1000,3)+" ms";if(s<120)return f(s,3)+" s";if(s<7200)return f(s/60,3)+" min";if(s<172800)return f(s/3600,3)+" h";return f(s/86400,3)+" d"}
+
+function chart(svg,series,xl,yl){
+ const W=640,H=300,L=56,R=12,T=10,B=38;let xs=[],ys=[];series.forEach(s=>{xs.push(...s.x);ys.push(...s.y)});
+ let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(0,...ys),y1=Math.max(...ys);if(x0===x1)x1=x0+1;if(y1<=y0)y1=y0+1;y1+=(y1-y0)*.06;
+ const tk=(a,b)=>{const r=(b-a)/5,p=Math.pow(10,Math.floor(Math.log10(r))),n=r/p,s=(n<1.5?1:n<3?2:n<7?5:10)*p,o=[];for(let v=Math.ceil(a/s)*s;v<=b+1e-12;v+=s)o.push(v);return o};
+ const X=v=>L+(v-x0)/(x1-x0)*(W-L-R),Y=v=>H-B-(v-y0)/(y1-y0)*(H-B-T);let h="";
+ tk(x0,x1).forEach(v=>h+=`<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H-B}" stroke="var(--line)"/><text x="${X(v)}" y="${H-B+14}" text-anchor="middle">${f(v,3)}</text>`);
+ tk(y0,y1).forEach(v=>h+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${f(v,3)}</text>`);
+ h+=`<text x="${(L+W-R)/2}" y="${H-4}" text-anchor="middle">${xl}</text><text transform="translate(12 ${(T+H-B)/2}) rotate(-90)" text-anchor="middle">${yl}</text>`;
+ series.forEach(s=>{if(s.dots)s.x.forEach((v,i)=>h+=`<circle cx="${X(v)}" cy="${Y(s.y[i])}" r="4" fill="${s.c}"/>`);else h+=`<polyline fill="none" stroke="${s.c}" stroke-width="2" points="${s.x.map((v,i)=>X(v).toFixed(1)+","+Y(s.y[i]).toFixed(1)).join(" ")}"/>`});
+ svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=h}
+const COL=["var(--c1)","var(--c2)","var(--c3)","var(--c4)","var(--c5)","var(--c6)"];
+
+const P=[
+{id:"rmax",t:"Rmax",h:`
+<div class="card"><h2>Theoretical Rmax</h2><p class="hint">Rmax = (MW analyte ÷ MW ligand) × RL × stoichiometry × activity</p>
+<div class="grid">${fld("r_rl","Ligand immobilized (RU)",1000)}${fld("r_mwl","Ligand MW (Da)",50000)}${fld("r_mwa","Analyte MW (Da)",15000)}${fld("r_s","Stoichiometry (analyte : ligand)",1)}${fld("r_act","Active ligand (%)",100)}</div>
+<button class="go" onclick="calc.rmax()">Calculate</button><div class="out" id="r_out"></div><div class="note" id="r_note"></div></div>
+<div class="card"><h2>Ligand level needed for a target Rmax</h2>
+<div class="grid">${fld("r_tr","Target Rmax (RU)",50)}</div><button class="go" onclick="calc.rmax()">Calculate</button><div class="out" id="r_out2"></div></div>`},
+{id:"kin",t:"Kinetics",h:`
+<div class="card"><h2>ka, kd and KD</h2><p class="hint">Fill any two fields and leave the third empty. KD = kd ÷ ka.</p>
+<div class="grid">${fld("k_ka","ka (M⁻¹s⁻¹)","1e5")}${fld("k_kd","kd (s⁻¹)","1e-3")}${fld("k_KD","KD","","nM")}</div>
+<div class="grid" style="margin-top:10px">${fld("k_c","Analyte concentration","100","nM")}</div>
+<button class="go" onclick="calc.kin()">Calculate</button><div class="out" id="k_out"></div><div class="note" id="k_note"></div></div>`},
+{id:"fit",t:"Affinity fit",h:`
+<div class="card"><h2>Steady-state affinity</h2><p class="hint">Paste one “concentration, Req” pair per line. Fits Req = Rmax·C ⁄ (KD + C).</p>
+<div class="grid"><div><label for="s_d">Data</label><textarea id="s_d">1, 8.2
+3, 22.1
+10, 52.0
+30, 96.5
+100, 148
+300, 176
+1000, 192</textarea></div><div><label for="s_u_u">Concentration unit</label><div class="row"><select id="s_u_u" style="width:100%">${opts("nM")}</select></div></div></div>
+<button class="go" onclick="calc.fit()">Fit</button><div class="out" id="s_out"></div><svg class="ch" id="s_ch"></svg>
+<div class="leg"><span><i style="background:var(--c2)"></i>data</span><span><i style="background:var(--c1)"></i>fit</span></div>
+<h2 style="margin-top:16px">Linearized diagnostics</h2><p class="hint">Scatchard, Lineweaver–Burk and Hanes–Woolf transforms give independent estimates of KD and Rmax. Strong disagreement or a curved Scatchard plot points to heterogeneity or a model that is not 1:1.</p><div class="tw" id="s_dg"></div><svg class="ch" id="s_sc"></svg></div>`},
+{id:"dil",t:"Dilutions",h:`
+<div class="card"><h2>Analyte concentration series</h2><p class="hint">Serial dilution, each tube holding the final volume (the tube is topped up after the transfer).</p>
+<div class="grid">${fld("d_c0","Highest concentration","1000","nM")}${fld("d_f","Dilution factor",3)}${fld("d_n","Number of points",8)}${fld("d_v","Volume per tube (µL)",150)}${fld("d_kd","Known KD (optional)","","nM")}</div>
+<button class="go" onclick="calc.dil()">Build series</button> <button class="go" onclick="calc.dilKD()" style="background:var(--c3)">Center on KD</button>
+<div class="note" id="d_note"></div><div class="tw" id="d_tb"></div></div>`},
+{id:"sim",t:"Sensorgram",h:`
+<div class="card"><h2>Simulate an SPR run and plan its duration</h2><p class="hint">Pick an assay format, set the interaction and timing, and compare total experiment time across formats. In competition mode the concentration list is the inhibitor series.</p>
+<div class="grid"><div><label for="m_mode">Assay format</label><div class="row"><select id="m_mode" style="width:100%"><option value="mck">MCK – multi-cycle kinetics</option><option value="sck">SCK – single-cycle kinetics</option><option value="aff">Steady-state affinity</option><option value="comp">Solution competition</option></select></div></div><div><label for="m_model">Binding model</label><div class="row"><select id="m_model" style="width:100%"><option value="11">1:1 Langmuir</option><option value="bi">Bivalent analyte</option><option value="two">Two-state (conformational change)</option><option value="het">Heterogeneous ligand (2 sites)</option><option value="mt">1:1 with mass transport</option></select></div></div>${fld("m_ka","ka (M⁻¹s⁻¹)","1e5")}${fld("m_kd","kd (s⁻¹)","1e-3")}${fld("m_rm","Rmax (RU)",100)}${fld("m_ta","Association (s)",120)}${fld("m_td","Dissociation per cycle (s)",120)}
+<div><label for="m_c">Concentrations (comma separated)</label><div class="row"><input id="m_c" value="1.2, 3.7, 11, 33, 100, 300"><select id="m_u">${opts("nM")}</select></div></div></div>
+<div id="m_sw" style="display:none"><div class="grid" style="margin-top:10px">${fld("m_tdi","SCK inter-injection dissociation (s)",0)}${fld("m_tdf","SCK final dissociation (s)",600)}</div></div>
+<div id="m_cw" style="display:none"><div class="grid" style="margin-top:10px">${fld("m_ca","Fixed analyte concentration",100,"nM")}${fld("m_ki","Inhibitor KD in solution",50,"nM")}</div></div>
+<div id="m_w_bi" style="display:none"><div class="grid" style="margin-top:10px">${fld("m_kab","Second step ka (RU⁻¹s⁻¹)","1e-4")}${fld("m_kdb","Second step kd (s⁻¹)","0.01")}</div></div>
+<div id="m_w_het" style="display:none"><div class="grid" style="margin-top:10px">${fld("m_f1","Site 1 fraction (%)",60)}${fld("m_kah","Site 2 ka (M⁻¹s⁻¹)","1e4")}${fld("m_kdh","Site 2 kd (s⁻¹)","0.05")}</div></div>
+<div id="m_w_two" style="display:none"><div class="grid" style="margin-top:10px">${fld("m_kc","Conformational change kc (s⁻¹)","0.01")}${fld("m_kr","Reverse step kr (s⁻¹)","0.001")}</div></div>
+<div id="m_w_mt" style="display:none"><div class="grid" style="margin-top:10px">${fld("m_kt","Transport rate kt (RU M⁻¹s⁻¹)","1e8")}</div></div>
+<p class="hint" style="margin-top:14px">Run timing</p><div class="grid">${fld("m_rg","Regeneration, 2 injections (s)",20)}${fld("m_st","Stabilization (s)",60)}${fld("m_ov","Overhead per cycle (s)",45)}${fld("m_tc","Capture time (s, 0 = none)",0)}${fld("m_su","Start-up cycles",0)}${fld("m_bl","Blank cycles (MCK, affinity, competition)",2)}${fld("m_rp","Replicate cycles (MCK, affinity, competition)",1)}${fld("m_bk","Blank cycles, SCK (full series each)",2)}${fld("m_rk","Replicate cycles, SCK",0)}${fld("m_sv","Solvent correction (min)",0)}${fld("m_fl","Flow rate (µL/min)",50)}${fld("m_dv","Dead volume per sample (µL)",25)}</div>
+<button class="go" onclick="calc.sim()">Simulate and plan</button><svg class="ch" id="m_ch"></svg><div class="leg" id="m_lg"></div><div class="out" id="m_out"></div><div id="m_tm"></div></div>
+<div class="card" style="margin-top:14px"><h2>Method summary</h2><p class="hint">Default method. Edit any field; the summary and the experiment time above update. Flow rate, association, dissociation and regeneration times come from the fields above.</p>
+<div class="grid">${fld("mm_ts","Sample compartment (°C)",25)}${fld("mm_tf","Flow cell (°C)",25)}${fld("m_cn","Conditioning cycles",10)}${fld("m_sc","Solvent correction cycles",2)}${fld("mm_se","Solvent correction every (cycles)",45)}
+<div><label for="mm_bf">Running / conditioning buffer</label><div class="row"><input id="mm_bf" value="HBS P+ + 1mM TCEP + 1% DMSO"></div></div>
+<div><label for="mm_rs">Analysis regeneration solution</label><div class="row"><input id="mm_rs" value="1mM NaOH"></div></div>
+<div><label for="mm_fc">Flow cells</label><div class="row"><input id="mm_fc" value="1, 2"></div></div></div>
+<div class="tw" id="m_meth" style="margin-top:12px"></div></div>`},
+{id:"unit",t:"Units",h:`
+<div class="card"><h2>Concentration ⇄ mass concentration</h2>
+<div class="grid">${fld("u_c","Concentration","100","nM")}${fld("u_mw","Molecular weight (Da)",15000)}</div>
+<button class="go" onclick="calc.unit()">Convert</button><div class="out" id="u_out"></div></div>
+<div class="card"><h2>Injection volume & contact time</h2>
+<div class="grid">${fld("i_fl","Flow rate (µL/min)",30)}${fld("i_t","Contact time (s)",120)}${fld("i_ch","Flow cells in series",1)}</div>
+<button class="go" onclick="calc.unit()">Calculate</button><div class="out" id="i_out"></div></div>
+<div class="card"><h2>Response ⇄ surface mass</h2>
+<div class="grid">${fld("e_ru","Response (RU)",1000)}${fld("e_mw","Molecular weight (Da)",50000)}</div>
+<button class="go" onclick="calc.unit()">Calculate</button><div class="out" id="e_out"></div></div>`},
+{id:"bin",t:"Binning",h:`
+<div class="card"><h2>Epitope binning matrix</h2><p class="hint">Paste one line per ordered pair: “first antibody, second antibody, response of the second as % of its response without the first”. A low value means the first blocks the second.</p>
+<div class="grid"><div style="grid-column:1/-1"><label for="b_d">Pair data</label><textarea id="b_d">A, B, 8
+B, A, 12
+A, C, 45
+C, A, 55
+A, D, 95
+D, A, 98
+B, C, 40
+C, B, 50
+B, D, 92
+D, B, 96
+C, D, 90
+D, C, 94</textarea></div>${fld("b_t","Blocked at or below (%)",30)}${fld("b_t2","Sandwich above (%)",70)}</div>
+<button class="go" onclick="calc.bin()">Analyze</button><div id="b_o" style="margin-top:12px"></div></div>
+<div class="card"><h2>Binning run planner</h2><p class="hint">Classical tandem format: capture the antigen, saturate with the first antibody, inject the second, regenerate. All ordered pairs, including self pairs, are run.</p>
+<div class="grid">${fld("b_n","Number of antibodies",12)}${fld("b_cap","Antigen capture (s)",120)}${fld("b_s1","First antibody injection (s)",180)}${fld("b_s2","Second antibody injection (s)",120)}${fld("b_rg","Regeneration (s)",30)}${fld("b_ov","Overhead per cycle (s)",45)}${fld("b_ct","Control cycles",6)}${fld("b_fl","Flow rate (µL/min)",30)}${fld("b_dv","Dead volume per injection (µL)",25)}</div><div class="out" id="b_p"></div></div>`},
+{id:"qc",t:"Pre-QC",h:`
+<p class="hint">Enter what you have measured for the protein, the surface and the tool compound. Leave unmeasured checks blank. Each check scores pass, caution or fail, and the verdict updates automatically.</p>
+<button class="go" style="margin:0 6px 10px 0" onclick="calc.qcEx()">Load example</button><button class="go" style="margin:0 0 10px;background:var(--acc2);color:var(--ink)" onclick="calc.qcClr()">Clear</button>
+<div class="card" id="qc_sum"></div><div id="qc_root"></div>`},
+{id:"tools",t:"Tools",h:`
+<div class="card"><h2>Mass transport check</h2><p class="hint">Estimates the transport rate for a rectangular flow cell and compares it with ka·Rmax (Damköhler number). Defaults approximate a Biacore-type cell.</p>
+<div class="grid">${fld("t_mw","Analyte MW (Da)",15000)}${fld("t_fl","Flow rate (µL/min)",30)}${fld("t_rm","Rmax (RU)",100)}${fld("t_ka","ka (M⁻¹s⁻¹)","1e6")}${fld("t_h","Cell height (µm)",50)}${fld("t_w","Cell width (mm)",0.5)}${fld("t_l","Cell length (mm)",2.4)}</div><div class="out" id="t_o1"></div></div>
+<div class="card"><h2>Thermodynamics</h2><p class="hint">ΔG from KD, plus van’t Hoff (and Eyring for kd) from a temperature series: one line per temperature as “°C, KD in nM, kd in s⁻¹ (optional)”.</p>
+<div class="grid">${fld("t_K","KD","10","nM")}${fld("t_T","Temperature (°C)",25)}<div style="grid-column:1/-1"><label for="t_d">Temperature series</label><textarea id="t_d" style="min-height:100px">15, 2.1, 0.0021
+20, 3.4, 0.0034
+25, 5.5, 0.0055
+30, 8.9, 0.0089
+37, 17, 0.017</textarea></div></div>
+<button class="go" onclick="calc.tools()">Calculate</button><div class="out" id="t_o2"></div></div>
+<div class="card"><h2>Competition: IC50 to Ki</h2><p class="hint">Cheng–Prusoff for a competitor against a labeled or fixed binder: Ki = IC50 ÷ (1 + [L] ÷ KD).</p>
+<div class="grid">${fld("t_ic","IC50","200","nM")}${fld("t_L","Fixed analyte [L]","100","nM")}${fld("t_kA","KD of that analyte","50","nM")}</div><div class="out" id="t_o3"></div></div>
+<div class="card"><h2>Buffer and DMSO prep</h2>
+<div class="grid">${fld("t_V","Running buffer volume (mL)",500)}${fld("t_X","Stock concentration (×)",10)}${fld("t_p","DMSO (%)",5)}${fld("t_cs","Compound stock in 100% DMSO (mM)",10)}</div><div class="out" id="t_o4"></div><div class="tw" id="t_o4t"></div></div>
+<div class="card"><h2>Amine coupling planner</h2><p class="hint">Run a short test injection of your ligand on an activated surface, then scale to the target level.</p>
+<div class="grid">${fld("t_af","Flow rate (µL/min)",10)}${fld("t_at","EDC/NHS activation (s)",420)}${fld("t_rl","Target ligand level (RU)",1000)}${fld("t_cu","Ligand concentration (µg/mL)",10)}${fld("t_tr","Test injection gain (RU)",150)}${fld("t_tt","Test injection time (s)",60)}</div><div class="out" id="t_o5"></div></div>
+<div class="card"><h2>Capture assay calculator</h2>
+<div class="grid">${fld("c_rm","Target Rmax (RU)",50)}${fld("c_ma","Analyte MW (Da)",15000)}${fld("c_ml","Captured ligand MW (Da)",50000)}${fld("c_s","Stoichiometry",1)}${fld("c_ac","Active ligand (%)",100)}${fld("c_rc","Capture reagent level (RU)",8000)}${fld("c_mc","Capture reagent MW (Da)",150000)}${fld("c_n","Ligands per capture molecule",1)}</div><div class="out" id="t_o6"></div></div>
+<div class="card"><h2>Fragment screening</h2>
+<div class="grid">${fld("f_mwa","Fragment MW (Da)",250)}${fld("f_mwl","Ligand MW (Da)",30000)}${fld("f_rl","Ligand level (RU)",5000)}${fld("f_s","Stoichiometry",1)}${fld("f_a","Active ligand (%)",100)}${fld("f_r","Observed response (RU)",20)}${fld("f_c","Fragment concentration","100","µM")}${fld("f_ha","Heavy atoms",18)}${fld("f_k","Known KD (optional)","","µM")}</div><div class="out" id="t_o7"></div></div>`},
+{id:"guide",t:"Guide",h:`
+<p class="hint">A practical reference for planning, running and troubleshooting SPR experiments. Values are typical starting points; always follow your instrument and sensor chip manufacturer’s guidance.</p>
+<details open><summary>1. SPR basics</summary><div>
+<p>Surface plasmon resonance detects changes in refractive index at a thin gold sensor surface. A ligand is attached to the surface and an analyte flows over it. Binding adds mass, which shifts the resonance angle (or wavelength). The shift is reported in resonance units (RU) in real time, without labels.</p>
+<ul><li><b>Sensorgram phases:</b> baseline, association (analyte injection), dissociation (buffer flow), regeneration (surface cleaning), then re-equilibration.</li><li><b>Signal size:</b> roughly 1 RU ≈ 1 pg/mm² of protein. Response scales with analyte mass, so small molecules give small signals.</li><li><b>What you get:</b> kinetics (ka, kd), affinity (KD), binding stoichiometry, active concentration, specificity, thermodynamics and epitope relationships.</li><li><b>Bulk effect:</b> any refractive index difference between sample and running buffer (DMSO, salt, glycerol) produces a square-shaped response that is not binding.</li><li><b>Mass transport:</b> if analyte is consumed faster than it is delivered, observed rates are slower than the true rates.</li></ul></div></details>
+<details><summary>2. Sensor chips and surface chemistry</summary><div>
+<table class="g"><tr><th>Surface</th><th>Best for</th><th>Notes</th></tr>
+<tr><td>CM5 (carboxymethyl dextran)</td><td>General purpose, amine coupling of proteins</td><td>High capacity. CM3 and CM4 have shorter or less dense matrices, which helps with large analytes and mass transport.</td></tr>
+<tr><td>C1 (flat, no dextran)</td><td>Very large analytes, cells, particles, low non-specific binding</td><td>Low capacity.</td></tr>
+<tr><td>SA (streptavidin)</td><td>Biotinylated proteins, DNA, peptides</td><td>Very stable capture. Almost irreversible, so the surface is hard to reuse.</td></tr>
+<tr><td>NTA</td><td>His-tagged proteins</td><td>Capture is reversible but can leak (drift). Needs Ni²⁺ loading and EDTA regeneration. Avoid imidazole and EDTA in buffer.</td></tr>
+<tr><td>Protein A, G, L; anti-Fc; anti-His; anti-GST</td><td>Antibodies, Fc fusions, tagged proteins</td><td>Gives uniform orientation and fresh ligand each cycle. Regenerate with low pH glycine.</td></tr>
+<tr><td>L1 / HPA</td><td>Liposomes, membrane mimetics, lipid monolayers</td><td>Use for membrane interactions. Nanodiscs can be captured with anti-tag antibodies.</td></tr></table>
+<p><b>Covalent coupling options:</b> amine (EDC/NHS, most common), thiol or ligand-thiol (site-specific, for example engineered Cys), aldehyde (glycoproteins after oxidation), biotin–streptavidin (site-specific, most stable). Capture methods keep orientation consistent and conserve ligand, but the baseline may drift.</p></div></details>
+<details><summary>3. Immobilizing the ligand</summary><div>
+<ul><li><b>Amine coupling:</b> activate with EDC/NHS (about 7 min), inject ligand in low-salt buffer, block with ethanolamine. Choose a pH about 0.5–1 unit below the ligand pI.</li><li><b>pH scouting:</b> inject ligand (5–50 µg/mL) in 10 mM acetate at pH 4.0, 4.5, 5.0 and 5.5 on an unactivated surface. Pick the highest pH that gives good pre-concentration.</li><li><b>Reference surface:</b> prepare it the same way (activate and block) or immobilize an inert protein or a non-binding variant of the ligand.</li><li><b>Target level:</b> aim for the Rmax you need (use the Rmax tab). For kinetics, 30–100 RU of Rmax is typical. For small molecules, ligand levels of a few thousand RU may be needed to reach 20–50 RU.</li><li><b>Ligand quality:</b> use monodisperse, active, buffer-exchanged protein free of carriers such as BSA, Tris or glycine (for amine coupling).</li><li><b>Check activity:</b> compare measured Rmax with theoretical Rmax. A low ratio indicates inactive or blocked ligand.</li></ul></div></details>
+<details><summary>4. Assay formats</summary><div>
+<table class="g"><tr><th>Format</th><th>Principle</th><th>Use when</th></tr>
+<tr><td>Multi-cycle kinetics (MCK)</td><td>One concentration per cycle, regeneration between cycles</td><td>Standard kinetics. Most flexible, and regeneration is optimized once.</td></tr>
+<tr><td>Single-cycle kinetics (SCK)</td><td>Increasing concentrations injected in one cycle without regeneration</td><td>Surfaces that are hard to regenerate, unstable ligands, captured ligands. Saves time and ligand.</td></tr>
+<tr><td>Steady-state affinity</td><td>Plot equilibrium response against concentration</td><td>Fast interactions (kd above about 0.1 s⁻¹), fragments, weak binders.</td></tr>
+<tr><td>Solution competition / inhibition</td><td>Mix analyte with inhibitor; the surface sees only free analyte</td><td>Measuring solution affinity, avoiding immobilization effects, or small-molecule inhibitors.</td></tr>
+<tr><td>Concentration analysis (CFCA)</td><td>Binding rate under mass-transport limit depends on active concentration</td><td>Active concentration of a sample against a known partner.</td></tr>
+<tr><td>Epitope binning</td><td>Antibody pairs injected in tandem or premix</td><td>Grouping antibodies by competing or non-competing epitopes.</td></tr>
+<tr><td>Sandwich assay</td><td>Analyte captured, then detected by a second binder</td><td>Specificity checks, signal amplification.</td></tr>
+<tr><td>Fragment or small molecule screening</td><td>Single or few concentrations, high ligand density, solvent correction</td><td>Hit finding. Check stoichiometry (response relative to theoretical Rmax).</td></tr>
+<tr><td>Temperature series</td><td>Kinetics at several temperatures</td><td>Van’t Hoff and Eyring analysis for ΔH, ΔS and activation energies.</td></tr></table></div></details>
+<details><summary>5. Assay planning checklist</summary><div>
+<ol><li><b>Choose roles:</b> immobilize the larger or more stable partner when possible. A small analyte over a high-density surface gives the best signal for small molecules.</li><li><b>Expected affinity:</b> use literature or ITC values to pick the concentration range.</li><li><b>Concentration series:</b> at least 5 concentrations, ideally spanning 0.1× to 10× KD. Use a 2- or 3-fold dilution series and repeat one or two concentrations to check reproducibility.</li><li><b>Flow rate:</b> 30–100 µL/min for kinetics to limit mass transport. Slower flow is acceptable for affinity.</li><li><b>Contact time:</b> long enough to curve noticeably. For steady state, about 5 / kobs at the lowest concentration to reach equilibrium.</li><li><b>Dissociation time:</b> enough for at least 5–10% signal decay (longer for slow off-rates). Slow dissociation needs 600 s or more.</li><li><b>Buffer:</b> HBS-EP+ (HEPES, NaCl, EDTA, 0.05% P20) is common. Add 1–5% DMSO for small molecules, and match DMSO exactly between samples and running buffer. Add solvent correction cycles.</li><li><b>Controls:</b> reference flow cell, buffer blanks (about every 5–7 cycles), start-up cycles, positive control, and a replicate cycle.</li><li><b>Regeneration:</b> scout mild to harsh conditions on a test surface (10 mM glycine pH 3.0–1.5, 10 mM NaOH, 1–2 M NaCl, 0.05% SDS). Use the mildest condition that fully restores baseline for at least 10 cycles.</li><li><b>Temperature:</b> 25 °C is standard. Keep sample compartment cool for unstable samples.</li><li><b>Sample quality:</b> check by SEC or DLS. Aggregates distort kinetics and look like heterogeneity.</li><li><b>Run time:</b> use the planner tab to estimate total time and analyte consumption.</li></ol></div></details>
+<details><summary>6. Data processing and fitting</summary><div>
+<ul><li><b>Processing order:</b> zero baseline, align injection starts, subtract reference channel, subtract blank (double referencing), apply solvent correction if DMSO is used.</li><li><b>Models:</b> 1:1 Langmuir, 1:1 with mass transport, bivalent analyte, heterogeneous ligand, two-state (conformational change), steady-state affinity.</li><li><b>Fit globally:</b> share ka, kd and Rmax across all concentrations. Prefer the simplest model that fits.</li><li><b>Quality checks:</b> residuals should be small and random (about ±2 RU or within 5% of Rmax). Chi² should be below about 10% of Rmax. Check parameter standard errors and the correlation between ka and Rmax.</li><li><b>Sanity checks:</b> fitted Rmax close to theoretical Rmax, KD from kinetics matching KD from steady state, ka below about 10⁷ M⁻¹s⁻¹, and kd above about 10⁻⁵ s⁻¹ for the dissociation time used.</li><li><b>Reporting:</b> give ka, kd and KD with standard deviation from at least three independent experiments, plus chip, ligand level, buffer, temperature and model.</li></ul></div></details>
+<details><summary>7. Key formulas and typical ranges</summary><div>
+<ul><li>KD = kd ⁄ ka. Binding response: R(t) = Req(1 − e<sup>−kobs·t</sup>), where kobs = ka·C + kd and Req = Rmax·C ⁄ (KD + C).</li><li>Dissociation: R(t) = R0·e<sup>−kd·t</sup>. Half-life t½ = ln 2 ⁄ kd.</li><li>Theoretical Rmax = (MW analyte ⁄ MW ligand) × RL × stoichiometry × activity.</li><li>ΔG = RT ln KD (KD in molar units, standard state 1 M).</li><li>Injection volume = flow rate × contact time.</li></ul>
+<table class="g"><tr><th>Parameter</th><th>Practical range</th></tr><tr><td>ka</td><td>10³ to 10⁷ M⁻¹s⁻¹ (above about 10⁷ is near the transport limit)</td></tr><tr><td>kd</td><td>10⁻⁵ to 1 s⁻¹</td></tr><tr><td>KD</td><td>pM to low mM (affinity below nM needs long dissociation times)</td></tr><tr><td>Rmax (kinetics)</td><td>30–100 RU for proteins</td></tr><tr><td>Flow rate</td><td>30–100 µL/min</td></tr></table></div></details>
+<details open><summary>8. Troubleshooting</summary><div>
+<table class="g"><tr><th>Symptom</th><th>Likely causes</th><th>What to try</th></tr>
+<tr><td>Baseline drift</td><td>Poor equilibration, buffer change, capture ligand leaking, air bubbles, temperature not stable</td><td>Prime and equilibrate longer or overnight. Use fresh degassed buffer. Add start-up cycles. Stabilize capture with a longer stabilization or a covalent capture step.</td></tr>
+<tr><td>Low immobilization level</td><td>pH too high, low ligand concentration, interfering buffer components, expired EDC/NHS</td><td>Redo pH scouting, use lower salt, buffer-exchange the ligand, raise ligand concentration or contact time, use fresh coupling reagents.</td></tr>
+<tr><td>No binding or low Rmax</td><td>Inactive or blocked ligand, wrong orientation, analyte inactive or too dilute, analyte too small for the level</td><td>Verify activity by capture or alternative orientation. Check concentration and quality. Raise the ligand level. Test with a positive control.</td></tr>
+<tr><td>High non-specific binding</td><td>Sticky analyte, charge interactions, hydrophobic compounds, aggregates</td><td>Increase salt (150–300 mM), add 0.05% P20 or 1 mg/mL BSA or CM-dextran, use a lower density surface, filter or spin the sample, change pH.</td></tr>
+<tr><td>Square-shaped bulk jumps, large spikes</td><td>Buffer mismatch, DMSO mismatch, air in sample</td><td>Match sample and running buffer exactly, run solvent correction, degas, centrifuge samples.</td></tr>
+<tr><td>Dissociation incomplete or baseline climbing between cycles</td><td>Very slow off-rate or inadequate regeneration</td><td>Extend dissociation, try stronger regeneration (scout), or switch to single-cycle kinetics.</td></tr>
+<tr><td>Ligand activity decreases over cycles</td><td>Regeneration too harsh, ligand denatured</td><td>Use milder or shorter regeneration, use capture instead of covalent coupling, run fewer cycles per surface.</td></tr>
+<tr><td>Association curves look linear and similar across concentrations</td><td>Mass transport limitation, ligand density too high</td><td>Reduce ligand level, increase flow rate, use a lower capacity chip, fit with a mass-transport model.</td></tr>
+<tr><td>Biphasic dissociation or poor 1:1 fit</td><td>Heterogeneous ligand, aggregates, avidity, two-state binding, rebinding</td><td>Check sample quality, lower ligand density, add competitor in the dissociation phase, fit a two-site or bivalent model if justified.</td></tr>
+<tr><td>Response above theoretical Rmax (super-stoichiometric)</td><td>Non-specific binding, aggregates, multiple binding sites, wrong MW</td><td>Check MW and stoichiometry, add detergent or salt, compare with a reference ligand.</td></tr>
+<tr><td>Negative responses</td><td>Reference surface binds more than the active surface, buffer mismatch</td><td>Choose a better reference, check buffer match, use double referencing.</td></tr>
+<tr><td>Poor replicate reproducibility</td><td>Sample carry-over, sample instability, pipetting errors, surface changes</td><td>Add wash steps, prepare fresh dilutions, randomize concentration order, keep samples cooled.</td></tr>
+<tr><td>High pressure, flow errors, clogging</td><td>Particulates, aggregated sample, precipitated buffer</td><td>Filter buffers and spin samples, run maintenance and desorb cycles, check tubing and needle.</td></tr>
+<tr><td>Weak or uneven capture</td><td>Capture antibody level low, tagged protein not accessible, imidazole or EDTA in buffer (NTA)</td><td>Increase capture ligand level, check tag position, adjust buffer, refresh the NTA surface.</td></tr>
+<tr><td>KD from kinetics differs from steady state</td><td>Mass transport, heterogeneity, surface effects, equilibrium not reached</td><td>Lengthen association, lower ligand density, test a different orientation, compare with solution methods such as ITC.</td></tr></table></div></details>
+<details><summary>9. Glossary</summary><div>
+<p><b>RU</b> resonance unit. <b>RL</b> immobilized ligand level. <b>Rmax</b> maximum analyte response. <b>Req</b> response at equilibrium. <b>ka</b> association rate constant. <b>kd</b> dissociation rate constant. <b>KD</b> equilibrium dissociation constant. <b>kobs</b> observed rate constant. <b>MCK / SCK</b> multi-cycle and single-cycle kinetics. <b>CFCA</b> calibration-free concentration analysis. <b>Double referencing</b> subtracting both a reference surface and buffer blanks. <b>Avidity</b> apparent affinity from multivalent binding. <b>Bulk shift</b> response caused by refractive index differences, not binding.</p></div></details>`}
+];
+
+const QC=[
+{t:"1. Protein quality",r:[
+["pl","Ligand purity (SDS-PAGE or LC-MS)","%",{k:"hi",a:90,b:80},1,"Re-purify (SEC, ion exchange) before immobilizing."],
+["pa","Analyte purity","%",{k:"hi",a:90,b:80},0,"Purify further; impurities can bind or lower the active concentration."],
+["pm","Monomer content (SEC or DLS)","%",{k:"hi",a:95,b:85},1,"Use the monomer peak from SEC; centrifuge or filter immediately before use."],
+["pc","Ligand concentration for coupling","µg/mL",{k:"hi",a:20,b:5},0,"Concentrate the ligand, lengthen contact time, or use a capture approach."],
+["pu","Analyte concentration uncertainty","%",{k:"lo",a:10,b:20},0,"Re-measure (A280 with the right ε, or CFCA) before building the series."],
+["pact","Ligand activity (capture or ELISA)","%",{k:"hi",a:70,b:40},1,"Check folding, tags and storage; try another immobilization orientation."],
+["pb","No interfering additives (Tris, glycine, azide, BSA)","",{k:"yn"},1,"Buffer-exchange into coupling or running buffer."],
+["ps","Stable for the run length at run temperature","",{k:"yn"},0,"Test stability at run temperature; shorten the run or add stabilizers."]]},
+{t:"2. Surface and baseline",r:[
+["sl","Ligand level achieved vs target","%",{k:"rng",a:[80,120],b:[50,150]},0,"Adjust contact time or concentration, then recalculate Rmax."],
+["sd","Baseline drift after equilibration","RU/min",{k:"lo",a:.3,b:1},1,"Equilibrate longer, degas buffer, check for leaking capture or air."],
+["sn","Baseline noise (RMS)","RU",{k:"lo",a:.3,b:1},0,"Check buffer and degassing; clean the flow system."],
+["sr","Regeneration: baseline return","%",{k:"hi",a:98,b:95},1,"Scout regeneration conditions or switch to single-cycle kinetics."],
+["sc","Ligand activity loss per cycle","%",{k:"lo",a:.5,b:2},1,"Use milder regeneration or capture fresh ligand each cycle."],
+["sb","Bulk shift from buffer or DMSO mismatch","RU",{k:"lo",a:2,b:5},0,"Match buffer and DMSO exactly; use solvent correction."],
+["sx","Carry-over in buffer blank after top concentration","%",{k:"lo",a:1,b:3},0,"Add wash steps, extend dissociation, or regenerate after the top sample."]]},
+{t:"3. Surface behavior with and without analyte",r:[
+["nr","Reference surface response at top analyte concentration","% of active",{k:"lo",a:10,b:30},1,"Add salt, detergent or carrier; change the reference surface or lower the density."],
+["nbl","Buffer-only injection, after referencing","RU",{k:"lo",a:1,b:3},0,"Inspect double referencing and look for injection artifacts."],
+["nn","Negative control compound on active surface","RU",{k:"lo",a:3,b:10},0,"Reduce non-specific binding and confirm the negative control is inactive."],
+["nrep","Replicate injection reproducibility","CV %",{k:"lo",a:5,b:10},0,"Check sample stability, pipetting and surface regeneration."]]},
+{t:"4. Tool compound (positive control)",r:[
+["tr","Response vs theoretical Rmax","%",{k:"rng",a:[70,120],b:[40,150]},1,"Low: inactive ligand or wrong concentration. High: non-specific binding or aggregates.",{t:"ratio",p:["observed RU","theoretical RU"]}],
+["tk","Measured KD vs literature KD","fold",{k:"lo",a:3,b:5},1,"Check surface density, mass transport and buffer against the reference method.",{t:"fold",p:["measured nM","literature nM"]}],
+["tcv","KD variability across replicates","CV %",{k:"lo",a:25,b:40},0,"Improve surface stability and sample handling."],
+["tsh","Maximum fit residual (1:1)","RU",{k:"lo",a:2,b:5},0,"Check for heterogeneity, aggregates or mass transport before choosing a model."],
+["tmid","Response change of repeated control injections","%",{k:"lo",a:10,b:20},0,"Surface is losing activity; refresh the surface or shorten the run."]]},
+{t:"5. Run readiness",r:[
+["y1","Buffer and DMSO matched within 0.1%","",{k:"yn"},0,"Remake samples and running buffer from the same DMSO stock."],
+["y2","Solvent correction series planned","",{k:"yn"},0,"Add 8 solvent correction points at the start and end of the run."],
+["y3","At least 3 start-up cycles planned","",{k:"yn"},0,"Add start-up cycles with buffer and regeneration."],
+["y4","Blank cycles every 5–7 samples planned","",{k:"yn"},0,"Add blank cycles for double referencing."],
+["y5","Reference surface prepared in parallel","",{k:"yn"},0,"Prepare the reference surface with the same chemistry."]]}];
+const QCX={pl:95,pa:92,pm:93,pc:25,pu:8,pact:75,pb:1,ps:1,sl:105,sd:.2,sn:.2,sr:99,sc:.4,sb:1.5,sx:.5,nr:6,nbl:.5,nn:2,nrep:4,tr1:60,tr2:70,tk1:12,tk2:8,tcv:18,tsh:1.5,tmid:6,y1:1,y2:1,y3:1,y4:1,y5:1};
+const calc={
+rmax(){const rl=val("r_rl"),a=val("r_mwa"),l=val("r_mwl"),s=val("r_s"),ac=val("r_act")/100;
+ const R=a/l*rl*s*ac;$("r_out").innerHTML=kv("Theoretical Rmax",f(R)+" RU")+kv("Ligand mass",f(rl)+" pg/mm²")+kv("Ligand amount",f(rl*1000/l)+" fmol/mm²")+kv("Mass ratio",f(a/l*s*ac)+" RU per RU ligand");
+ $("r_note").textContent=R>150?"Rmax is high: risk of mass transport and rebinding artifacts for kinetics. Consider ~30–100 RU.":R<20?"Rmax is low: signal may be noisy. Consider immobilizing more ligand.":"";
+ const tr=val("r_tr");$("r_out2").innerHTML=kv("Required ligand",f(tr/(a/l*s*ac))+" RU")+kv("Required amount",f(tr/(a/l*s*ac)*1000/l)+" fmol/mm²")},
+kin(){let ka=val("k_ka"),kd=val("k_kd"),K=val("k_KD")*U[$("k_KD_u").value];const e=[ka,kd,K].filter(isNaN).length;$("k_note").textContent="";
+ if(e!==1){$("k_out").innerHTML="";$("k_note").textContent="Leave exactly one of ka, kd or KD empty.";return}
+ if(isNaN(K))K=kd/ka;else if(isNaN(kd))kd=K*ka;else ka=kd/K;
+ const c=cv("k_c"),ko=ka*c+kd,occ=c/(c+K);
+ $("k_out").innerHTML=kv("ka",f(ka)+" M⁻¹s⁻¹")+kv("kd",f(kd)+" s⁻¹")+kv("KD",fc(K))+kv("Complex half-life",ft(Math.LN2/kd))+kv("Residence time (1/kd)",ft(1/kd))+kv("kobs at C",f(ko)+" s⁻¹")+kv("Fractional occupancy",f(occ*100)+" %")+kv("Time to 95% of Req",ft(Math.log(20)/ko))+kv("Time to lose 95% of complex",ft(Math.log(20)/kd))+kv("Suggested dissociation time",ft(Math.max(Math.log(2)/kd*0.5,60)))
+ if(ka>1e7)$("k_note").textContent="ka above ~10⁷ M⁻¹s⁻¹ is close to the mass transport limit; kinetics may be unreliable.";
+ else if(kd<1e-5)$("k_note").textContent="kd below ~10⁻⁵ s⁻¹ is hard to measure over typical dissociation times."},
+fit(){const u=U[$("s_u_u").value],d=$("s_d").value.split(/\n/).map(l=>l.split(/[,;\t ]+/).map(parseFloat)).filter(r=>r.length>=2&&isFinite(r[0])&&isFinite(r[1]));
+ if(d.length<3){$("s_out").innerHTML=kv("Error","Need at least 3 points");return}
+ const C=d.map(r=>r[0]),Y=d.map(r=>r[1]);const fitK=K=>{const x=C.map(c=>c/(K+c));const R=x.reduce((a,v,i)=>a+v*Y[i],0)/x.reduce((a,v)=>a+v*v,0);return{R,s:x.reduce((a,v,i)=>a+(Y[i]-R*v)**2,0)}};
+ let lo=Math.log(Math.min(...C)/100),hi=Math.log(Math.max(...C)*100);const g=.618034;
+ for(let i=0;i<120;i++){const a=hi-(hi-lo)*g,b=lo+(hi-lo)*g;if(fitK(Math.exp(a)).s<fitK(Math.exp(b)).s)hi=b;else lo=a}
+ const K=Math.exp((lo+hi)/2),r=fitK(K),m=Y.reduce((a,v)=>a+v,0)/Y.length,sst=Y.reduce((a,v)=>a+(v-m)**2,0);
+ $("s_out").innerHTML=kv("KD",fc(K*u))+kv("Rmax",f(r.R)+" RU")+kv("R²",f(1-r.s/sst,5))+kv("RMSE",f(Math.sqrt(r.s/d.length))+" RU");
+ const xs=[],ys=[],mx=Math.max(...C)*1.1;for(let i=0;i<=120;i++){const c=mx*i/120;xs.push(c);ys.push(r.R*c/(K+c))}
+ chart($("s_ch"),[{x:xs,y:ys,c:COL[0]},{x:C,y:Y,c:COL[1],dots:1}],"Concentration ("+$("s_u_u").value+")","Req (RU)");this.diag(C,Y,K,r.R)},
+diag(C,Y,K,Rm){const u=$("s_u_u").value,reg=(x,y)=>{const n=x.length,mx=x.reduce((a,b)=>a+b)/n,my=y.reduce((a,b)=>a+b)/n;let sxy=0,sxx=0,syy=0;x.forEach((v,i)=>{sxy+=(v-mx)*(y[i]-my);sxx+=(v-mx)**2;syy+=(y[i]-my)**2});const s=sxy/sxx;return{s,i:my-s*mx,r2:sxy*sxy/(sxx*syy)}},
+ sc=reg(Y,Y.map((v,i)=>v/C[i])),lb=reg(C.map(c=>1/c),Y.map(v=>1/v)),hw=reg(C,C.map((c,i)=>c/Y[i])),
+ row=(n,k,r,q)=>`<tr><td>${n}</td><td>${f(k)} ${u}</td><td>${f(r)} RU</td><td>${f(q,4)}</td></tr>`,Rs=-sc.i/sc.s;
+ const cov=Math.max(...Y)/Rm*100,cm=Math.max(...C)/K;let nt="Highest concentration is "+f(cm,3)+" × KD and reaches "+f(cov,3)+"% of the fitted Rmax.";
+ if(cov<90)nt+=" Rmax is extrapolated, so treat it with caution and add higher concentrations if possible.";if(sc.r2<.95)nt+=" The Scatchard plot is curved (R² "+f(sc.r2,3)+"), which suggests heterogeneity or more than one binding site.";
+ $("s_dg").innerHTML=`<table><tr><th>Method</th><th>KD</th><th>Rmax</th><th>R²</th></tr>${row("Nonlinear fit",K,Rm)}${row("Scatchard (R/C vs R)",-1/sc.s,Rs,sc.r2)}${row("Lineweaver–Burk (1/R vs 1/C)",lb.s/lb.i,1/lb.i,lb.r2)}${row("Hanes–Woolf (C/R vs C)",hw.i/hw.s,1/hw.s,hw.r2)}</table><div class="note">${nt}</div>`;
+ if(isFinite(Rs)&&Rs>0)chart($("s_sc"),[{x:[0,Rs],y:[sc.i,0],c:COL[0]},{x:Y,y:Y.map((v,i)=>v/C[i]),c:COL[1],dots:1}],"Req (RU)","Req / C (RU per "+u+")")},
+dil(c0){c0=c0||cv("d_c0");const F=val("d_f"),n=Math.round(val("d_n")),V=val("d_v");if(!(F>1)||n<2||!(V>0)){$("d_note").textContent="Check inputs: factor must be above 1 and at least 2 points.";return}
+ const t=V/F;let h="<table><tr><th>#</th><th>Concentration</th><th>Transfer (µL)</th><th>Diluent (µL)</th></tr>";
+ for(let i=0;i<n;i++)h+=`<tr><td>${i+1}</td><td>${fc(c0/Math.pow(F,i))}</td><td>${i?f(t):"stock"}</td><td>${i?f(V-t):f(V)}</td></tr>`;
+ $("d_tb").innerHTML=h+"</table>";$("d_note").textContent="Prepare at least "+f(V+t)+" µL of the top concentration. Aim to span about 0.1× to 10× KD.";},
+dilKD(){const K=cv("d_kd");if(!(K>0)){$("d_note").textContent="Enter a KD first.";return}const F=val("d_f"),n=Math.round(val("d_n"));
+ const top=10*K,k=Math.round(Math.log(100)/Math.log(F))+1;if(n<k)$("d_n").value=k;this.dil(top);const u=Object.keys(U).slice(-1)[0];$("d_c0").value=f(top/U[$("d_c0_u").value]);},
+meth(){const g=id=>val(id)||0,rg=g("m_rg")/2,fl=g("m_fl"),ta=g("m_ta"),td=g("m_td"),T=$("mm_ts")?$("mm_ts").value:"",nc=Math.max(0,Math.round(g("m_cn"))),sc=Math.max(0,Math.round(g("m_sc"))),se=g("mm_se"),
+ na=(($("m_c").value.split(",").map(parseFloat).filter(v=>v>0).length)||0)+Math.round(g("m_bl")+g("m_rp")),bf=$("mm_bf").value,rs=$("mm_rs").value,fc=$("mm_fc").value,
+ reg=(n,sol)=>`<tr><td style="padding-left:28px">Regeneration ${n}</td><td>${sol}, Contact time ${f(rg)} s, Flow rate ${f(fl)} µl/min, Flow cell ${fc}</td></tr>`;
+ $("m_meth").innerHTML=`<table class="g"><tr><th style="width:30%">Step</th><th>Settings</th></tr>
+ <tr><td><b>Set temperatures 1</b></td><td>Sample compartment temperature ${$("mm_ts").value}, Flow cell temperature ${$("mm_tf").value}</td></tr>
+ <tr><td><b>${nc} Conditioning</b></td><td></td></tr>${reg(1,bf)}${reg(2,bf)}
+ <tr><td><b>${sc>0?"1 ":"0 "}Solvent correction</b></td><td>First/Every ${f(se)} cycles within Analysis/Last, ${sc} cycles in total</td></tr>
+ <tr><td><b>${na} Analysis</b></td><td></td></tr>
+ <tr><td style="padding-left:28px">Analyte 1</td><td>Variable solution, Contact time ${f(ta)} s, Diss time ${f(td)} s, Flow rate ${f(fl)} µl/min, Variable conc, Variable MW, Flow cell ${fc}</td></tr>${reg(1,rs)}${reg(2,rs)}</table>`},
+sim(){calc.meth();const mode=$("m_mode").value,ka=val("m_ka"),kd=val("m_kd"),Rm=val("m_rm"),ta=val("m_ta"),td=val("m_td"),un=$("m_u").value,u=U[un],g=id=>val(id)||0;
+ $("m_cw").style.display=mode=="comp"?"":"none";["bi","het","two","mt"].forEach(k=>{$("m_w_"+k).style.display=$("m_model").value==k?"":"none"});$("m_sw").style.display=mode=="sck"?"":"none";
+ const cs=$("m_c").value.split(",").map(parseFloat).filter(v=>v>0);if(!cs.length||!(ta>0)||!(ka>0)||!(kd>0)||!(Rm>0))return;
+ let ST=[0];const mdl=$("m_model").value,kab=g("m_kab"),kdb=g("m_kdb"),kah=g("m_kah"),kdh=g("m_kdh"),f1=(g("m_f1")||100)/100,kc=g("m_kc"),kr=g("m_kr"),kt=g("m_kt"),
+dv=(S,C)=>{if(mdl=="het"){const L1=f1*Rm,L2=Rm-L1;return[ka*C*(L1-S[0])-kd*S[0],kah*C*(L2-S[1])-kdh*S[1]]}
+ if(mdl=="bi"){const F=Rm-S[0]-2*S[1];return[ka*C*F-kd*S[0]-kab*S[0]*F+2*kdb*S[1],kab*S[0]*F-2*kdb*S[1]]}
+ if(mdl=="two")return[ka*C*(Rm-S[0]-S[1])-kd*S[0]-kc*S[0]+kr*S[1],kc*S[0]-kr*S[1]];
+ if(mdl=="mt"){const Cs=(kt*C+kd*S[0])/(kt+ka*(Rm-S[0]));return[ka*Cs*(Rm-S[0])-kd*S[0]]}
+ return[ka*C*(Rm-S[0])-kd*S[0]]},
+init=()=>mdl=="11"||mdl=="mt"?[0]:[0,0],resp=S=>S[0]+(S[1]||0),
+adv=(C,h)=>{const rb=ka*C+kd+kdh+kah*C+2*kdb+kab*Rm+kc+kr,n=Math.min(400,Math.max(4,Math.ceil(h*rb*4))),hh=h/n;for(let i=0;i<n;i++){const a=dv(ST,C),m=ST.map((v,j)=>v+.5*hh*a[j]),b=dv(m,C);ST=ST.map((v,j)=>v+hh*b[j])}},
+seg=(R,C,d,t0,x,y)=>{if(!x.length){ST=init();x.push(t0);y.push(resp(ST))}for(let j=1;j<=80;j++){adv(C,d/80);x.push(t0+d*j/80);y.push(resp(ST))}return resp(ST)},
+ req=C=>Rm*ka*C/(ka*C+kd),tdm=(mode=="aff"||mode=="comp")?Math.min(td,60):td,ser=[],lg=[],rows=[],tdi=g("m_tdi"),tdf=g("m_tdf"),sw=i=>`<i style="background:${COL[i%6]}"></i>`;let note="";
+ if(mode=="sck"){const x=[],y=[];let R=0,t=0;cs.forEach((c,i)=>{R=seg(R,c*u,ta,t,x,y);t+=ta;rows.push(kv(f(c)+" "+un+": end of injection "+(i+1),f(R)+" RU ("+f(R/req(c*u)*100,3)+"% of Req)"));if(tdi>0&&i<cs.length-1){R=seg(R,0,tdi,t,x,y);t+=tdi}});seg(R,0,tdf,t,x,y);ser.push({x,y,c:COL[0]});lg.push(`<span>${sw(0)}${cs.map(v=>f(v)).join(" → ")} ${un}</span>`)}
+ else{let list=cs.map(c=>({c,C:c*u,lab:f(c)+" "+un}));
+  if(mode=="comp"){const At=cv("m_ca"),KI=cv("m_ki");list=[0,...cs].map(c=>{const It=c*u,Af=((At-It-KI)+Math.sqrt((At-It-KI)**2+4*KI*At))/2;return{c,C:Af,lab:c?f(c)+" "+un+" inhibitor":"0 (control)",free:Af/At*100}});rows.push(kv("IC50 in solution (approx.)",fc(KI+At/2)))}
+  list.forEach((o,i)=>{const x=[],y=[],R=seg(0,o.C,ta,0,x,y);seg(R,0,tdm,ta,x,y);ser.push({x,y,c:COL[i%6]});lg.push(`<span>${sw(i)}${o.lab}</span>`);
+   rows.push(kv(o.lab+(mode=="comp"?": free analyte "+f(o.free,3)+"%":": end of association"),f(R)+" RU"+(mode=="comp"?"":" ("+f(R/req(o.C)*100,3)+"% of Req)")))});
+  if(mode=="aff"){const t99=Math.log(100)/(ka*Math.min(...cs)*u+kd);if(ta<t99)note="Association of "+ft(ta)+" does not reach equilibrium at the lowest concentration; about "+ft(t99)+" is needed."}}
+ chart($("m_ch"),ser,"Time (s)","Response (RU)");$("m_lg").innerHTML=lg.join("");$("m_out").innerHTML=rows.join("");
+ const p={n:cs.length,tdi,tdf,rg:g("m_rg"),st:g("m_st"),ov:g("m_ov"),tc:g("m_tc"),su:g("m_su"),bl:g("m_bl"),rp:g("m_rp"),bk:g("m_bk"),rk:g("m_rk"),sv:g("m_sv"),fl:g("m_fl"),dv:g("m_dv")};
+ const plan=m=>{const sck=m=="sck",assoc=sck?p.n*ta:ta,dd=(m=="aff"||m=="comp")?Math.min(td,60):td,diss=sck?(p.n-1)*p.tdi+p.tdf:dd,cyc=p.tc+assoc+diss+p.rg+p.st+p.ov,
+  cy=sck?1+p.bk+p.rk:p.n+(m=="comp"?1:0)+p.bl+p.rp,all=cy+p.su;
+  const cn=Math.max(0,Math.round(g("m_cn")))*(p.rg+p.ov),sc=Math.max(0,Math.round(g("m_sc")))*cyc;return{cy,cyc,tot:all*cyc+p.sv*60+cn+sc,vol:(cy-(sck?p.bk:p.bl))*(assoc*p.fl/60+p.dv),parts:[["Capture",all*p.tc],["Association",all*assoc],["Dissociation",all*diss],["Regeneration",all*p.rg],["Stabilization",all*p.st],["Overhead (wash, pickup)",all*p.ov],["Conditioning",cn],["Solvent correction cycles",sc],["Solvent correction (extra)",p.sv*60]]}};
+ const X=Math.round(g("m_cn"))+Math.round(g("m_sc")),N={mck:"MCK",sck:"SCK",aff:"Steady-state affinity",comp:"Solution competition"},c=plan(mode);
+ let h=`<p class="hint" style="margin-top:16px"><b>Experiment time – ${N[mode]}</b> (cycles include start-up, blank and replicate cycles)</p><div class="out">${kv("Total run time",ft(c.tot))}${kv("Total cycles",c.cy+p.su+X)}${kv("Time per cycle",ft(c.cyc))}${kv("Analyte volume (all samples)",f(c.vol/1000)+" mL")}</div>`;
+ if(note)h+=`<div class="note">${note}</div>`;
+ h+=`<div class="tw" style="margin-top:10px"><table><tr><th>Phase</th><th>Time</th><th>Share</th><th style="width:35%"></th></tr>`+c.parts.filter(r=>r[1]>0).map(r=>{const s=r[1]/c.tot*100;return`<tr><td>${r[0]}</td><td>${ft(r[1])}</td><td>${f(s,3)}%</td><td style="text-align:left"><div style="height:8px;border-radius:4px;background:var(--acc);width:${s}%"></div></td></tr>`}).join("")+`</table></div>`;
+ h+=`<p class="hint" style="margin-top:16px"><b>All formats with these settings</b></p><div class="tw"><table><tr><th>Format</th><th>Cycles</th><th>Per cycle</th><th>Total</th><th>Analyte</th></tr>`+["mck","sck","aff","comp"].map(m=>{const q=plan(m);return`<tr><td>${N[m]}</td><td>${q.cy+p.su+X}</td><td>${ft(q.cyc)}</td><td>${ft(q.tot)}</td><td>${f(q.vol/1000)} mL</td></tr>`}).join("")+`</table></div>`;
+ $("m_tm").innerHTML=h},
+bin(){const rows=$("b_d").value.split("\n").map(l=>l.split(/[,;\t]+/).map(s=>s.trim())).filter(r=>r.length>=3&&isFinite(parseFloat(r[2]))),M={},t1=val("b_t")||30,t2=val("b_t2")||70;
+ rows.forEach(r=>{(M[r[0]]=M[r[0]]||{})[r[1]]=parseFloat(r[2])});const N=[...new Set(rows.flatMap(r=>[r[0],r[1]]))],P={},fd=a=>P[a]===a?a:(P[a]=fd(P[a])),un=(a,b)=>{P[fd(a)]=fd(b)};N.forEach(a=>{P[a]=a});
+ const col=v=>v===undefined?"transparent":v<=t1?"rgba(255,122,112,.45)":v<=t2?"rgba(237,191,155,.4)":"rgba(127,214,154,.35)",gv=(a,b)=>M[a]&&M[a][b];
+ let h=`<div class="tw"><table><tr><th>1st ↓ / 2nd →</th>${N.map(n=>`<th>${n}</th>`).join("")}</tr>`+N.map(a=>`<tr><td>${a}</td>${N.map(b=>`<td style="text-align:center;background:${col(gv(a,b))}">${gv(a,b)===undefined?"–":f(gv(a,b),3)}</td>`).join("")}</tr>`).join("")+`</table></div><p class="hint">Red: blocked (same or overlapping epitope). Amber: partial. Green: independent, can sandwich.</p>`;
+ const part=[],asy=[];for(let i=0;i<N.length;i++)for(let j=i+1;j<N.length;j++){const a=N[i],b=N[j],v1=gv(a,b),v2=gv(b,a),vs=[v1,v2].filter(v=>v!==undefined);if(!vs.length)continue;const v=Math.min(...vs);if(v<=t1)un(a,b);else if(v<=t2)part.push(a+" and "+b);if(vs.length==2&&Math.abs(v1-v2)>40)asy.push(a+" and "+b)}
+ const G={};N.forEach(a=>{(G[fd(a)]=G[fd(a)]||[]).push(a)});
+ h+=`<div class="out">${Object.values(G).map((g,i)=>kv("Bin "+(i+1),g.join(", "))).join("")||kv("Bins","No valid pairs")}</div>`;
+ if(part.length)h+=`<div class="note">Partial competition (check for overlapping or steric effects): ${part.join("; ")}.</div>`;
+ if(asy.length)h+=`<div class="note">Asymmetric blocking (order matters, often a sign of conformational effects or ligand loss): ${asy.join("; ")}.</div>`;
+ $("b_o").innerHTML=h;
+ const n=val("b_n")||N.length,cap=val("b_cap")||0,s1=val("b_s1")||0,s2=val("b_s2")||0,rg=val("b_rg")||0,ov=val("b_ov")||0,ct=val("b_ct")||0,fl=val("b_fl")||0,dd=val("b_dv")||0,cy=n*n+ct,cyc=cap+s1+s2+rg+ov;
+ $("b_p").innerHTML=kv("Total cycles",cy)+kv("Time per cycle",ft(cyc))+kv("Total run time",ft(cy*cyc))+kv("Each antibody (all uses)",f(n*((s1+s2)*fl/60+2*dd)/1000,3)+" mL")},
+qc(){const root=$("qc_root"),ct=r=>r.k=="hi"?`≥ ${r.a} pass, ≥ ${r.b} caution`:r.k=="lo"?`≤ ${r.a} pass, ≤ ${r.b} caution`:r.k=="rng"?`${r.a[0]}–${r.a[1]} pass, ${r.b[0]}–${r.b[1]} caution`:"Yes";
+ if(!root.dataset.b){root.dataset.b=1;root.innerHTML=QC.map(s=>`<div class="card"><h2>${s.t}</h2><div class="tw"><table class="g"><tr><th>Check</th><th>Value</th><th>Criteria</th><th>Status</th></tr>${s.r.map(r=>{const[id,l,u,rule,cr,fx,pr]=r;const inp=pr?`<input id="q_${id}1" placeholder="${pr.p[0]}" inputmode="decimal" style="width:105px"> / <input id="q_${id}2" placeholder="${pr.p[1]}" inputmode="decimal" style="width:105px">`:rule.k=="yn"?`<select id="q_${id}"><option value="">–</option><option value="1">Yes</option><option value="0">No</option></select>`:`<input id="q_${id}" inputmode="decimal">`;
+ return`<tr><td>${l}${cr?' <span class="b c">critical</span>':""}</td><td style="white-space:nowrap">${inp} ${pr?"":u}</td><td style="color:var(--mut)">${ct(rule)}${pr?" ("+u+")":""}</td><td id="qs_${id}">–</td></tr>`}).join("")}</table></div></div>`).join("")}
+ const ev=(r,v)=>r.k=="hi"?(v>=r.a?"p":v>=r.b?"w":"f"):r.k=="lo"?(v<=r.a?"p":v<=r.b?"w":"f"):r.k=="rng"?(v>=r.a[0]&&v<=r.a[1]?"p":v>=r.b[0]&&v<=r.b[1]?"w":"f"):(v==1?"p":"f");
+ const cnt={p:0,w:0,f:0},nm={p:"Pass",w:"Caution",f:"Fail"};let filled=0,tot=0,critF=0;const acts=[];
+ QC.forEach(s=>s.r.forEach(r=>{tot++;const[id,l,u,rule,cr,fx,pr]=r;let v;
+  if(pr){const a=parseFloat($("q_"+id+"1").value),b=parseFloat($("q_"+id+"2").value);v=a>0&&b>0?(pr.t=="ratio"?a/b*100:Math.max(a/b,b/a)):NaN}else{const x=$("q_"+id).value;v=x===""?NaN:parseFloat(x)}
+  let st="";if(!isNaN(v)){filled++;st=ev(rule,v);cnt[st]++;if(st=="f"&&cr)critF++;if(st!="p")acts.push([l,st,fx])}
+  $("qs_"+id).innerHTML=st?`<span class="b ${st}">${nm[st]}</span>`+(pr?` <span style="color:var(--mut);font-size:12px">${f(v,3)}</span>`:""):"–"}));
+ const V=filled<tot*.5?["Incomplete","i","Enter at least half of the checks to get a verdict."]:critF>0?["No-go","f","A critical check failed. Fix it before starting the run."]:cnt.f>=3?["No-go","f","Three or more checks failed."]:(cnt.f>0||cnt.w>=3)?["Conditional go","w","Address the flagged items first, or accept the risk to data quality."]:["Go","p","Protein, surface and controls look ready."];
+ $("qc_sum").innerHTML=`<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><span class="vd ${V[1]}">${V[0]}</span><div>${V[2]}<br><span class="hint">${filled} of ${tot} checks entered · ${cnt.p} pass · ${cnt.w} caution · ${cnt.f} fail${filled?" · score "+f((cnt.p+.5*cnt.w)/filled*100,3)+"%":""}</span></div></div>`+(acts.length?`<div class="tw" style="margin-top:10px"><table class="g"><tr><th>To address</th><th>Status</th><th>Suggested action</th></tr>${acts.map(a=>`<tr><td>${a[0]}</td><td><span class="b ${a[1]}">${nm[a[1]]}</span></td><td>${a[2]}</td></tr>`).join("")}</table></div>`:"")},
+qcEx(){this.qc();Object.keys(QCX).forEach(k=>{$("q_"+k).value=QCX[k]});this.qc()},
+qcClr(){this.qc();document.querySelectorAll("#qc_root input,#qc_root select").forEach(e=>{e.value=""});this.qc()},
+tools(){const g=id=>val(id),S=(id,h)=>{$(id).innerHTML=h},R=8.314;
+ {const mw=g("t_mw"),fl=g("t_fl"),rm=g("t_rm"),ka=g("t_ka"),h=g("t_h")*1e-4,w=g("t_w")*.1,l=g("t_l")*.1,D=2.6e-5*Math.pow(mw,-1/3),F=fl*1e-3/60,kt=.98*Math.cbrt(D*D*F/(.3*h*h*w*l)),k=kt*mw*1e7,da=ka*rm/k;
+  S("t_o1",kv("Diffusion coefficient",f(D)+" cm²/s")+kv("Transport rate kt",f(k)+" RU M⁻¹s⁻¹")+kv("Damköhler number",f(da,3))+kv("Max Rmax for Da 0.1",f(.1*k/ka)+" RU")+`<div class="note" style="grid-column:1/-1">${da<.1?"Mass transport should be negligible.":da<1?"Moderate transport effects are possible; consider a lower Rmax or a higher flow rate.":"Transport limited: lower the ligand level and raise the flow rate."}</div>`)}
+ {const T=g("t_T")+273.15,K=cv("t_K"),dG=R*T*Math.log(K)/1000,rows=$("t_d").value.split("\n").map(l=>l.split(/[,;\t ]+/).map(parseFloat)).filter(r=>r.length>=2&&r[0]>-273&&r[1]>0);
+  let h=kv("ΔG at T",f(dG)+" kJ/mol")+kv("ΔG at T",f(dG/4.184)+" kcal/mol")+kv("pKD",f(-Math.log10(K)));
+  const reg=(x,y)=>{const n=x.length,mx=x.reduce((a,b)=>a+b)/n,my=y.reduce((a,b)=>a+b)/n;let sxy=0,sxx=0,syy=0;x.forEach((v,i)=>{sxy+=(v-mx)*(y[i]-my);sxx+=(v-mx)**2;syy+=(y[i]-my)**2});const s=sxy/sxx;return{s,i:my-s*mx,r2:sxy*sxy/(sxx*syy)}};
+  if(rows.length>=3){const v=reg(rows.map(r=>1/(r[0]+273.15)),rows.map(r=>Math.log(r[1]*1e-9))),dH=v.s*R/1000,dS=-v.i*R;
+   h+=kv("van’t Hoff ΔH",f(dH)+" kJ/mol")+kv("ΔS",f(dS)+" J/mol/K")+kv("−TΔS at 25 °C",f(-298.15*dS/1000)+" kJ/mol")+kv("van’t Hoff R²",f(v.r2,4));
+   const kr=rows.filter(r=>r[2]>0);if(kr.length>=3){const e=reg(kr.map(r=>1/(r[0]+273.15)),kr.map(r=>Math.log(r[2]/(r[0]+273.15))));h+=kv("Eyring ΔH‡ (kd)",f(-e.s*R/1000)+" kJ/mol")+kv("ΔS‡ (kd)",f((e.i-Math.log(2.083661912e10))*R)+" J/mol/K")}}
+  S("t_o2",h)}
+ {const ic=cv("t_ic"),L=cv("t_L"),kA=cv("t_kA"),Ki=ic/(1+L/kA);S("t_o3",kv("Ki",fc(Ki))+kv("IC50 ÷ Ki",f(ic/Ki,3)))}
+ {const V=g("t_V"),X=g("t_X"),p=g("t_p"),cs=g("t_cs");S("t_o4",kv("Concentrated stock",f(V/X)+" mL")+kv("Water",f(V-V/X)+" mL")+kv("DMSO for running buffer",f(V*p/100)+" mL")+kv("Max analyte at this DMSO",f(cs*p/100)+" mM"));
+  let t=`<table style="margin-top:10px"><tr><th>Solvent correction point</th><th>DMSO %</th><th>DMSO per mL</th></tr>`;for(let i=0;i<8;i++){const q=p*(.9+.26*i/7);t+=`<tr><td>${i+1}</td><td>${f(q,3)}</td><td>${f(q*10,3)} µL</td></tr>`}S("t_o4t",t+"</table>")}
+ {const af=g("t_af"),at=g("t_at"),rl=g("t_rl"),cu=g("t_cu"),tr=g("t_tr"),tt=g("t_tt"),tm=rl/tr*tt,iv=af*tm/60;
+  S("t_o5",kv("EDC and NHS (each, +25%)",f(af*at/60/2*1.25)+" µL")+kv("Ligand contact time",ft(tm))+kv("Ligand injection volume",f(iv)+" µL")+kv("Ligand needed (+30 µL dead)",f((iv+30)*cu/1000,3)+" µg")+kv("Blocking (7 min)",f(af*7)+" µL"))}
+ {const need=g("c_rm")*g("c_ml")/(g("c_ma")*g("c_s")*g("c_ac")/100),cap=g("c_rc")*g("c_ml")/g("c_mc")*g("c_n");
+  S("t_o6",kv("Capture level needed",f(need)+" RU")+kv("Max capture capacity",f(cap)+" RU")+kv("Capacity used",f(need/cap*100,3)+" %")+kv("Feasible",need<=.9*cap?"Yes":need<=cap?"Marginal":"No: raise capture reagent level"))}
+ {const Rm=g("f_mwa")/g("f_mwl")*g("f_rl")*g("f_s")*g("f_a")/100,r=g("f_r"),C=cv("f_c");let K=cv("f_k");const est=isNaN(K);if(est)K=C*(Rm/r-1);const le=1.37*(-Math.log10(K))/g("f_ha");
+  S("t_o7",kv("Theoretical Rmax",f(Rm)+" RU")+kv("Observed % of Rmax",f(r/Rm*100,3)+" %")+kv(est?"KD estimated (1:1, one concentration)":"KD",fc(K))+kv("Ligand efficiency",isFinite(le)?f(le,3)+" kcal/mol/HA":"–")+kv("Flag",r/Rm>1.2?"Super-stoichiometric":r/Rm<.05?"Weak or no binding":"Plausible 1:1"))}},
+unit(){const c=cv("u_c"),mw=val("u_mw");$("u_out").innerHTML=kv("Mass concentration",f(c*mw*1e6)+" ng/mL")+kv("In µg/mL",f(c*mw*1e3)+" µg/mL")+kv("Molar",fc(c));
+ const fl=val("i_fl"),t=val("i_t"),n=val("i_ch");$("i_out").innerHTML=kv("Injection volume",f(fl*t/60)+" µL")+kv("Volume incl. 20% dead volume",f(fl*t/60*1.2+ (n>1?0:0))+" µL")+kv("Flow",f(fl/60)+" µL/s");
+ const ru=val("e_ru"),m=val("e_mw");$("e_out").innerHTML=kv("Surface mass",f(ru)+" pg/mm²")+kv("Surface amount",f(ru*1000/m)+" fmol/mm²")+kv("Molecules",f(ru*1e-12/m*6.022e23/1e6)+" per µm²")}
+};
+
+const ORDER=["sim","rmax","qc","kin","fit","bin","dil","unit","tools","guide"];P.sort((a,b)=>ORDER.indexOf(a.id)-ORDER.indexOf(b.id));
+const nav=$("nav"),main=$("main");
+P.forEach((p,i)=>{const b=document.createElement("button");b.textContent=p.t;b.onclick=()=>show(p.id);b.id="b_"+p.id;nav.appendChild(b);
+ const d=document.createElement("section");d.className="panel";d.id="p_"+p.id;d.innerHTML=p.h;main.appendChild(d)});
+function show(id){P.forEach(p=>{$("p_"+p.id).classList.toggle("on",p.id===id);$("b_"+p.id).classList.toggle("on",p.id===id)});
+ try{location.hash=id}catch(e){}}
+document.addEventListener("input",e=>{if(e.target.closest(".panel")&&e.target.tagName!=="TEXTAREA"){const pn=e.target.closest(".panel").id.slice(2);const fn={rmax:"rmax",kin:"kin",unit:"unit",sim:"sim",tools:"tools",qc:"qc",bin:"bin"}[pn];if(fn)calc[fn]()}});
+const start=P.some(p=>p.id===location.hash.slice(1))?location.hash.slice(1):"sim";
+show(start);calc.rmax();calc.kin();calc.fit();calc.dil();calc.sim();calc.unit();calc.tools();calc.qc();calc.bin();
+</script>
+</body>
+</html>
