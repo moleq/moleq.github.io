@@ -1,0 +1,3 @@
+RDKit (RDKit_minimal.js and RDKit_minimal.wasm) is released under the BSD 3-Clause licence.
+The licence text is at https://github.com/rdkit/rdkit/blob/master/license.txt
+Version bundled here: @rdkit/rdkit 2026.9.3
