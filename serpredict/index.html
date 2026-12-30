@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{var t=localStorage.getItem("serTheme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<title>SERpredict - Surface Entropy Reduction Site Prediction | MoleQ</title>
+<meta name="description" content="Predict surface entropy reduction (SER) mutations to improve protein crystallization from a sequence, PDB, mmCIF or AlphaFold model. Runs in your browser.">
+<meta name="keywords" content="surface entropy reduction, SER, protein crystallization, crystallisation, mutagenesis, Lys to Ala, SERp, AlphaFold, PDB, mmCIF, structural biology">
+<meta name="author" content="MoleQ">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://moleq.github.io/serpredict/">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#1A1A1A" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F6F5F4" media="(prefers-color-scheme: light)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MoleQ">
+<meta property="og:title" content="SERpredict - Surface Entropy Reduction Site Prediction">
+<meta property="og:description" content="Predict surface entropy reduction (SER) mutations to improve protein crystallization from a sequence, PDB, mmCIF or AlphaFold model. Runs in your browser.">
+<meta property="og:url" content="https://moleq.github.io/serpredict/">
+<meta property="og:locale" content="en">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="SERpredict - Surface Entropy Reduction Site Prediction">
+<meta name="twitter:description" content="Predict surface entropy reduction (SER) mutations to improve protein crystallization from a sequence, PDB, mmCIF or AlphaFold model. Runs in your browser.">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "SERpredict", "alternateName": "SERpredict - Surface Entropy Reduction Site Prediction", "url": "https://moleq.github.io/serpredict/", "description": "Predict surface entropy reduction (SER) mutations to improve protein crystallization from a sequence, PDB, mmCIF or AlphaFold model. Runs in your browser.", "applicationCategory": "ScientificApplication", "operatingSystem": "Any (web browser)", "browserRequirements": "Requires JavaScript", "isPartOf": {"@type": "WebSite", "name": "MoleQ", "url": "https://moleq.github.io/"}, "featureList": ["Surface entropy reduction cluster prediction", "PDB, mmCIF and AlphaFold input", "Conservation filter from homologous sequences", "Alternative residue suggestions", "Mutant FASTA and CSV export", "3D view of predicted mutations", "Confidence badge for each cluster", "Automatic protection of interface and ligand residues", "Construct-end trimming hints", "Fetch structures by PDB ID or UniProt accession"]}</script>
+<meta name="claude:search" content="SERpredict is a surface entropy reduction (SER) prediction tool for protein crystallization. Paste a protein sequence or load a PDB, mmCIF or AlphaFold model and it finds clusters of high-entropy surface residues (Lys, Glu, Gln), ranks them with High, Medium or Low confidence badges, and proposes Ala or other mutations with FASTA and CSV export. It protects interface and ligand residues, uses homolog conservation, and hints at trimming flexible tails and tags. Structures can be fetched by PDB ID or UniProt accession. Similar in spirit to SERp.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23242627'/%3E%3Cpolyline points='6,22 11,12 17,17 22,9 27,19' fill='none' stroke='%23BDBBB9' stroke-width='1.6'/%3E%3Ccircle cx='6' cy='22' r='3' fill='%232EC4B6'/%3E%3Ccircle cx='11' cy='12' r='3.2' fill='%23FD7B41'/%3E%3Ccircle cx='17' cy='17' r='3.2' fill='%23FD7B41'/%3E%3Ccircle cx='22' cy='9' r='3.2' fill='%23FD7B41'/%3E%3Ccircle cx='27' cy='19' r='3' fill='%232EC4B6'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#1A1A1A;--card:#242627;--ink:#DDDCDB;--mut:#BDBBB9;--line:#474B4E;--acc:#2EC4B6;--hi:#5a4330;--mu:#FD7B41;--teal:#2EC4B6;--orange:#FD7B41;--peach:#EDBF9B;--field:#313436;--on:#202224;--err:#ff7a66;color-scheme:dark;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+
+
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:20px 16px 48px}
+body{border-top:2px solid var(--teal)}
+h1{font-size:22px;margin:0;color:var(--peach)}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:4px}.top button{white-space:nowrap}p.sub{color:var(--mut);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+h2{font-size:15px;margin:0 0 10px;color:var(--teal)}
+textarea{width:100%;min-height:120px;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;resize:vertical}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:12px}
+label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}
+select,input[type=number]{width:100%;padding:7px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+input[type=range]{width:100%}
+button{background:var(--orange);color:var(--on);font-weight:600;border:0;border-radius:8px;padding:8px 14px;font-size:14px;cursor:pointer}
+input[type=file]::file-selector-button{background:var(--orange);color:var(--on);font-weight:600;border:0;border-radius:6px;padding:6px 10px;margin-right:8px;cursor:pointer}
+input[type=checkbox],input[type=range]{accent-color:var(--teal)}
+button.alt{background:var(--field);color:var(--ink);border:1px solid var(--line);font-weight:400}
+button:hover,select:hover{box-shadow:0 0 0 1px var(--teal)}
+:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.stats{display:flex;gap:10px;flex-wrap:wrap}.stat{flex:1 1 130px;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.stat b{display:block;font-size:20px}.stat span{font-size:12px;color:var(--mut)}
+.scroll{overflow-x:auto}
+.tabs{display:flex;flex-wrap:wrap;gap:2px;overflow:visible;border-bottom:1px solid var(--line);margin:0 0 16px}
+.tabs button{background:transparent;color:var(--mut);border:0;border-bottom:2px solid transparent;border-radius:0;padding:10px 14px;font-weight:600;white-space:nowrap;margin-bottom:-1px}
+.tabs button:hover{box-shadow:none;color:var(--ink)}
+.tabs button[aria-selected=true]{color:var(--teal);border-bottom-color:var(--teal)}
+.cnt{display:inline-block;min-width:18px;margin-left:6px;padding:0 6px;border-radius:9px;background:var(--field);color:var(--ink);font-size:11px;font-weight:600;line-height:18px;text-align:center}
+.panel[hidden]{display:none}
+.lead{color:var(--mut);font-size:13.5px;margin:0 0 12px}
+h4.adv{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);margin:18px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+h4.adv:first-of-type{border-top:0;margin-top:12px;padding-top:0}
+#muts{font-size:17px;font-weight:600;color:var(--peach);margin:4px 0 8px}
+details>summary{cursor:pointer}
+.qs summary,.next summary{font-weight:600;color:var(--teal)}
+.qs ol,.next ol,.guide ul,.legend{margin:8px 0 6px;padding-left:22px;font-size:14px}
+.qs li,.next li,.guide li,.legend li{margin:4px 0}
+.guide summary{font-weight:600}
+.disc{border-left:3px solid var(--orange);padding:4px 10px;font-size:13px;color:var(--mut);margin:14px 0 0}
+#hints{margin:4px 0 10px;padding-left:20px;font-size:13.5px}
+.mini{font-size:13px;color:var(--peach);margin:14px 0 2px}
+.method h3{font-size:14px;margin:18px 0 4px;color:var(--peach)}.method h3:first-of-type{margin-top:4px}
+.method p,.method li{font-size:14px;margin:6px 0}.method ul{padding-left:20px;margin:6px 0}
+.method code{background:var(--field);border-radius:4px;padding:0 5px;font-size:12.5px}
+.method table{margin:8px 0}.method td{white-space:normal}
+.method a{color:var(--teal)}
+#vmethod[hidden],#vmain[hidden]{display:none}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--mut);font-weight:600}
+.seq{font:13px/1.9 ui-monospace,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto}
+.seq .n{color:var(--mut);user-select:none}.seq .c{background:var(--hi)}.seq .m{background:var(--mu);color:var(--on);font-weight:700}
+.note{font-size:12px;color:var(--mut)}
+details summary{cursor:pointer;color:var(--acc);font-size:13px}
+.err{color:var(--err)}.warn{color:var(--orange);font-weight:600}.ok{color:var(--teal)}
+#vval[hidden]{display:none}#vval .sc{overflow-x:auto}#vval td.w{white-space:normal;min-width:180px}#vval .no{color:var(--orange)}#vval .mut{color:var(--mut)}#vval .bar{display:inline-block;height:9px;border-radius:3px;background:var(--orange);vertical-align:middle;margin-right:6px}#vval .bar.t{background:var(--teal)}#vval svg{width:100%;height:auto;display:block}#vval svg text{fill:var(--mut);font:9px system-ui,sans-serif}#vval p,#vval li{font-size:14px}#vval .lg{font-size:12px;color:var(--mut);margin-top:6px}#vval .lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 10px;vertical-align:-1px}
+.nav{display:flex;gap:4px;flex-wrap:wrap;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:3px}.nav button{background:transparent;border:0;color:var(--mut);padding:6px 12px;border-radius:7px;font-size:13.5px}.nav button:hover{box-shadow:none;color:var(--ink)}.nav button[aria-current="page"]{background:var(--teal);color:var(--on);font-weight:600}.top{flex-wrap:wrap}
+#v3d{width:100%;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px;touch-action:none;cursor:grab}#v3d:active{cursor:grabbing}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#F6F5F4;--card:#FFFFFF;--ink:#26292B;--mut:#5C6063;--line:#D5D3D1;--acc:#0E8C81;--hi:#F6DEC4;--mu:#D4531A;--teal:#0E8C81;--orange:#D4531A;--peach:#8A5A2B;--field:#ECEAE8;--on:#FFFFFF;--err:#B3261E;color-scheme:light}}
+:root[data-theme="light"]{--bg:#F6F5F4;--card:#FFFFFF;--ink:#26292B;--mut:#5C6063;--line:#D5D3D1;--acc:#0E8C81;--hi:#F6DEC4;--mu:#D4531A;--teal:#0E8C81;--orange:#D4531A;--peach:#8A5A2B;--field:#ECEAE8;--on:#FFFFFF;--err:#B3261E;color-scheme:light}
+@media (max-width:640px){main{padding:14px 12px 36px}h1{font-size:19px}.top{flex-direction:column;align-items:flex-start}.hr{width:100%}.nav{flex:1}.nav button{flex:1;padding:7px 6px;font-size:13px}.card{padding:12px}button{padding:9px 12px}textarea{min-height:100px}.tabs button{padding:9px 10px;font-size:13px}table{font-size:12.5px}.stat{flex-basis:calc(50% - 10px)}.row>*{max-width:100%}}
+.foot{max-width:980px;margin:0 auto;padding:16px 16px 28px;border-top:1px solid var(--line);color:var(--mut);font-size:12.5px}.foot p{margin:4px 0}
+.hr{display:flex;align-items:center;gap:10px}#thm{flex:none;width:40px;height:40px;padding:0;border-radius:50%;display:grid;place-items:center;line-height:0}#thm svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.brand{display:flex;align-items:center;gap:14px}.brand .logo{flex:none}.brand h1{font-size:28px;line-height:1.1;color:var(--orange)}.cap{margin:3px 0 0;color:var(--mut);font-size:17px;font-weight:600;line-height:1.2}@media (max-width:640px){.brand h1{font-size:24px}.cap{font-size:15px}.brand .logo{width:40px;height:40px}}.foot a{color:var(--teal)}
+.bdg{display:inline-block;padding:1px 9px;border-radius:10px;font-size:12px;font-weight:600;border:1px solid currentColor;cursor:help;white-space:nowrap}.bdg.h{color:var(--teal)}.bdg.m{color:var(--peach)}.bdg.l{color:var(--orange)}
+.cfd ul{margin:2px 0 8px;padding-left:20px;font-size:13.5px}.cfd li{margin:2px 0}.cfd p{font-size:14px}
+.seq .d{border-bottom:2px dotted var(--mut)}
+#tfa{min-height:90px}
+</style>
+</head>
+<body>
+<noscript><p style="padding:16px;text-align:center">SERpredict needs JavaScript to run. All calculations happen in your browser.</p></noscript>
+<main>
+<header class="top"><div class="brand"><svg width="48" height="48" class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#242627" stroke="#474B4E"/><polyline points="6,22 11,12 17,17 22,9 27,19" fill="none" stroke="#BDBBB9" stroke-width="1.6"/><circle cx="6" cy="22" r="3" fill="#2EC4B6"/><circle cx="11" cy="12" r="3.2" fill="#FD7B41"/><circle cx="17" cy="17" r="3.2" fill="#FD7B41"/><circle cx="22" cy="9" r="3.2" fill="#FD7B41"/><circle cx="27" cy="19" r="3" fill="#2EC4B6"/></svg><div><h1>SERpredict</h1><div class="cap">Surface Entropy Reduction</div></div></div><div class="hr"><nav class="nav" aria-label="Sections"><button class="alt" id="pbtn" type="button" aria-controls="vmain" aria-current="page">Predictor</button><button class="alt" id="mbtn" type="button" aria-controls="vmethod">How it works</button><button class="alt" id="vbtn" type="button" aria-controls="vval">Case study</button></nav><button class="alt" id="thm" type="button" aria-label="Switch theme" title="Switch theme"></button></div></header>
+<p class="sub">Find surface mutations (Lys, Glu, Gln to Ala) that improve crystallization.</p>
+
+<div id="vmain">
+<details class="card qs" open><summary>Quick start</summary>
+<ol><li>Paste a protein sequence, load a PDB, mmCIF or AlphaFold file, or fetch one by PDB ID or UniProt accession.</li>
+<li>Press <b>Predict SER sites</b>.</li>
+<li>Check the <b>recommended construct</b>, tick or untick clusters, then copy the FASTA to order your variants.</li></ol>
+<p class="note">Accepts FASTA or plain text (20 residues or more), PDB or mmCIF (choose a chain), and AlphaFold models (tick the pLDDT box).</p></details>
+<div class="card">
+<h2>Step 1: Your protein</h2>
+<textarea id="seq" placeholder="Paste a protein sequence or FASTA…" spellcheck="false"></textarea>
+<div class="row" style="align-items:center"><label style="margin:0;display:inline">Or load a structure (PDB or mmCIF):</label><input type="file" id="pdb" accept=".pdb,.ent,.txt,.cif,.mmcif"><select id="chain" style="width:auto" hidden></select><label style="margin:0;display:inline"><input type="checkbox" id="plddt"> B-factor is pLDDT (AlphaFold model)</label></div><div class="row" style="align-items:center"><label for="fid" style="margin:0;display:inline">Or fetch by ID:</label><input type="text" id="fid" placeholder="PDB ID (1A8O) or UniProt (P00698)" spellcheck="false" autocomplete="off" style="flex:1 1 220px;max-width:320px;padding:7px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)"><button class="alt" id="fgo" type="button">Fetch</button></div>
+<p class="note" id="fmsg">Fetching sends only the ID to RCSB (PDB entries) or AlphaFold DB (UniProt accessions). Your sequence stays in your browser.</p>
+<p class="note" id="pinfo"></p>
+<div class="row" style="align-items:flex-end"><div style="min-width:190px"><label>Mutate to</label><select id="to"><option value="A">Ala (standard)</option><option value="S">Ser</option><option value="T">Thr</option><option value="H">His</option><option value="Y">Tyr</option></select></div><button id="run">Predict SER sites</button><button class="alt" id="ex">Load example</button><button class="alt" id="clr">Clear</button></div>
+<p class="err" id="err"></p>
+<details id="adv" style="margin-top:12px"><summary>Advanced settings</summary>
+<h4 class="adv">Cluster search</h4>
+<div class="grid">
+<div><label>Cluster window (residues)</label><select id="win"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></div>
+<div><label>Score threshold: <span id="thv">0.50</span></label><input type="range" id="th" min="0.2" max="0.9" step="0.01" value="0.5"></div>
+<div><label>Max clusters to report</label><input type="number" id="maxc" value="6" min="1" max="20"></div>
+
+</div>
+<label style="margin-top:10px;display:block">Residues to avoid (never mutated)</label>
+<input type="text" id="avp" placeholder="e.g. 45, 112, 200-215, K78, C" spellcheck="false" autocomplete="off" style="width:100%;padding:7px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)">
+<p class="note">Positions (<code>45</code>), ranges (<code>200-215</code>), residue + position (<code>K78</code>) or a residue letter (<code>C</code>).</p>
+<p class="note" id="avn"></p>
+<label style="margin-top:10px;display:block"><input type="checkbox" id="apr" checked> Auto-protect interface and ligand residues (structure input only)</label>
+<p class="note">Residues whose side chain is within 4.5 Å of another chain, or within 5.0 Å of a ligand or metal ion, are never mutated. Untick this if your file holds several copies only because of crystal packing.</p>
+<p class="note" id="apn"></p>
+<h4 class="adv">Improve the prediction</h4>
+<details style="margin-top:12px"><summary>Surface accessibility (optional): paste RSA values</summary>
+<p class="note">One value per residue (0–1 or 0–100 %), matching the sequence length. Empty = predicted from the sequence.</p>
+<textarea id="rsa" style="min-height:60px"></textarea></details>
+<details style="margin-top:12px"><summary>Conservation filter (optional): paste homologous sequences</summary>
+<p class="note">FASTA, aligned or unaligned. Positions at or above the cutoff are protected. Use 10 or more homologs.</p>
+<textarea id="hom" placeholder="&gt;homolog_1&#10;MKV…&#10;&gt;homolog_2&#10;…" spellcheck="false" style="min-height:90px"></textarea>
+<div class="row" style="align-items:center"><label style="margin:0;display:inline">Or load a FASTA file:</label><input type="file" id="homf" accept=".fa,.fasta,.faa,.aln,.txt"></div>
+<div class="grid"><div><label>Use of conservation</label><select id="cmode"><option value="ex" selected>Exclude conserved positions</option><option value="dw">Down-weight (score × (1 − conservation))</option><option value="off">Show only, do not filter</option></select></div>
+<div><label>Conservation cutoff: <span id="ccv">0.60</span></label><input type="range" id="cc" min="0.3" max="0.95" step="0.01" value="0.6"></div></div>
+<p class="note" id="cinfo"></p></details>
+<h4 class="adv">Compare with other methods (for reference only)</h4>
+<details style="margin-top:12px"><summary>SERp-style comparison settings</summary>
+<label style="margin-top:8px;display:block"><input type="checkbox" id="sp"> Show SERp-style results in an extra tab (published rules, approximated)</label>
+<div class="grid"><div><label>Entropy weight</label><input type="number" id="ew" value="1" step="0.1"></div><div><label>Sec. structure weight</label><input type="number" id="sw" value="1" step="0.1"></div><div><label>Conservation weight</label><input type="number" id="cw" value="0.5" step="0.1"></div><div><label>Min. residue score</label><input type="number" id="ec" value="0" step="0.05"></div></div>
+<label style="margin-top:8px">Secondary structure string (H/E/C per residue, e.g. from PSIPRED). Empty = crude built-in estimate.</label><textarea id="ss" style="min-height:44px"></textarea>
+<label style="margin-top:8px">Conservation score per residue, −1 to +1 (replacement level minus conservation level; optional, computed from your homologs if left empty)</label><textarea id="cv" style="min-height:44px"></textarea>
+<label style="margin-top:8px">Side-chain entropy scale (editable; paste the published table here if you have it)</label><textarea id="es" style="min-height:44px">K:1,Q:0.9,E:0.85,R:0.8,M:0.6,D:0.5,N:0.45,L:0.4,I:0.4,H:0.4,F:0.3,Y:0.3,S:0.3,T:0.25,W:0.25,C:0.25,V:0.2,A:0,G:0,P:0</textarea>
+<p class="note">Press Predict after changing these.</p></details>
+<details style="margin-top:12px"><summary>OpenSERp-style comparison settings</summary>
+<label style="margin-top:8px;display:block"><input type="checkbox" id="op"> Show OpenSERp-style results in an extra tab (uses RSA and pLDDT from a loaded structure, otherwise a sequence-only estimate)</label>
+<div class="grid"><div><label>Max mutations per cluster</label><input type="number" id="omm" value="3" min="2" max="4"></div><div><label>Max gap between mutations</label><input type="number" id="omg" value="1" min="0" max="3"></div><div><label>Exclude N-terminal residues (1 to N)</label><input type="number" id="otn" value="0" min="0"></div><div><label>Min relative SASA</label><input type="number" id="osa" value="0.35" step="0.05"></div><div><label>Min pLDDT</label><input type="number" id="opl" value="70" step="5"></div></div>
+<label style="margin-top:8px">Exclude positions (comma-separated)</label><input type="text" id="oex" placeholder="e.g. 45, 112, 115" style="width:100%;padding:7px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)">
+<p class="note">Press Predict after changing these.</p></details>
+</details>
+</div>
+
+<div id="out" hidden>
+<div class="card" id="rec"><h2>Step 2: Recommended construct</h2>
+<p id="muts"></p>
+<p class="lead">The ticked clusters combined in one protein. Tick one at a time for single-cluster variants.</p>
+<p id="chk" class="note"></p>
+<textarea id="fa" readonly style="min-height:90px"></textarea>
+<div class="row"><button id="dlf">Download FASTA</button><button id="dlm">Download mutation table (CSV)</button></div>
+<div class="row" style="margin-top:8px"><button class="alt" id="cp">Copy FASTA</button><button class="alt" id="csv">Download cluster table (CSV)</button></div>
+<p class="note" id="dlmsg"></p>
+<div id="hintbox" hidden><h3 class="mini">Things to check for this construct</h3><ul id="hints"></ul></div>
+<details class="next" open style="margin-top:12px"><summary>What to do next</summary>
+<ol><li>Order two or three variants (best cluster alone, second alone, both).</li>
+<li>Test expression and solubility, then screen next to the wild type.</li>
+<li>Avoid active-site and interface residues. If Ala fails, try Ser, Thr, His or Tyr.</li>
+<li>Open <b>Construct checks</b>: flexible tails and tags can stop crystals forming, so also try a trimmed version.</li></ol></details>
+<p class="disc">Heuristic shortlist, not a guarantee or benchmarked prediction.</p></div>
+<h2 style="margin:22px 0 8px">Explore and adjust</h2>
+<details class="guide" style="margin-bottom:12px"><summary>How to read the results</summary>
+<ul class="legend"><li><b>Score:</b> relative cluster ranking in this run, not a probability.</li>
+<li><b>Check:</b> a possible reason Ala may hurt (salt bridge, H-bonds, conserved or buried).</li>
+<li><b>RSA</b> 0 (buried) to 1 (exposed); <b>Cons.</b> 0 to 1; <b>pLDDT</b> below 70 is down-weighted.</li>
+<li><b>Confidence:</b> High, Medium or Low from how much evidence supports the cluster (hover a badge, or open the list under the table). Not a probability of success.</li></ul></details>
+
+<div class="tabs" role="tablist" id="tabs" aria-label="Results">
+<button role="tab" id="tb1" data-t="t1" aria-selected="true" aria-controls="t1">Clusters<span class="cnt" id="c1">0</span></button>
+<button role="tab" id="tb2" data-t="t2" aria-selected="false" aria-controls="t2" tabindex="-1">Fine-tune sites<span class="cnt" id="c2">0</span></button>
+<button role="tab" id="tb5" data-t="t5" aria-selected="false" aria-controls="t5" tabindex="-1">Mutation table<span class="cnt" id="c5">0</span></button>
+<button role="tab" id="tb4" data-t="t4" aria-selected="false" aria-controls="t4" tabindex="-1">Sequence view</button>
+<button role="tab" id="tb7" data-t="t7" aria-selected="false" aria-controls="t7" tabindex="-1">Construct checks<span class="cnt" id="c7">0</span></button>
+<button role="tab" id="tb3" data-t="t3" aria-selected="false" aria-controls="t3" tabindex="-1" hidden>SERp / OpenSERp</button>
+<button role="tab" id="tb6" data-t="t6" aria-selected="false" aria-controls="t6" tabindex="-1" hidden>3D view</button>
+</div>
+<div class="panel" id="t1" role="tabpanel" aria-labelledby="tb1">
+<p class="lead">Tick the clusters to mutate. Cluster 1 scores best.</p>
+
+<div class="card"><h2>Ranked clusters</h2><div class="scroll"><table id="tbl"></table></div>
+<p class="note">Confidence shows how well supported a cluster is. It is not a probability of crystals.</p>
+<details class="cfd"><summary>Why each confidence level</summary><div id="cfx"></div></details>
+</div>
+<div class="card"><h2>Cluster score profile</h2><div class="scroll"><svg id="plot" viewBox="0 0 900 190" width="100%" role="img" aria-label="Per-residue SER cluster score"></svg></div>
+<p class="note">Bars: best cluster score per residue. Dashed line: threshold. Shaded: clusters. Grey band: flexible ends (see Construct checks).</p></div>
+<div class="card"><h2>Summary</h2><div class="stats" id="stats"></div></div>
+</div>
+<div class="panel" id="t2" role="tabpanel" aria-labelledby="tb2" hidden>
+<p class="note" id="alp">No mutation sites are proposed yet. Lower the score threshold under Advanced settings and predict again.</p>
+<div class="card" id="alc" hidden><h2>Alternative mutations</h2>
+<p class="lead">Sites marked <b>Check</b> may be better with another residue or left as wild type.</p>
+
+<div class="scroll"><table id="altbl"></table></div>
+<div class="row"><button class="alt" id="apa">Use top alternative at flagged sites</button><button class="alt" id="alr">Reset all to default</button></div>
+<p class="note">Percentages: drop in side-chain entropy vs the wild type. "seen": fraction of homologs with that residue.</p></div>
+</div>
+<div class="panel" id="t6" role="tabpanel" aria-labelledby="tb6" hidden>
+<p class="lead">Orange: mutations in ticked clusters. Teal rings: unticked clusters. Drag to rotate, scroll to zoom.</p>
+<div class="card"><div class="row" style="align-items:center"><label style="margin:0;display:inline">Colour trace by <select id="v3k" style="width:auto"><option value="u">plain</option><option value="e">exposure (blue buried, pale exposed)</option><option value="p">pLDDT / B-factor</option></select></label><label style="margin:0;display:inline"><input type="checkbox" id="v3c"> Other residues in ticked clusters</label><label style="margin:0;display:inline"><input type="checkbox" id="v3l" checked> Labels</label></div>
+<canvas id="v3d" role="img" aria-label="3D C-alpha trace of the loaded structure with predicted mutation sites highlighted"></canvas>
+<p class="note" id="v3i"></p></div></div>
+<div class="panel" id="t5" role="tabpanel" aria-labelledby="tb5" hidden>
+<p class="lead">One row per mutation in the construct above.</p>
+<div class="card"><div class="scroll"><table id="mtbl"></table></div>
+<div class="row"><button id="dlm2">Download mutation table (CSV)</button><button class="alt" id="dlr">Download all-residue table (CSV)</button></div>
+<p class="note" id="mtn"></p>
+</div></div>
+<div class="panel" id="t7" role="tabpanel" aria-labelledby="tb7" hidden>
+<p class="lead">Flexible ends, tags, long loose loops and exposed cysteines can all get in the way of crystals. Trimming is a separate experiment from SER, so test trimmed and full-length constructs side by side.</p>
+<div class="card"><h2>Flexible regions and tags</h2><div class="scroll"><table id="cbt"></table></div><p class="note" id="cbn"></p></div>
+<div class="card"><h2>Surface cysteines</h2><div class="scroll"><table id="cyt"></table></div><p class="note" id="cyn"></p></div>
+<div class="card"><h2>Trimmed construct</h2>
+<div class="row" style="align-items:center;margin-top:0"><label style="margin:0;display:inline"><input type="checkbox" id="tn"> Trim the N-terminal region</label><label style="margin:0;display:inline"><input type="checkbox" id="tc"> Trim the C-terminal region</label></div>
+<p class="note" id="cbi"></p>
+<textarea id="tfa" readonly></textarea>
+<div class="row"><button id="tdl">Download trimmed FASTA</button><button class="alt" id="tcp">Copy trimmed FASTA</button></div>
+<p class="note" id="cbm"></p>
+<p class="note">Selected mutations are kept where they fall inside the trimmed range. When cloning, add a start Met or your vector's tag as needed.</p></div>
+</div>
+<div class="panel" id="t3" role="tabpanel" aria-labelledby="tb3" hidden>
+<p class="lead">For reference only. These do not change the construct.</p>
+<div class="card" id="spc" hidden><h2>SERp output (for comparison)</h2><div class="scroll"><table id="sptbl"></table></div><p class="note" id="spn"></p><details><summary>Per-residue score details</summary><div class="scroll" style="max-height:320px;overflow:auto"><table id="spd"></table></div></details></div>
+<div class="card" id="opc" hidden><h2>OpenSERp output</h2><div class="scroll"><table id="optbl"></table></div><p class="note" id="opn"></p></div>
+</div>
+<div class="panel" id="t4" role="tabpanel" aria-labelledby="tb4" hidden>
+<p class="lead">Your protein with the clusters shaded and the mutated residues highlighted.</p>
+<div class="card"><h2>Sequence view</h2><div class="seq" id="sv"></div>
+<p class="note"><span style="background:var(--hi);padding:0 4px">cluster</span> <span style="background:var(--mu);color:var(--on);padding:0 4px">mutated residue</span> <span style="border-bottom:2px dotted var(--mut);padding:0 4px">flexible end</span> Line numbers count from 1; mutation names use PDB numbering when a structure is loaded.</p></div>
+
+</div>
+</div>
+
+</div>
+<div id="vmethod" hidden>
+<div class="card method">
+<h2>How it works</h2>
+<p>A heuristic for finding <b>surface entropy reduction (SER)</b> sites: clusters of exposed, high-entropy residues (Lys, Glu, Gln, also Arg and Met) proposed for mutation to Ala or another small residue. Based on Derewenda (2004) and SERp (Goldschmidt et al., 2007), not an exact copy. Everything runs in your browser; nothing is uploaded. The optional Fetch by ID box sends only the ID you type to RCSB or AlphaFold DB.</p>
+
+<h3>Scoring</h3>
+<ul>
+<li><b>Entropy</b> (Lys = 1): Lys 1.00, Arg 0.91, Gln 0.84, Glu 0.80, Met 0.80; Ala, Gly and Pro 0. High entropy is 0.70 or more.</li>
+<li><b>Exposure:</b> min(1, RSA / 0.4) from a structure or pasted RSA. Sequence only: Kyte–Doolittle hydropathy over 7 residues, a crude estimate. Exposed means 0.35 or more.</li>
+<li><b>Residue score</b> = entropy × exposure × terminus weight (first and last 8 residues down-weighted; pLDDT below 70 × 0.3; conservation can zero or scale it).</li>
+</ul>
+
+<h3>Clusters</h3>
+<p>A window of 2 to 5 residues (default 3) slides along the sequence and needs enough high-entropy, exposed residues. Window score = mean residue score × fraction eligible × 1.6. Windows below your threshold are dropped, the rest are ranked and made non-overlapping, with at most 3 sites per cluster. The two best clusters are ticked by default.</p>
+
+<h3>Structure input</h3>
+<p>PDB or mmCIF, first model, author residue numbering. Fetch by ID downloads a PDB entry from RCSB (PDB format, or mmCIF if there is no PDB file) or the AlphaFold DB model for a UniProt accession. Accessibility is computed in the browser (Shrake–Rupley, 1.4 Å probe) and divided by the maximum for each residue type (Tien et al., 2013). Other chains count as neighbours. For AlphaFold models tick the pLDDT box.</p>
+
+<h3>Conservation filter (optional)</h3>
+<p>Homologs are aligned to the query (Smith–Waterman, BLOSUM62) unless already aligned, and weighted (Henikoff). Conservation = (1 − Shannon entropy / log<sub>2</sub> 20) × non-gap fraction, from 0 (variable) to 1 (invariant). Positions at or above the cutoff are excluded, down-weighted or only shown. Use 10 or more diverse homologs.</p>
+
+<h3>Alternative mutations</h3>
+<p>Each site is checked for a salt bridge (within 4.0 Å), two or more side-chain hydrogen bonds (within 3.4 Å), a conserved column (0.5 or more) or partial burial (RSA below 0.3). Alternatives that lower entropy are ranked by entropy drop, BLOSUM62, homolog frequency, charge preservation and a β-strand bonus. The weights are heuristic. Conservative swaps such as Lys→Arg weaken the SER effect.</p>
+
+<h3>Interface and ligand protection</h3>
+<p>With a structure loaded, any residue whose side chain lies within 4.5 Å of another chain, or within 5.0 Å of a ligand or metal ion, is excluded from mutation (tick box under Advanced settings). Water and common crystallization additives (glycerol, PEG, sulfate and similar) are ignored. Nucleic acid chains count as partners. If the file holds several copies of the protein only because of crystal packing, some of these contacts are not biological; untick the box to include them.</p>
+
+<h3>Cluster confidence</h3>
+<p>Each cluster gets High, Medium or Low from a simple tally. Exposure from a 3D structure +2, or from RSA you supplied +1. Mean pLDDT of 80 or more +1, below 70 −2. At least 10 homologs +1. Two or more mutable sites +1, one −1, none −2. Each site flagged in Fine-tune sites −1 (at most −2). No contact with other chains or ligands +1, contact within the window −1. Inside a flexible terminal region −2, or within 8 residues of a terminus −1. A total of 3 or more is High, 1 to 2 Medium, 0 or less Low. It says how well supported a cluster is, not how likely it is to crystallize. The weights are heuristic and not benchmarked.</p>
+
+<h3>Construct ends</h3>
+<p>Flexible terminal regions of 8 residues or more are found from the best evidence available. For AlphaFold models: pLDDT below 70. For other structures: residues that are exposed (RSA 0.4 or more) with 7 or fewer Cα neighbours within 10 Å. Otherwise a sequence-only estimate: the mean of a disorder-propensity scale (TOP-IDP, Campen et al., 2008; values rounded) over 15 residues, above 0.15. Internal flexible segments of 12 residues or more, and common tags and protease sites in the first or last 40 residues, are listed too. These are starting points; trimming is a separate experiment from SER.</p>
+
+<h3>Surface cysteines</h3>
+<p>A cysteine counts as exposed at RSA 0.25 or more (from a structure or RSA you supplied), or at a predicted exposure of 0.35 or more from the sequence alone. It counts as part of a disulfide when its sulfur lies within 2.5 Å of another cysteine sulfur. Disulfide, conserved (0.5 or more) and ligand- or metal-adjacent cysteines are left alone because they may be functional. Free exposed cysteines can oxidize and link molecules together, which can cause aggregation or mixed species. Options are Cys to Ser or Ala, or a reducing agent such as TCEP or DTT. They are listed only and never added to the construct.</p>
+
+<h3>Comparison and checks</h3>
+<ul>
+<li><b>SERp- and OpenSERp-style</b> predictions are approximations, for reference only. Compare ranks and overlap, not scores.</li>
+<li><b>Mutant checks:</b> pI and net charge at pH 7.4 (change of more than 3 is flagged) and new N-glycosylation sequons.</li>
+</ul>
+
+<h3>Limitations</h3>
+<p>A shortlist, not a prediction of crystallization. The weights are approximate and not benchmarked. Avoid active-site, ligand-binding and interface residues, and test several clusters in parallel.</p>
+
+<h3>References</h3>
+<ul>
+<li>Derewenda ZS (2004) <i>Structure</i> 12:529–535.</li>
+<li>Goldschmidt L, Cooper DR, Derewenda ZS, Eisenberg D (2007) <i>Protein Sci</i> 16:1569–1576.</li>
+<li>Cooper DR et al. (2007) <i>Acta Cryst D</i> 63:636–645.</li>
+<li>Campen A et al. (2008) <i>Protein Pept Lett</i> 15:956–963.</li>
+<li>Shrake A, Rupley JA (1973) <i>J Mol Biol</i> 79:351–371.</li>
+<li>Tien MZ et al. (2013) <i>PLoS ONE</i> 8:e80635.</li>
+<li>Also: Kyte and Doolittle (1982); Smith and Waterman (1981); Henikoff and Henikoff (1992, 1994).</li>
+</ul>
+</div>
+</div>
+
+<div id="vval" hidden>
+<div class="card"><h2>Case study: RhoGDIα</h2><p>Do the tool’s top sites match the SER mutations reported for human RhoGDIα (204 residues)? This is one protein and the authors chose similar sites, so it shows consistency, not accuracy.</p></div>
+
+<div class="stats" style="margin-bottom:16px">
+<div class="stat"><b>12 / 12</b><span>mutant constructs gave crystal hits (wild type: 0 / 2)</span></div>
+<div class="stat"><b>4 / 4</b><span>top predicted clusters contain a reported mutation site</span></div>
+<div class="stat"><b>7 / 10</b><span>of the top 10 candidates were mutated in the literature (3.5 expected by chance, p = 0.011)</span></div>
+<div class="stat"><b>0.72</b><span>AUC, reported vs untested K/R/Q/E/M sites (n = 13 vs 24); lysines only: 0.50</span></div>
+<div class="stat"><b>−0.32</b><span>Spearman, mean site score vs hit count (n = 12, not significant)</span></div>
+</div>
+
+<div class="card"><h2>1. Predicted residue profile (residues 67–204)</h2>
+<div id="vprof"></div>
+<div class="lg"><i style="background:var(--teal);opacity:.25"></i>predicted cluster (window 3)<i style="background:var(--orange)"></i>site mutated in a reported construct<i style="background:var(--mut);opacity:.5"></i>other residues</div>
+<p class="note">Residues 1–66 were excluded (disordered, absent from the NΔ66 constructs).</p></div>
+
+<div class="card"><h2>2. Reported mutation sites vs prediction</h2>
+<div class="sc"><table id="vt1"><thead><tr><th>Site</th><th>Score</th><th>Rank / 37 candidates</th><th>In a predicted cluster</th><th>Reported in</th></tr></thead><tbody></tbody></table></div>
+<p class="note">Candidates: K, R, Q, E and M at residues 67–204 (37). Window 3, threshold 0.30.</p></div>
+
+<div class="card"><h2>3. Constructs: crystal hits vs predicted site score</h2>
+<div class="sc"><table id="vt2"><thead><tr><th>Background</th><th>Mutations</th><th>Hits (screens I + II)</th><th>Mean site score</th><th>Outcome</th></tr></thead><tbody></tbody></table></div>
+<p class="note">Hits: conditions giving crystals in Crystal Screens I and II. Mean site score: average score of the mutated residues.</p></div>
+
+<div class="card"><h2>4. Findings</h2>
+<ul>
+<li><b class="ok">SER works here:</b> both wild types gave no hits and all 12 mutants gave at least one.</li>
+<li><b class="ok">Sites match:</b> 7 of the top 10 candidates were mutated in the literature (p = 0.011), and each of the four top clusters contains a reported site. In three of the four structures solved in [2], the new crystal contacts form at the mutated sites.</li>
+<li><b class="no">Hit count is not predicted:</b> K105A gave the most single-mutant hits (6) but scores last of the 37 candidates. Truncation matters too: K98,99,105A gave 1 hit in NΔ23 and 13 in NΔ66.</li>
+<li><b class="no">Spaced sites are split:</b> K135/K138/K141 and K98/K99/K105 are not grouped by a contiguous window.</li>
+</ul></div>
+
+<div class="card"><h2>5. Method and limitations</h2>
+<ul>
+<li>Sequence-only run of this page’s predictor (mutate to Ala, window 3). A structure would likely change K105 and K113.</li>
+<li>The authors chose Lys/Glu clusters, as SER predicts, so agreement is not prospective accuracy. “Other” sites are untested, not failures.</li>
+<li>12 constructs from one protein; hit counts are from the tables supplied. RCSB gives 2.60 Å for 1FT0. PDB entries: 1RHO, 1KMT, 2JHU, 2JHX, 1FSO, 1FST, 1FT0, 1FT3, 1QVY.</li>
+</ul></div>
+<div class="card"><h2>References</h2>
+<ol>
+<li>Derewenda ZS (2004). Rational protein crystallization by mutational surface engineering. <i>Structure</i> 12, 529–535. <a href="https://doi.org/10.1016/j.str.2004.03.008" style="color:var(--teal)">doi:10.1016/j.str.2004.03.008</a></li>
+<li>Longenecker KL, Garrard SM, Sheffield PJ, Derewenda ZS (2001). Protein crystallization by rational mutagenesis of surface residues: Lys to Ala mutations promote crystallization of RhoGDI. <i>Acta Cryst. D</i> 57, 679–688. (NΔ23 and NΔ66 Lys→Ala constructs; 1FST, 1FSO, 1FT0, 1FT3)</li>
+<li>Mateja A, Devedjiev Y, Krowarsch D, Longenecker K, Dauter Z, Otlewski J, Derewenda ZS (2002). The impact of Glu→Ala and Glu→Asp mutations on the crystallization properties of RhoGDI: the structure of RhoGDI at 1.3 Å resolution. <i>Acta Cryst. D</i> 58, 1983–1991. <a href="https://doi.org/10.1107/s090744490201394x" style="color:var(--teal)">doi:10.1107/s090744490201394x</a> (1KMT)</li>
+<li>Czepas J, Devedjiev Y, Krowarsch D, Derewenda U, Otlewski J, Derewenda ZS (2004). The impact of Lys→Arg surface mutations on the crystallization of the globular domain of RhoGDI. <i>Acta Cryst. D</i> 60, 275–280. <a href="https://doi.org/10.1107/S0907444903026271" style="color:var(--teal)">doi:10.1107/S0907444903026271</a> (1QVY)</li>
+</ol>
+<p class="note">Hit counts and construct details are from tables supplied by the study author, not re-extracted from these papers.</p></div>
+</div>
+</main>
+<footer class="foot"><p><a href="https://moleq.github.io/">← Back to MoleQ</a></p><p>A heuristic shortlist, not benchmarked against crystallization outcomes. Based on Derewenda (2004) <i>Structure</i> 12:529–535 and Goldschmidt et al. (2007) <i>Protein Sci</i> 16:1569–1576; please cite the original papers when reporting designed constructs.</p></footer>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+// approximate relative side-chain conformational entropy (kcal/mol scale, normalised below)
+var ENT={K:2.2,R:2.0,Q:1.85,E:1.75,M:1.75,D:1.0,N:1.0,L:0.9,I:0.9,S:0.7,T:0.6,V:0.5,H:0.9,F:0.7,Y:0.7,W:0.6,C:0.6,A:0,G:0,P:0};
+var EMAX=2.2;
+var KD={A:1.8,R:-4.5,N:-3.5,D:-3.5,C:2.5,Q:-3.5,E:-3.5,G:-0.4,H:-3.2,I:4.5,L:3.8,K:-3.9,M:1.9,F:2.8,P:-1.6,S:-0.8,T:-0.7,W:-0.9,Y:-1.3,V:4.2};
+var HIGH=0.7;
+var EX="KVFGRCELAAAMKRHGLDNYRGYSLGNWVCAAKFESNFNTQATNRNTDGSTDYGILQINSRWWCNDGRTPGSRNLCNIPCSALLSSDITASVNCAKKIVSDGNGMNAWVAWRNRCKGTDVQAWIRGCRL";
+var state={seq:"",cl:[],name:"query"};
+var S={map:null,pl:null,pdb:null,fname:"",res:null,chain:"",cons:null,cmode:"ex",ccut:0.6,ck:"",cv:null};
+
+
+// ---- BLOSUM62, local alignment and conservation from homologs
+var AAO="ARNDCQEGHILKMFPSTWYV",IX=[],BM="4 -1 -2 -2 0 -1 -1 0 -2 -1 -1 -1 -1 -2 -1 1 0 -3 -2 0 -1 5 0 -2 -3 1 0 -2 0 -3 -2 2 -1 -3 -2 -1 -1 -3 -2 -3 -2 0 6 1 -3 0 0 0 1 -3 -3 0 -2 -3 -2 1 0 -4 -2 -3 -2 -2 1 6 -3 0 2 -1 -1 -3 -4 -1 -3 -3 -1 0 -1 -4 -3 -3 0 -3 -3 -3 9 -3 -4 -3 -3 -1 -1 -3 -1 -2 -3 -1 -1 -2 -2 -1 -1 1 0 0 -3 5 2 -2 0 -3 -2 1 0 -3 -1 0 -1 -2 -1 -2 -1 0 0 2 -4 2 5 -2 0 -3 -3 1 -2 -3 -1 0 -1 -3 -2 -2 0 -2 0 -1 -3 -2 -2 6 -2 -4 -4 -2 -3 -3 -2 0 -2 -2 -3 -3 -2 0 1 -1 -3 0 0 -2 8 -3 -3 -1 -2 -1 -2 -1 -2 -2 2 -3 -1 -3 -3 -3 -1 -3 -3 -4 -3 4 2 -3 1 0 -3 -2 -1 -3 -1 3 -1 -2 -3 -4 -1 -2 -3 -4 -3 2 4 -2 2 0 -3 -2 -1 -2 -1 1 -1 2 0 -1 -3 1 1 -2 -1 -3 -2 5 -1 -3 -1 0 -1 -3 -2 -2 -1 -1 -2 -3 -1 0 -2 -3 -2 1 2 -1 5 0 -2 -1 -1 -1 -1 1 -2 -3 -3 -3 -2 -3 -3 -3 -1 0 0 -3 0 6 -4 -2 -2 1 3 -1 -1 -2 -2 -1 -3 -1 -1 -2 -2 -3 -3 -1 -2 -4 7 -1 -1 -4 -3 -2 1 -1 1 0 -1 0 0 0 -1 -2 -2 0 -1 -2 -1 4 1 -3 -2 -2 0 -1 0 -1 -1 -1 -1 -2 -2 -1 -1 -1 -1 -2 -1 1 5 -2 -2 0 -3 -3 -4 -4 -2 -2 -3 -2 -2 -3 -2 -3 -1 1 -4 -3 -2 11 2 -3 -2 -2 -2 -3 -2 -1 -2 -3 2 -1 -1 -2 -1 3 -3 -2 -2 2 7 -1 0 -3 -3 -3 -1 -2 -2 -3 -3 3 1 -2 1 -1 -2 -2 0 -3 -1 4".split(" ").map(Number);
+(function(){var i;for(i=0;i<128;i++)IX[i]=-1;for(i=0;i<20;i++)IX[AAO.charCodeAt(i)]=i})();
+function bs(a,b){var x=IX[a.charCodeAt(0)],y=IX[b.charCodeAt(0)];return x<0||y<0?-1:BM[x*20+y]}
+function swAlign(q,h){var n=q.length,m=h.length,W=m+1,H=new Int16Array((n+1)*W),D=new Uint8Array((n+1)*W),best=0,bi=0,bj=0,i,j,GAP=-6,qi=[],hi=[];
+ for(i=0;i<n;i++)qi.push(IX[q.charCodeAt(i)]);for(j=0;j<m;j++)hi.push(IX[h.charCodeAt(j)]);
+ for(i=1;i<=n;i++){var a=qi[i-1];for(j=1;j<=m;j++){var b=hi[j-1],sc=(a>=0&&b>=0)?BM[a*20+b]:-1,
+   d=H[(i-1)*W+j-1]+sc,u=H[(i-1)*W+j]+GAP,l=H[i*W+j-1]+GAP,v=0,t=0;
+  if(d>v){v=d;t=1}if(u>v){v=u;t=2}if(l>v){v=l;t=3}
+  H[i*W+j]=v;D[i*W+j]=t;if(v>best){best=v;bi=i;bj=j}}}
+ var map=new Array(n).fill(""),i2=bi,j2=bj,ali=0,idn=0;
+ while(i2>0&&j2>0&&D[i2*W+j2]){var t2=D[i2*W+j2];if(t2===1){map[i2-1]=h[j2-1];ali++;if(h[j2-1]===q[i2-1])idn++;i2--;j2--}else if(t2===2)i2--;else j2--}
+ return{map:map,ali:ali,idn:idn}}
+function parseFa(t){var recs=[],cur=null;
+ t.split(/\r?\n/).forEach(function(l){l=l.trim();if(!l)return;
+  if(l[0]===">"){cur={name:l.slice(1).trim().split(/\s+/)[0]||"seq",raw:""};recs.push(cur)}
+  else{if(!cur){cur={name:"seq1",raw:""};recs.push(cur)}cur.raw+=l.toUpperCase().replace(/[^A-Z\-.]/g,"")}});
+ recs.forEach(function(r){r.seq=r.raw.replace(/[^A-Z]/g,"")});
+ return recs.filter(function(r){return r.seq.length>=10})}
+function consCalc(q,txt){var recs=parseFa(txt);if(!recs.length)return null;
+ var n=q.length,rows=[],skipped=0,i,j,c,msa=false,ref=-1;
+ var eq=recs.every(function(r){return r.raw.length===recs[0].raw.length})&&recs.some(function(r){return /[-.]/.test(r.raw)});
+ if(eq)recs.forEach(function(r,k){if(ref<0&&r.seq===q)ref=k});
+ if(eq&&ref>=0){msa=true;var rr=recs[ref].raw,L=rr.length;
+  recs.forEach(function(r,k){if(k===ref)return;var row=new Array(n).fill(""),qi=0,ali=0,idn=0;
+   for(c=0;c<L;c++){if(rr.charCodeAt(c)>64){var ch=r.raw[c];if(r.raw.charCodeAt(c)>64){row[qi]=ch;ali++;if(ch===rr[c])idn++}qi++}}
+   if(ali>=20&&idn/ali>=0.2)rows.push(row);else skipped++})}
+ else{var cnt=0;recs.forEach(function(r){if(r.seq===q)return;if(cnt>=300){skipped++;return}cnt++;
+  var a=swAlign(q,r.seq);if(a.ali>=20&&a.idn/a.ali>=0.2)rows.push(a.map);else skipped++})}
+ if(!rows.length)return null;
+ rows.unshift(q.split(""));
+ var R=rows.length,w=new Array(R).fill(0),ws=0;
+ for(i=0;i<n;i++){var cc={},k=0;
+  for(j=0;j<R;j++){var a1=rows[j][i];if(a1){if(!cc[a1]){cc[a1]=0;k++}cc[a1]++}}
+  for(j=0;j<R;j++){var a2=rows[j][i];if(a2)w[j]+=1/(k*cc[a2])}}
+ w.forEach(function(x){ws+=x});w=w.map(function(x){return x/ws});
+ var C=[],fr=[],lam=2,lg=Math.log(20)/Math.LN2;
+ for(i=0;i<n;i++){var f=new Float32Array(20),W=0,N=0,x;
+  for(j=0;j<R;j++){var a3=rows[j][i];if(a3){N++;x=IX[a3.charCodeAt(0)];if(x>=0){f[x]+=w[j];W+=w[j]}}}
+  var Hh=0;
+  if(W>0){for(x=0;x<20;x++){var p=(f[x]/W*N+lam/20)/(N+lam);Hh-=p*Math.log(p)/Math.LN2;f[x]=f[x]/W}
+   C.push(Math.max(0,1-Hh/lg)*Math.min(1,W))}else C.push(0);
+  fr.push(f)}
+ return{C:C,fr:fr,nseq:R-1,skipped:skipped,msa:msa}}
+function okc(i){return !(S.av&&S.av[i])&&!(S.cons&&S.cmode==="ex"&&S.cons.C[i]>=S.ccut)}
+function parseAvoid(seq,txt){var n=seq.length,av=new Array(n).fill(false),idx={},j,bad=[],cnt=0,miss=[],mism=[];
+ for(j=0;j<n;j++)idx[num(j)]=j;
+ txt.toUpperCase().split(/[\s,;]+/).forEach(function(t){if(!t)return;var m;
+  if(/^[A-Z]$/.test(t)){if(!/[ACDEFGHIKLMNPQRSTVWY]/.test(t)){bad.push(t);return}for(j=0;j<n;j++)if(seq[j]===t)av[j]=true;return}
+  m=t.match(/^([A-Z])?(\d+)(?:[-\u2013](\d+))?$/);if(!m){bad.push(t);return}
+  var a=+m[2],b=m[3]?+m[3]:a;if(b<a){var z=a;a=b;b=z}
+  for(var k=a;k<=b;k++){j=idx[k];if(j===undefined){if(!m[3])miss.push(k);continue}
+   if(m[1]&&!m[3]&&seq[j]!==m[1]){mism.push(m[1]+k+" (sequence has "+seq[j]+")");continue}
+   av[j]=true}});
+ for(j=0;j<n;j++)if(av[j])cnt++;
+ var msg=[];if(cnt)msg.push(cnt+" residue"+(cnt>1?"s":"")+" will be avoided.");
+ if(bad.length)msg.push("Not understood and ignored: "+bad.join(", ")+".");
+ if(miss.length)msg.push("Not in the sequence: "+miss.join(", ")+".");
+ if(mism.length)msg.push("Identity mismatch, ignored: "+mism.join(", ")+".");
+ return{av:cnt?av:null,cnt:cnt,msg:msg.join(" ")}}
+function okm(i){return okp(i)&&okc(i)}
+
+// ---- alternative mutations
+var CHG={K:1,R:1,E:-1,D:-1},GRP={K:["NZ"],R:["NE","NH1","NH2"],E:["OE1","OE2"],D:["OD1","OD2"]},BBA={N:1,CA:1,C:1,O:1,OXT:1};
+function mres(j){var a=state.alt&&state.alt[j];return a||state.to}
+function lab(r,c){return r.aa+r.num+(c!==S.chain?"("+c+")":"")}
+function contacts(j){var P=S.pdb,r=S.res[j],cid=S.chain,ri=P.ch[cid].indexOf(r),sb=[],hb=[],g=GRP[r.aa]||[],
+ sc=r.at.filter(function(a){return !BBA[a[5]]&&(a[6]==="N"||a[6]==="O")});
+ P.ord.forEach(function(c){P.ch[c].forEach(function(r2,k){if(r2===r)return;if(c===cid&&Math.abs(k-ri)<=1)return;
+  var g2=GRP[r2.aa]||[],best=9,sbd=9;
+  sc.forEach(function(a){r2.at.forEach(function(b){if(b[6]!=="N"&&b[6]!=="O")return;
+   var dx=a[0]-b[0];if(dx>4||dx<-4)return;var dy=a[1]-b[1],dz=a[2]-b[2],d=Math.sqrt(dx*dx+dy*dy+dz*dz);
+   if(d<3.4&&d<best)best=d;
+   if(d<4&&CHG[r.aa]&&CHG[r2.aa]===-CHG[r.aa]&&g.indexOf(a[5])>=0&&g2.indexOf(b[5])>=0&&d<sbd)sbd=d})});
+  if(sbd<9)sb.push({l:lab(r2,c)+" "+sbd.toFixed(1)+" Å",d:sbd});else if(best<9)hb.push({l:lab(r2,c),d:best})})});
+ var by=function(a,b){return a.d-b.d},lt=function(x){return x.l};
+ return{sb:sb.sort(by).map(lt),hb:hb.sort(by).map(lt)}}
+function rsaN(j){var a=state.rsaArr;if(!a)return null;var v=a[j];if(max100(a))v/=100;return Math.min(1,v)}
+function siteCtx(j){var s=state.seq,n=s.length,wt=s[j],cx={reasons:[],flag:false,sb:false,strand:false},q;
+ if(S.res&&S.res[j]&&S.pdb){var ct=contacts(j);
+  if(ct.sb.length){cx.sb=true;cx.reasons.push("salt bridge with "+ct.sb.slice(0,2).join(", "))}
+  if(ct.hb.length>=2)cx.reasons.push(ct.hb.length+" side-chain H-bonds ("+ct.hb.slice(0,3).join(", ")+")")}
+ else if(CHG[wt]){var o=[];[-4,-3,3,4].forEach(function(d){q=j+d;if(q>=0&&q<n&&CHG[s[q]]===-CHG[wt])o.push(s[q]+num(q))});
+  if(o.length)cx.reasons.push("possible i±3/4 salt bridge with "+o.slice(0,2).join(", ")+" (sequence-based guess)")}
+ if(S.cons&&S.cons.C[j]>=0.5)cx.reasons.push("conserved column ("+S.cons.C[j].toFixed(2)+")");
+ var rs=rsaN(j);if(rs!==null&&rs<0.3)cx.reasons.push("partly buried (RSA "+rs.toFixed(2)+")");
+ var a=0,b=0,c=0;for(q=Math.max(0,j-3);q<=Math.min(n-1,j+3);q++){a+=PA[s[q]]||1;b+=PB[s[q]]||1;c++}
+ cx.strand=b/c>1.1&&b/c>a/c+0.1;cx.flag=cx.reasons.length>0;return cx}
+function altList(j,cx){var wt=state.seq[j],fr=S.cons?S.cons.fr[j]:null,seen={},out=[],base="ASTVNDHYQERK".split(""),k;
+ if(fr)for(k=0;k<20;k++)if(fr[k]>=0.1&&"GPC".indexOf(AAO[k])<0)base.push(AAO[k]);
+ base.forEach(function(x){if(seen[x]||x===wt||x===state.to)return;seen[x]=1;
+  var dE=((ENT[wt]||0)-(ENT[x]||0))/EMAX;if(dE<=0.02)return;
+  var fo=fr?fr[IX[x.charCodeAt(0)]]:0,b=Math.max(-0.5,Math.min(1,bs(wt,x)/4)),sc=dE+0.5*b+fo,cw=CHG[wt]||0,c2=CHG[x]||0;
+  if(cw){if(c2===cw)sc+=cx.sb?0.8:0.3;else if(c2===-cw)sc-=0.8;else if(cx.sb)sc-=0.5}
+  if(cx.strand&&"VTY".indexOf(x)>=0)sc+=0.15;
+  out.push({x:x,dE:dE,fo:fo,sc:sc})});
+ out.sort(function(a,b){return b.sc-a.sc});return out}
+function altOut(){var s=state,card=$("alc"),sites=[];
+ s.cl.forEach(function(c){c.sites.forEach(function(j){sites.push({j:j,c:c})})});
+ if(!sites.length){card.hidden=true;return}
+ var h="<tr><th title=\"Cluster number\">Cluster</th><th title=\"Residue and position\">Site</th>"+(s.cons?"<th title=\"Conservation from your homologs, 0 to 1\">Cons.</th>":"")+"<th title=\"Check lists possible reasons this residue may be risky to mutate\">Default ("+s.to+")</th><th title=\"Other residues, best first. The percentage is the drop in side-chain entropy.\">Alternatives (ranked)</th><th title=\"Choose the residue used in the construct\">Use</th></tr>";
+ sites.forEach(function(x){var j=x.j,wt=s.seq[j],cx=siteCtx(j),al=altList(j,cx),cur=s.alt[j]||s.to,opts=[s.to],seen={};seen[s.to]=1;
+  al.slice(0,5).forEach(function(a){if(!seen[a.x]){seen[a.x]=1;opts.push(a.x)}});
+  if(cur!=="-"&&!seen[cur])opts.push(cur);opts.push("-");
+  var top=al.slice(0,3).map(function(a){return a.x+" (−"+Math.round(a.dE*100)+"%"+(a.fo>=0.05?", seen "+Math.round(a.fo*100)+"%":"")+")"}).join(" · ")||"none that lower entropy";
+  h+="<tr><td>"+x.c.id+"</td><td>"+wt+num(j)+"</td>"+(s.cons?"<td>"+s.cons.C[j].toFixed(2)+"</td>":"")+
+   '<td style="white-space:normal;min-width:240px">'+(cx.flag?'<span class="warn">Check:</span> '+cx.reasons.join("; "):'<span class="ok">No issue found</span>')+(s.cons&&s.cons.fr[j][IX[s.to.charCodeAt(0)]]>=0.1?" <span class=\"ok\">("+s.to+" seen in "+Math.round(s.cons.fr[j][IX[s.to.charCodeAt(0)]]*100)+"% of homologs)</span>":"")+"</td><td>"+top+'</td><td><select data-j="'+j+'" style="width:auto">'+
+   opts.map(function(o){return'<option value="'+o+'"'+(o===cur?" selected":"")+">"+(o==="-"?"keep "+wt:wt+num(j)+o)+"</option>"}).join("")+"</select></td></tr>"});
+ $("altbl").innerHTML=h;
+ [].forEach.call($("altbl").querySelectorAll("select"),function(el){el.onchange=function(){state.alt[+el.dataset.j]=el.value;render()}});
+ card.hidden=false}
+
+function showView(id){var V={vmain:"pbtn",vmethod:"mbtn",vval:"vbtn"};Object.keys(V).forEach(function(k){var on=k===id;$(k).hidden=!on;if(on)$(V[k]).setAttribute("aria-current","page");else $(V[k]).removeAttribute("aria-current")});try{window.scrollTo(0,0)}catch(x){}}
+$("pbtn").onclick=function(){showView("vmain")};
+$("mbtn").onclick=function(){showView("vmethod")};
+$("vbtn").onclick=function(){showView("vval")};
+function effTheme(){var a=document.documentElement.getAttribute("data-theme");return a||(window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}
+var SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+function thIcon(t){var b=$("thm");b.innerHTML=t==="light"?MOON:SUN;var l=t==="light"?"Switch to dark theme":"Switch to light theme";b.setAttribute("aria-label",l);b.title=l}
+function setTheme(t){document.documentElement.setAttribute("data-theme",t);try{localStorage.setItem("serTheme",t)}catch(e){}thIcon(t);v3draw()}
+$("thm").onclick=function(){setTheme(effTheme()==="light"?"dark":"light")};
+thIcon(effTheme());
+function showTab(id,focus){["t1","t2","t3","t4","t5","t6","t7"].forEach(function(t){var on=t===id;$(t).hidden=!on;var b=$("tb"+t.slice(1));b.setAttribute("aria-selected",on);b.tabIndex=on?0:-1;if(on&&focus)b.focus();});if(id==="t6")v3draw()}
+function tabVis(){var s=state,ns=0;s.cl.forEach(function(c){ns+=c.sites.length});
+ $("c1").textContent=s.cl.length;$("c2").textContent=ns;
+ $("alp").hidden=!$("alc").hidden;
+ var has=!!(S.res&&S.pdb);$("tb6").hidden=!has;if(!has&&!$("t6").hidden)showTab("t1");
+ var nocmp=$("spc").hidden&&$("opc").hidden;$("tb3").hidden=nocmp;if(nocmp&&!$("t3").hidden)showTab("t1")}
+[].forEach.call($("tabs").querySelectorAll("button"),function(b,i,all){b.onclick=function(){showTab(b.dataset.t)};
+ b.onkeydown=function(e){var k=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0;if(!k)return;e.preventDefault();var vs=[].filter.call(all,function(x){return !x.hidden}),vi=vs.indexOf(b);showTab(vs[(vi+k+vs.length)%vs.length].dataset.t,true)}});
+
+function clean(t){var name="query",lines=t.split(/\r?\n/),s=[];
+ lines.forEach(function(l){if(l[0]===">"){name=l.slice(1).trim().split(/\s+/)[0]||"query"}else s.push(l)});
+ return{name:name,seq:s.join("").toUpperCase().replace(/[^A-Z]/g,"")}}
+
+function surface(seq,rsa){var n=seq.length,sf=[],i,j;
+ if(rsa){for(i=0;i<n;i++){var v=rsa[i];if(max100(rsa))v/=100;sf.push(Math.min(1,v/0.4))}return sf}
+ for(i=0;i<n;i++){var s=0,c=0;for(j=i-3;j<=i+3;j++)if(j>=0&&j<n){s+=KD[seq[j]]||0;c++}
+  var avg=s/c;sf.push(1/(1+Math.exp(avg+0.3)))}
+ return sf}
+function max100(a){return Math.max.apply(null,a)>1.5}
+
+function predict(){
+ var err=$("err");err.textContent="";
+ var p=clean($("seq").value),seq=p.seq,n=seq.length;
+ if(($("seq").value.match(/^\s*>/gm)||[]).length>1){err.textContent="Several FASTA records were found. Paste one protein at a time.";return}
+ if(n<20){err.textContent="Please enter a protein sequence of at least 20 residues.";return}
+ var bad=seq.replace(/[ACDEFGHIKLMNPQRSTVWY]/g,"");
+ if(bad.length>n*0.1){err.textContent="That does not look like a protein sequence.";return}
+ var rsa=null,rt=$("rsa").value.trim();
+ if(rt){rsa=rt.split(/[\s,;]+/).map(Number);if(rsa.length!==n||rsa.some(isNaN)){err.textContent="RSA list has "+rsa.length+" values but the sequence has "+n+" residues.";return}}
+ var w=+$("win").value,th=+$("th").value,maxc=Math.max(1,+$("maxc").value||6),to=$("to").value;
+ var cons=null,cmode=$("cmode").value,ccut=+$("cc").value,ht=$("hom").value.trim();
+ if(ht){var ck=seq+"|"+ht;if(S.ck===ck)cons=S.cv;else{cons=consCalc(seq,ht);S.ck=ck;S.cv=cons}
+  $("cinfo").textContent=cons?cons.nseq+" homologs used ("+(cons.msa?"your alignment":"aligned locally to the query")+")"+(cons.skipped?", "+cons.skipped+" skipped (under 20 aligned residues or under 20% identity)":"")+(cons.nseq<10?". Fewer than 10 homologs, so treat conservation scores with caution":"")+".":"No usable homolog sequences found (need FASTA records of at least 10 residues that align to the query with at least 20% identity)."}
+ else $("cinfo").textContent="";
+ S.cons=cons;S.cmode=cmode;S.ccut=ccut;
+ var avr=parseAvoid(seq,$("avp").value),auN=0,apn="";
+ if(S.res&&S.auto&&S.res.length===n){if($("apr").checked){var av2=avr.av||new Array(n).fill(false);S.auto.f.forEach(function(f,q){if(f&&!av2[q]){av2[q]=true;auN++}});if(auN)avr.av=av2;apn=S.auto.msg}else apn="Auto-protection is switched off."}
+ $("apn").textContent=apn;S.av=avr.av;$("avn").textContent=avr.msg;var fx=ends(seq,rsa);
+ var sf=surface(seq,rsa),e=[],r=[],i,j;
+ for(i=0;i<n;i++){e.push((ENT[seq[i]]||0)/EMAX);var t=Math.min(i,n-1-i);var tw=t<8?0.5+0.5*t/8:1;if(!okp(i))tw*=0.3;if(S.av&&S.av[i])tw=0;if(cons){var cC=cons.C[i];if(cmode==="ex"&&cC>=ccut)tw=0;else if(cmode==="dw")tw*=1-cC}r.push(e[i]*sf[i]*tw)}
+ var ws=[],need=Math.max(2,Math.ceil(w*0.6));
+ for(i=0;i+w<=n;i++){var sum=0,nh=0;for(j=i;j<i+w;j++){sum+=r[j];if(e[j]>=HIGH&&sf[j]>=0.35&&okm(j))nh++}
+  ws.push({s:i,score:nh>=need?(sum/w)*(nh/w)*1.6:0,nh:nh})}
+ var cand=ws.filter(function(x){return x.score>=th}).sort(function(a,b){return b.score-a.score});
+ var used=new Array(n).fill(false),cl=[];
+ cand.forEach(function(c){if(cl.length>=maxc)return;for(j=c.s;j<c.s+w;j++)if(used[j])return;
+  for(j=c.s;j<c.s+w;j++)used[j]=true;
+  var sites=[];for(j=c.s;j<c.s+w;j++)if(e[j]>=HIGH&&sf[j]>=0.35&&okm(j)&&sites.length<3&&seq[j]!==to)sites.push(j);
+  cl.push({id:cl.length+1,start:c.s,end:c.s+w-1,score:c.score,sites:sites,on:cl.length<2})});
+ cl.forEach(function(c){c.tl=(fx.nt&&c.start<=fx.nt[1])?"N":(fx.ct&&c.end>=fx.ct[0])?"C":""});
+ var prof=new Array(n).fill(0);
+ ws.forEach(function(x){for(j=x.s;j<x.s+w;j++)if(x.score>prof[j])prof[j]=x.score});
+ var pa=(state.seq===seq&&state.to===to&&state.alt)?state.alt:{};
+ state={seq:seq,cl:cl,name:p.name,prof:prof,th:th,to:to,w:w,e:e,sf:sf,rsa:!!rsa,rsaArr:rsa,r:r,cons:cons,cmode:cmode,ccut:ccut,alt:pa,avN:avr.cnt,auN:auN,fx:fx};
+ render()}
+
+function render(){var q0=document.querySelector(".qs");if(q0)q0.open=false;
+ var s=state,n=s.seq.length,cl=s.cl;$("out").hidden=false;
+ var hi=0,k;for(k=0;k<n;k++)if(s.e[k]>=HIGH)hi++;
+ var surfHi=0;for(k=0;k<n;k++)if(s.e[k]>=HIGH&&s.sf[k]>=0.35)surfHi++;
+ var sa=[[n,"residues"],[hi,"K / R / Q / E / M"],[surfHi,"exposed high-entropy"],[cl.length,"clusters found"]];
+ if(s.cons){sa.push([s.cons.nseq,"homologs used"]);if(s.cmode!=="off"){var pc=0;for(k=0;k<n;k++)if(s.e[k]>=HIGH&&s.cons.C[k]>=s.ccut)pc++;sa.push([pc,s.cmode==="ex"?"conserved sites protected":"high-entropy sites conserved"])}}
+ $("stats").innerHTML=sa
+  .map(function(a){return '<div class="stat"><b>'+a[0]+'</b><span>'+a[1]+'</span></div>'}).join("")+
+  (s.rsa?'':'<div class="stat"><b style="font-size:14px">Predicted</b><span>surface from sequence</span></div>');
+ // plot
+ var W=900,H=190,L=34,B=24,T=10,pw=W-L-8,ph=H-B-T,bw=pw/n,svg="",ymax=Math.max(1,Math.max.apply(null,s.prof)*1.1);
+ function X(i){return L+i*bw}function Y(v){return T+ph-(v/ymax)*ph}
+ if(s.fx.nt)svg+='<rect x="'+X(0)+'" y="'+T+'" width="'+(bw*(s.fx.nt[1]+1))+'" height="'+ph+'" fill="var(--line)" opacity=".55"/>';
+ if(s.fx.ct)svg+='<rect x="'+X(s.fx.ct[0])+'" y="'+T+'" width="'+(bw*(n-s.fx.ct[0]))+'" height="'+ph+'" fill="var(--line)" opacity=".55"/>';
+ cl.forEach(function(c){svg+='<rect x="'+X(c.start)+'" y="'+T+'" width="'+(bw*(c.end-c.start+1))+'" height="'+ph+'" fill="var(--hi)" opacity=".7"/>'});
+ for(k=0;k<n;k++)if(s.prof[k]>0)svg+='<rect x="'+X(k)+'" y="'+Y(s.prof[k])+'" width="'+Math.max(bw,0.8)+'" height="'+(T+ph-Y(s.prof[k]))+'" fill="var(--acc)"/>';
+ if(s.cons){var cp=[];for(k=0;k<n;k++)cp.push((X(k)+bw/2).toFixed(1)+","+(T+ph-s.cons.C[k]*ph).toFixed(1));svg+='<polyline points="'+cp.join(" ")+'" fill="none" stroke="var(--peach)" stroke-width="1" opacity=".85"/>'}
+ svg+='<line x1="'+L+'" x2="'+(W-8)+'" y1="'+Y(s.th)+'" y2="'+Y(s.th)+'" stroke="var(--mut)" stroke-dasharray="4 3"/>';
+ svg+='<line x1="'+L+'" x2="'+(W-8)+'" y1="'+(T+ph)+'" y2="'+(T+ph)+'" stroke="var(--line)"/>';
+ var step=n>300?100:n>120?50:20;
+ for(k=0;k<=n;k+=step){svg+='<text x="'+X(k)+'" y="'+(H-6)+'" font-size="11" fill="var(--mut)" text-anchor="middle">'+k+'</text>'}
+ [0,0.5,1].forEach(function(v){if(v<=ymax)svg+='<text x="'+(L-4)+'" y="'+(Y(v)+4)+'" font-size="11" fill="var(--mut)" text-anchor="end">'+v+'</text>'});
+ $("plot").innerHTML=svg;
+ // table
+ var th='<tr><th></th><th title="1 = best score">Rank</th><th title="Residue range of the cluster">Residues</th><th title="Sequence of the cluster">Segment</th><th title="Relative cluster score. Higher is better; not a probability.">Score</th><th title="How well supported the cluster is. Hover a badge for the reasons. Not a probability of success.">Confidence</th><th title="Mutations suggested in this cluster">Proposed mutations</th></tr>';
+ if(!cl.length)th+='<tr><td colspan="7">No clusters passed the threshold. Try lowering it or changing the window.</td></tr>';
+ cl.forEach(function(c,ci){var seg=s.seq.slice(c.start,c.end+1);
+  th+='<tr><td><input type="checkbox" data-i="'+ci+'"'+(c.on?' checked':'')+'></td><td>'+c.id+'</td><td>'+num(c.start)+'–'+num(c.end)+'</td><td style="font-family:ui-monospace,monospace">'+seg+'</td><td>'+c.score.toFixed(2)+'</td><td>'+badge(c)+'</td><td>'+mutStr(c)+'</td></tr>'});
+ $("tbl").innerHTML=th;$("cfx").innerHTML=cfHtml();
+ [].forEach.call($("tbl").querySelectorAll("input"),function(b){b.onchange=function(){state.cl[+b.dataset.i].on=b.checked;view()}});cbOut();cysOut();serpOut();opOut();altOut();tabVis();
+ view()}
+
+function num(j){return S.map?S.map[j]:j+1}
+function mutStr(c){return c.sites.map(function(j){var m=mres(j);return m==="-"?null:state.seq[j]+num(j)+m}).filter(Boolean).join(" / ")||"none"}
+
+// ---- exports and mutation table
+function dl(name,text,type){var b=new Blob([text],{type:type||"text/plain"}),u=URL.createObjectURL(b),a=document.createElement("a");
+ a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},1500)}
+function csvq(v){v=v==null?"":String(v);return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function toCSV(cols,rows){return"\ufeff"+cols.join(",")+"\n"+rows.map(function(r){return cols.map(function(c){return csvq(r[c])}).join(",")}).join("\n")+"\n"}
+function fname(sfx){return(state.name||"query").replace(/[^\w.\-]+/g,"_")+"_SER_"+sfx}
+function say(t){$("dlmsg").textContent=t;$("mtn").textContent=t}
+function save(name,text,type,okMsg){try{dl(name,text,type);say(okMsg||"Saved "+name+". Check your downloads folder.")}
+ catch(x){say("Your browser blocked the download. Use Copy FASTA, or open this page in a normal browser tab.")}}
+var MCOLS=["protein","chain","cluster","position","seq_index","wt","mutant","mutation","rsa","plddt","conservation","entropy_rel","flags","context_wt","context_construct","cluster_score","cluster_confidence"];
+function mutRows(){var s=state,sel=[],mseq=s.seq.split("");
+ s.cl.forEach(function(c){if(!c.on)return;c.sites.forEach(function(j){var m=mres(j);if(m==="-")return;mseq[j]=m;sel.push({c:c,j:j,m:m})})});
+ var mstr=mseq.join(""),cx=function(t,j){return t.slice(Math.max(0,j-3),j)+"["+t[j]+"]"+t.slice(j+1,j+4)};
+ return sel.sort(function(a,b){return a.j-b.j}).map(function(x){var j=x.j,wt=s.seq[j],k=siteCtx(j),rs=rsaN(j);
+  return{protein:s.name,chain:S.res?S.chain:"",cluster:x.c.id,position:num(j),seq_index:j+1,wt:wt,mutant:x.m,mutation:wt+num(j)+x.m,
+   rsa:rs===null?"":rs.toFixed(2),plddt:(S.pl&&S.pl[j]!=null)?S.pl[j]:"",conservation:s.cons?s.cons.C[j].toFixed(2):"",
+   entropy_rel:s.e[j].toFixed(2),flags:k.reasons.join("; ")||"none",context_wt:cx(s.seq,j),context_construct:cx(mstr,j),cluster_score:x.c.score.toFixed(2),cluster_confidence:conf(x.c).lvl}})}
+function mutTable(){var rows=mutRows(),s=state,hasR=!!s.rsa,hasP=!!S.pl,hasC=!!s.cons;$("c5").textContent=rows.length;
+ var h="<tr><th>Mutation</th><th>Cluster</th>"+(S.res?"<th>Chain</th>":"")+"<th>Position</th>"+(hasR?"<th>RSA</th>":"")+(hasP?"<th>pLDDT</th>":"")+(hasC?"<th>Cons.</th>":"")+"<th>Check</th><th>Context (wild type)</th></tr>";
+ if(!rows.length)h+='<tr><td colspan="8">No mutations selected. Tick a cluster in the Clusters tab.</td></tr>';
+ rows.forEach(function(r){h+="<tr><td><b>"+r.mutation+"</b></td><td>"+r.cluster+"</td>"+(S.res?"<td>"+r.chain+"</td>":"")+"<td>"+r.position+"</td>"+(hasR?"<td>"+r.rsa+"</td>":"")+(hasP?"<td>"+r.plddt+"</td>":"")+(hasC?"<td>"+r.conservation+"</td>":"")+
+  '<td style="white-space:normal;min-width:160px">'+(r.flags==="none"?'<span class="ok">none</span>':'<span class="warn">'+r.flags+"</span>")+'</td><td style="font-family:ui-monospace,monospace">'+r.context_wt+"</td></tr>"});
+ $("mtbl").innerHTML=h}
+function dlMut(){var r=mutRows();if(!r.length){say("Tick at least one cluster first, so there are mutations to list.");return}
+ save(fname("mutations.csv"),toCSV(MCOLS,r),"text/csv")}
+function dlRes(){var s=state,n=s.seq.length,cid=[],site={},mm={},rows=[],i;
+ s.cl.forEach(function(c){for(i=c.start;i<=c.end;i++)cid[i]=c.id;c.sites.forEach(function(j){site[j]=1});if(c.on)c.sites.forEach(function(j){var m=mres(j);if(m!=="-")mm[j]=s.seq[j]+num(j)+m})});
+ for(i=0;i<n;i++){var rs=rsaN(i);rows.push({position:num(i),seq_index:i+1,chain:S.res?S.chain:"",residue:s.seq[i],entropy_rel:s.e[i].toFixed(2),exposure:s.sf[i].toFixed(2),
+  rsa:rs===null?"":rs.toFixed(2),plddt:(S.pl&&S.pl[i]!=null)?S.pl[i]:"",conservation:s.cons?s.cons.C[i].toFixed(2):"",residue_score:s.r[i].toFixed(3),
+  cluster_profile:s.prof[i].toFixed(3),cluster:cid[i]||"",candidate_site:site[i]?"yes":"",flexible_end:((s.fx.nt&&i<=s.fx.nt[1])||(s.fx.ct&&i>=s.fx.ct[0]))?"yes":"",surface_cys:(s.cys||[]).some(function(x){return x.j===i&&x.flag})?"yes":"",construct_mutation:mm[i]||""})}
+ save(fname("residues.csv"),toCSV(["position","seq_index","chain","residue","entropy_rel","exposure","rsa","plddt","conservation","residue_score","cluster_profile","cluster","candidate_site","flexible_end","surface_cys","construct_mutation"],rows),"text/csv")}
+function hints(){var s=state,L=[],sel=s.cl.filter(function(c){return c.on}),fl=0,tot=0;
+ if(!s.rsa)L.push("Exposure predicted from sequence; load a structure for better results.");
+ if(!s.cons)L.push("No homologs given; conservation not checked.");
+ if(s.avN)L.push(s.avN+" residue"+(s.avN>1?"s were":" was")+" excluded at your request.");
+ if(s.auN)L.push(s.auN+" residue"+(s.auN>1?"s":"")+" near other chains or ligands "+(s.auN>1?"were":"was")+" protected automatically.");
+ var low=sel.filter(function(c){return conf(c).lvl==="Low"}).length;
+ if(low)L.push(low+" selected cluster"+(low>1?"s have":" has")+" Low confidence; see the reasons under the cluster table.");
+ var eb=[];if(s.fx.nt)eb.push("N-terminal "+num(0)+"–"+num(s.fx.nt[1]));if(s.fx.ct)eb.push("C-terminal "+num(s.fx.ct[0])+"–"+num(s.seq.length-1));
+ if(eb.length)L.push("Possible flexible "+eb.join(" and ")+" region; see the Construct checks tab."+(sel.some(function(c){return c.tl})?" A selected cluster lies in it, so trimming would remove those mutations.":""));
+ var cf=(s.cys||[]).filter(function(x){return x.flag});
+ if(cf.length)L.push(cf.length+" cysteine"+(cf.length>1?"s":"")+" may be free and exposed ("+cf.slice(0,4).map(function(x){return"C"+num(x.j)}).join(", ")+(cf.length>4?", …":"")+"); see the Construct checks tab.");
+ if(sel.length>3)L.push(sel.length+" clusters selected; consider testing them separately.");
+ sel.forEach(function(c){c.sites.forEach(function(j){var m=mres(j);if(m==="-")return;tot++;if(m===s.to&&siteCtx(j).flag)fl++})});
+ if(fl)L.push(fl+" of the "+tot+" selected sites "+(fl>1?"are":"is")+" flagged in Fine-tune sites; review before ordering.");
+ $("hints").innerHTML=L.map(function(x){return"<li>"+x+"</li>"}).join("");$("hintbox").hidden=!L.length}
+function view(){
+ var s=state,seq=s.seq.split(""),mut=seq.slice(),inC={},inM={},muts=[];
+ s.cl.forEach(function(c){for(var j=c.start;j<=c.end;j++)inC[j]=1;
+  if(c.on)c.sites.forEach(function(j){var m=mres(j);if(m==="-")return;inM[j]=1;mut[j]=m;muts.push(s.seq[j]+num(j)+m)})});
+ var inD={};[s.fx.nt,s.fx.ct].forEach(function(r){if(r)for(var q=r[0];q<=r[1];q++)inD[q]=1});
+ var out="",i,LN=50;
+ for(i=0;i<seq.length;i+=LN){var line=String(i+1);while(line.length<5)line=" "+line;out+='<span class="n">'+line+'  </span>';
+  for(var j=i;j<Math.min(i+LN,seq.length);j++){var ch=inM[j]?mut[j]:seq[j];
+   out+=inM[j]?'<span class="m'+(inD[j]?' d':'')+'">'+ch+'</span>':inC[j]?'<span class="c'+(inD[j]?' d':'')+'">'+ch+'</span>':inD[j]?'<span class="d">'+ch+'</span>':ch;
+   if((j+1)%10===0&&j+1<Math.min(i+LN,seq.length))out+=" "}
+  out+="\n"}
+ $("sv").innerHTML=out;
+ $("muts").textContent=muts.length?muts.length+" mutation"+(muts.length>1?"s":"")+": "+muts.join(", "):"No clusters selected.";
+ var m=mut.join("");$("chk").innerHTML=checks(s.seq,m,muts.length);var fa=">"+s.name+"_SER "+(muts.join("_")||"wt")+"\n";
+ for(i=0;i<m.length;i+=60)fa+=m.slice(i,i+60)+"\n";
+ $("fa").value=fa.trim();hints();mutTable();trimOut(m);if(!$("t6").hidden)v3draw()}
+
+var PA={E:1.51,M:1.45,A:1.42,L:1.21,K:1.16,F:1.13,Q:1.11,W:1.08,I:1.08,V:1.06,D:1.01,H:1,R:0.98,T:0.83,S:0.77,C:0.7,Y:0.69,N:0.67,P:0.57,G:0.57};
+var PB={V:1.7,I:1.6,Y:1.47,F:1.38,W:1.37,L:1.3,C:1.19,T:1.19,Q:1.1,M:1.05,R:0.93,N:0.89,H:0.87,A:0.83,S:0.75,G:0.75,K:0.74,P:0.55,D:0.54,E:0.37};
+function serpOut(){var card=$("spc");if(!$("sp").checked||!state.seq){card.hidden=true;return}
+ var s=state.seq,n=s.length,i,j,q,sc={};
+ $("es").value.split(",").forEach(function(p){var z=p.split(":");if(z.length===2&&!isNaN(+z[1]))sc[z[0].trim().toUpperCase()]=+z[1]});
+ var mx=Math.max.apply(null,Object.keys(sc).map(function(k){return sc[k]}))||1,en=[];
+ for(i=0;i<n;i++)en.push((sc[s[i]]||0)/mx);
+ var ssr=$("ss").value.toUpperCase().replace(/[^HEC]/g,""),ss=[],est=false;
+ if(ssr.length===n){for(i=0;i<n;i++)ss.push(ssr[i]==="C"?1:0);
+  for(i=0;i<n;){if(!ss[i]){i++;continue}j=i;while(j<n&&ss[j])j++;if(j-i<3)for(q=i;q<j;q++)ss[q]=0;i=j}}
+ else{est=true;for(i=0;i<n;i++){var a=0,b=0,ct=0;for(j=i-3;j<=i+3;j++)if(j>=0&&j<n){a+=PA[s[j]]||1;b+=PB[s[j]]||1;ct++}
+  ss.push(1/(1+Math.exp(6*(Math.max(a,b)/ct-1.1))))}}
+ var cvr=$("cv").value.trim().split(/[\s,;]+/).map(Number),
+  cvsrc=(cvr.length===n&&cvr.every(function(x){return !isNaN(x)}))?1:(state.cons?2:0),
+  cv=cvsrc===1?cvr:cvsrc===2?state.cons.C.map(function(c){return 1-2*c}):new Array(n).fill(0);
+ var ew=+$("ew").value,sw=+$("sw").value,cw=+$("cw").value,ec=+$("ec").value,rs=[];
+ for(i=0;i<n;i++){var ea=0,c2=0;for(j=i-1;j<=i+1;j++)if(j>=0&&j<n){ea+=en[j];c2++}ea/=c2;rs.push({ea:ea,ss:ss[i],cv:cv[i],sc:ew*ea+sw*ss[i]+cw*cv[i]})}
+ var MUT={K:1,E:1,Q:1},ws=[];
+ var mus=[];for(i=0;i<n;i++)if(MUT[s[i]]&&s[i]!==state.to&&rs[i].sc>=ec&&!(S.av&&S.av[i]))mus.push(i);
+ (function rec(ch,start){if(ch.length>=1){var okc=ch.length>=2||s[ch[0]-1]==="A"||s[ch[0]+1]==="A";
+   if(okc)ws.push({s:ch[0],e:ch[ch.length-1],sites:ch.slice(),score:ch.reduce(function(t,x){return t+rs[x].sc},0)})}
+  if(ch.length>=3)return;
+  for(var k=start;k<mus.length;k++){var last=ch[ch.length-1];if(ch.length&&mus[k]-last>2)break;if(ch.length&&mus[k]<=last)continue;rec(ch.concat(mus[k]),k+1)}})([],0);
+ ws.sort(function(x,y){return y.score-x.score});
+ var used={},out=[],maxc=Math.max(1,+$("maxc").value||6);
+ ws.forEach(function(x){if(out.length>=maxc)return;for(var z=x.s;z<=x.e;z++)if(used[z])return;for(z=x.s;z<=x.e;z++)used[z]=1;out.push(x)});
+ var mine={};state.cl.forEach(function(c){c.sites.forEach(function(j){mine[j]=1})});
+ var h="<tr><th>Rank</th><th>Mutations</th><th>Segment</th><th>Score</th><th>Entropy avg</th><th>Sec. str.</th><th>Conservation</th><th>In SERpredict?</th></tr>",ov=0;
+ out.forEach(function(x,r){var mu=x.sites.map(function(j){return s[j]+num(j)+state.to}).join(" / "),
+  av=function(f){return(x.sites.reduce(function(t,j){return t+rs[j][f]},0)/x.sites.length).toFixed(2)},
+  sh=x.sites.some(function(j){return mine[j]});if(sh)ov++;
+  h+="<tr><td>"+(r+1)+"</td><td>"+mu+'</td><td style="font-family:ui-monospace,monospace">'+s.slice(Math.max(0,x.s-1),x.e+2)+"</td><td>"+x.score.toFixed(2)+"</td><td>"+av("ea")+"</td><td>"+av("ss")+"</td><td>"+av("cv")+"</td><td>"+(sh?"yes":"no")+"</td></tr>"});
+ if(!out.length)h+='<tr><td colspan="8">No clusters found: SERp rules need K, E or Q residues within two positions of each other (or one next to an Ala).</td></tr>';
+ $("sptbl").innerHTML=h;
+ $("spn").textContent=ov+" of "+out.length+" SERp clusters share at least one site with SERpredict clusters. "+(est?"Secondary structure is a crude propensity estimate; paste PSIPRED output for a fairer comparison. ":"")+(cvsrc===2?"Conservation term computed from your homologs (1 − 2 × conservation). ":cvsrc===0?"No conservation data supplied, so that term is zero. ":"")+"Follows the published SERp rules (Goldschmidt et al. 2007): entropy averaged over 3 residues, loop score, conservation score, default weights 1 / 1 / 0.5, only K, E and Q mutable, up to 3 mutations per cluster with gaps of at most one residue. Not exact: the Pickett–Sternberg and Baud–Karlin entropy table, PSIPRED and PSI-BLAST outputs and the cluster score weights are not reproduced, so compare ranks rather than absolute scores.";
+ var d="<tr><th>Pos</th><th>AA</th><th>Entropy</th><th>Avg (3)</th><th>Sec. str.</th><th>Cons.</th><th>Score</th></tr>";
+ for(i=0;i<n;i++)d+="<tr><td>"+num(i)+"</td><td>"+s[i]+"</td><td>"+en[i].toFixed(2)+"</td><td>"+rs[i].ea.toFixed(2)+"</td><td>"+rs[i].ss.toFixed(2)+"</td><td>"+rs[i].cv.toFixed(2)+"</td><td>"+rs[i].sc.toFixed(2)+"</td></tr>";
+ $("spd").innerHTML=d;card.hidden=false}
+$("sp").onchange=function(){serpOut();tabVis()};
+var OE={K:1,E:0.88,Q:0.8,R:0.78,D:0.56,N:0.58,M:0.48,H:0.45,S:0.44,T:0.42,P:0.36,Y:0.32,W:0.28,F:0.22,L:0.2,I:0.18,V:0.17,C:0.14,G:0,A:0},MUT2={K:1,E:1,Q:1};
+function opOut(){var card=$("opc");if(!$("op").checked||!state.seq){card.hidden=true;return}
+ var s=state.seq,N=s.length,i,mm=+$("omm").value||3,mg=+$("omg").value,tn=+$("otn").value||0,msa=+$("osa").value,mpl=+$("opl").value,ex={};
+ $("oex").value.split(",").forEach(function(x){x=x.trim();if(/^\d+$/.test(x))ex[+x]=1});
+ var ra=state.rsaArr?state.rsaArr.map(function(v){return Math.min(1,max100(state.rsaArr)?v/100:v)}):null,st=!!ra,af=!!S.pl,w=[];
+ for(i=0;i<N;i++){var p=S.map?parseInt(S.map[i],10):i+1;if(isNaN(p))p=i+1;if(p>tn)w.push({aa:s[i],pos:p,ix:i,rs:ra?ra[i]:0,pl:S.pl?S.pl[i]:0})}
+ var n=w.length;if(!n){card.hidden=true;return}
+ var re=w.map(function(r){return OE[r.aa]||0}),sm=[];
+ for(i=0;i<n;i++){var l=i>0?re[i-1]:re[i],r2=i<n-1?re[i+1]:re[i];sm.push((l+re[i]+r2)/3)}
+ var LF={G:1,P:1,S:1,N:1,D:1},HF={E:1,A:1,L:1,M:1,Q:1,K:1,R:1,H:1},SF={V:1,I:1,Y:1,C:1,W:1,F:1,T:1};
+ w.forEach(function(r,i){if(st)r.sw=0.4+0.8*r.rs;else{var lc=0,hc=0,sc=0;for(var k=Math.max(0,i-2);k<Math.min(n,i+3);k++){var a=w[k].aa;if(LF[a])lc++;if(HF[a])hc++;if(SF[a])sc++}
+  r.sw=Math.min(1,Math.max(0.2,0.5+0.15*lc-0.06*Math.max(hc,sc)))}
+  r.mut=!!MUT2[r.aa]&&!ex[r.pos]&&okc(r.ix);if(r.mut&&st){if(r.rs<msa)r.mut=false;if(af&&r.pl<mpl)r.mut=false}});
+ var mi=[];w.forEach(function(r,i){if(r.mut)mi.push(i)});
+ var res=[];
+ if(mi.length){var cls=[],cur=[mi[0]];
+  for(i=1;i<mi.length;i++){var g=w[mi[i]].pos-w[cur[cur.length-1]].pos-1;if(g<=mg)cur.push(mi[i]);else{cls.push(cur);cur=[mi[i]]}}cls.push(cur);
+  cls.forEach(function(c){var subs=[];
+   if(c.length===1){var ix=c[0],nb=[];if(ix>0)nb.push(w[ix-1].aa);if(ix<n-1)nb.push(w[ix+1].aa);if(nb.some(function(a){return a==="A"||a==="G"}))subs.push([ix])}
+   else for(var a=0;a<c.length;a++)for(var L=2;L<=Math.min(mm,c.length-a);L++)subs.push(c.slice(a,a+L));
+   subs.forEach(function(sub){var eg=0,ss=0,sa=0,rsum=0,psum=0;
+    sub.forEach(function(x){eg+=OE[w[x].aa];ss+=sm[x];sa+=w[x].sw;rsum+=w[x].rs;psum+=w[x].pl});
+    var f=sub[0],la=sub[sub.length-1],sp=w[f].pos,ep=w[la].pos,span=ep-sp+1,intr=span-sub.length,pl=span;
+    if(f>0&&"AGST".indexOf(w[f-1].aa)>=0)pl++;if(la<n-1&&"AGST".indexOf(w[la+1].aa)>=0)pl++;
+    var raw=(0.65*eg+0.55*ss)*(0.75+0.45*sa/sub.length),cf=(1+0.12*(pl-sub.length))*Math.pow(0.85,intr);
+    res.push({m:sub.map(function(x){return w[x].aa+w[x].pos+"A"}).join("/"),score:Math.round(raw*cf*100)/100,span:sp+"-"+ep,k:sub.length,
+     ctx:w.slice(Math.max(0,f-2),Math.min(n,la+3)).map(function(r){return r.aa}).join(""),sasa:rsum/sub.length,pld:psum/sub.length})})})}
+ res.sort(function(x,y){return y.score-x.score});
+ var seen={};res=res.filter(function(x){if(seen[x.m])return false;seen[x.m]=1;return true});
+ var h="<tr><th>Rank</th><th>Construct</th><th>Score</th><th>Span</th><th>Mut.</th><th>Context</th>"+(st?"<th>Avg RSA</th>":"")+(st&&af?"<th>Avg pLDDT</th>":"")+"</tr>";
+ res.slice(0,25).forEach(function(x,r){h+="<tr><td>"+(r+1)+"</td><td>"+x.m+"</td><td>"+x.score.toFixed(2)+"</td><td>"+x.span+"</td><td>"+x.k+'</td><td style="font-family:ui-monospace,monospace">'+x.ctx+"</td>"+(st?"<td>"+x.sasa.toFixed(2)+"</td>":"")+(st&&af?"<td>"+x.pld.toFixed(1)+"</td>":"")+"</tr>"});
+ if(!res.length)h+='<tr><td colspan="8">No clusters met the criteria. Try a larger gap or lower RSA or pLDDT limits.</td></tr>';
+ $("optbl").innerHTML=h;
+ $("opn").textContent=res.length+" candidate constructs (top 25 shown, overlapping clusters are not merged, as in OpenSERp). "+(st?"Uses RSA"+(af?" and pLDDT":"")+" from the loaded structure. ":"Sequence-only mode: loop propensity from a local residue-class window. ")+"OpenSERp uses its own weights (0.65, 0.55, 0.12, 0.85) and entropy table, which are not published in the SERp paper (Goldschmidt et al., 2007).";
+ card.hidden=false}
+$("op").onchange=function(){opOut();tabVis()};
+function okp(i){return !S.pl||S.pl[i]>=70}
+var PKA={K:10.8,R:12.5,H:6.5,D:3.9,E:4.1,C:8.5,Y:10.1};
+function charge(s,pH){var c=1/(1+Math.pow(10,pH-8.6))-1/(1+Math.pow(10,3.6-pH));
+ for(var i=0;i<s.length;i++){var a=s[i];if(a==="K"||a==="R"||a==="H")c+=1/(1+Math.pow(10,pH-PKA[a]));else if(PKA[a])c-=1/(1+Math.pow(10,PKA[a]-pH))}return c}
+function pI(s){var lo=0,hi=14;for(var k=0;k<40;k++){var m=(lo+hi)/2;if(charge(s,m)>0)lo=m;else hi=m}return(lo+hi)/2}
+function sq(s){return(s.match(/N(?=[^P][ST])/g)||[]).length}
+function checks(w,m,n){if(!n)return"";var d=charge(m,7.4)-charge(w,7.4),ns=sq(m)-sq(w);
+ return"Checks: pI "+pI(w).toFixed(2)+" → "+pI(m).toFixed(2)+"; net charge at pH 7.4 changes by "+d.toFixed(1)+(Math.abs(d)>3?" (large shift, check solubility and buffer choice)":"")+(ns>0?"; <b>creates "+ns+" N-glycosylation sequon(s)</b> (relevant for eukaryotic expression)":"; no new N-glycosylation sequons")+"."}
+var T3={ALA:"A",ARG:"R",ASN:"N",ASP:"D",CYS:"C",GLN:"Q",GLU:"E",GLY:"G",HIS:"H",ILE:"I",LEU:"L",LYS:"K",MET:"M",PHE:"F",PRO:"P",SER:"S",THR:"T",TRP:"W",TYR:"Y",VAL:"V",MSE:"M"};
+var MAXA={A:129,R:274,N:195,D:193,C:167,Q:225,E:223,G:104,H:224,I:197,L:201,K:236,M:224,F:240,P:159,S:155,T:172,W:285,Y:263,V:174};
+var RAD={C:1.7,N:1.55,O:1.52,S:1.8};
+// ---- interface and ligand protection
+function protect(P,cid,res){var cs=5,g={},fl=new Array(res.length).fill(null),ni=0,nl=0,tot=0,pc={},pl={};
+ function put(a,t,id){var k=Math.floor(a[0]/cs)+","+Math.floor(a[1]/cs)+","+Math.floor(a[2]/cs);(g[k]=g[k]||[]).push({x:a[0],y:a[1],z:a[2],t:t,id:id})}
+ P.ord.forEach(function(c){if(c!==cid)P.ch[c].forEach(function(r){r.at.forEach(function(a){put(a,"c",c)})})});
+ (P.het||[]).forEach(function(a){put(a,"l",a[3])});
+ res.forEach(function(r,j){var cc={},ll={},hit=false;
+  r.at.forEach(function(a){if(BBA[a[5]])return;var cx=Math.floor(a[0]/cs),cy=Math.floor(a[1]/cs),cz=Math.floor(a[2]/cs),dx,dy,dz;
+   for(dx=-1;dx<=1;dx++)for(dy=-1;dy<=1;dy++)for(dz=-1;dz<=1;dz++){var cell=g[(cx+dx)+","+(cy+dy)+","+(cz+dz)];if(!cell)continue;
+    cell.forEach(function(b){var ex=a[0]-b.x,ey=a[1]-b.y,ez=a[2]-b.z,d2=ex*ex+ey*ey+ez*ez;
+     if(b.t==="c"&&d2<20.25){cc[b.id]=1;hit=true}else if(b.t==="l"&&d2<25){ll[b.id]=1;hit=true}})}});
+  if(hit){fl[j]={c:Object.keys(cc),l:Object.keys(ll)};tot++;if(fl[j].c.length){ni++;fl[j].c.forEach(function(x){pc[x]=1})}if(fl[j].l.length){nl++;fl[j].l.forEach(function(x){pl[x]=1})}}});
+ var parts=[],kc=Object.keys(pc),kl=Object.keys(pl),other=P.ord.length>1||!!(P.het&&P.het.length);
+ if(ni)parts.push(ni+" at interfaces with chain"+(kc.length>1?"s ":" ")+kc.join(", "));
+ if(nl)parts.push(nl+" near ligands or metals ("+kl.slice(0,6).join(", ")+(kl.length>6?", …":"")+")");
+ var msg=tot?"Auto-protected "+tot+" residue"+(tot>1?"s":"")+": "+parts.join("; ")+".":other?"Other chains or ligands are present, but none lie close to a side chain.":"No other chains or ligands in the file, so there is nothing to protect.";
+ return{f:fl,n:tot,msg:msg,scr:other}}
+
+// ---- construct ends: flexible termini, internal loops, tags
+var TOPI={W:-.884,F:-.697,Y:-.51,I:-.486,M:-.397,L:-.326,V:-.121,N:.007,C:.02,T:.059,A:.06,G:.166,R:.18,D:.192,H:.303,Q:.318,S:.341,K:.586,E:.736,P:.987};
+var TAGS=[["His-tag",/H{6,}/],["thrombin site",/LVPR[GA]S/],["TEV site",/ENLYFQ[GS]/],["FLAG tag",/DYKDDDDK/],["Strep-tag II",/WSHPQFEK/],["HA tag",/YPYDVPDYA/],["Myc tag",/EQKLISEEDL/]];
+function caOf(r){for(var q=0;q<r.at.length;q++)if(r.at[q][5]==="CA")return r.at[q];return null}
+function ends(seq,rsa){var n=seq.length,d=new Array(n).fill(false),i,j,mode,ev;
+ if(S.pl&&S.pl.length===n){mode="plddt";ev="pLDDT below 70";for(i=0;i<n;i++)d[i]=S.pl[i]<70}
+ else if(S.res&&S.res.length===n&&S.pdb){mode="structure";ev="exposed and poorly packed in the structure";
+  var all=[],p100=rsa&&max100(rsa);
+  S.pdb.ord.forEach(function(c){S.pdb.ch[c].forEach(function(r){var a=caOf(r);if(a)all.push(a)})});
+  for(i=0;i<n;i++){var a=caOf(S.res[i]);if(!a)continue;var cn=0;
+   for(j=0;j<all.length;j++){var b=all[j];if(b===a)continue;var dx=a[0]-b[0];if(dx>10||dx<-10)continue;var dy=a[1]-b[1],dz=a[2]-b[2];if(dx*dx+dy*dy+dz*dz<100)cn++}
+   var rv=rsa?(p100?rsa[i]/100:rsa[i]):1;d[i]=cn<=7&&rv>=0.4}}
+ else{mode="sequence";ev="disorder-prone composition (sequence only, approximate)";var sc=[];for(i=0;i<n;i++)sc.push(TOPI[seq[i]]||0);
+  for(i=0;i<n;i++){var lo=Math.max(0,i-7),hi=Math.min(n,i+8),t=0;for(j=lo;j<hi;j++)t+=sc[j];d[i]=t/(hi-lo)>0.15}}
+ var nt=null,ct=null,gap=0,end=-1;
+ for(i=0;i<n;i++){if(d[i]){end=i;gap=0}else if(++gap>1)break}
+ if(end+1>=8)nt=[0,end];
+ end=n;gap=0;for(i=n-1;i>=0;i--){if(d[i]){end=i;gap=0}else if(++gap>1)break}
+ if(n-end>=8)ct=[end,n-1];
+ var big=!!((nt&&nt[1]+1>n*0.5)||(ct&&n-ct[0]>n*0.5)||(nt&&ct&&nt[1]>=ct[0]));
+ if(big){nt=null;ct=null}
+ var loops=[];
+ if(!big){var st=-1,lo2=nt?nt[1]+1:0,hi2=ct?ct[0]-1:n-1;
+  for(i=lo2;i<=hi2+1;i++){var f=i<=hi2&&d[i];if(f&&st<0)st=i;else if(!f&&st>=0){if(i-st>=12)loops.push([st,i-1]);st=-1}}}
+ var tags=[];
+ TAGS.forEach(function(t){var re=new RegExp(t[1].source,"g"),m;while((m=re.exec(seq))){var s0=m.index,e0=s0+m[0].length-1;
+  if(s0<40)tags.push({n:t[0],s:s0,e:e0,w:"N"});else if(e0>=n-40)tags.push({n:t[0],s:s0,e:e0,w:"C"})}});
+ tags.sort(function(x,y){return x.s-y.s});
+ return{d:d,mode:mode,ev:ev,nt:nt,ct:ct,big:big,loops:loops,tags:tags}}
+
+// ---- cluster confidence
+function conf(c){var s=state,R=[],pts=0,n=s.seq.length,j;
+ function add(p,t){pts+=p;R.push([p,t])}
+ if(S.res&&s.rsa)add(2,"Exposure comes from a 3D structure");
+ else if(s.rsa)add(1,"Exposure comes from RSA values you supplied");
+ else add(0,"Exposure is predicted from the sequence only (crude)");
+ if(S.pl){var m=0,k=0;for(j=c.start;j<=c.end;j++)if(S.pl[j]!=null){m+=S.pl[j];k++}
+  if(k){m/=k;if(m>=80)add(1,"High model confidence (mean pLDDT "+m.toFixed(0)+")");else if(m>=70)add(0,"Moderate model confidence (mean pLDDT "+m.toFixed(0)+")");else add(-2,"Low model confidence (mean pLDDT "+m.toFixed(0)+")")}}
+ if(s.cons){if(s.cons.nseq>=10)add(1,"Conservation checked against "+s.cons.nseq+" homologs");else add(0,"Only "+s.cons.nseq+" homologs, fewer than the 10 advised")}
+ var ns=c.sites.filter(function(x){return mres(x)!=="-"}).length;
+ if(ns>=2)add(1,ns+" mutable sites in the cluster");else if(ns===1)add(-1,"Only one mutable site, so not a real cluster");else add(-2,"No mutable site left in this cluster");
+ var fl=0,gs=0;c.sites.forEach(function(x){if(mres(x)!==s.to)return;var rs=siteCtx(x).reasons;if(rs.some(function(t){return t.indexOf("sequence-based guess")<0}))fl++;else if(rs.length)gs++});
+ if(fl)add(-Math.min(2,fl),fl+" site"+(fl>1?"s":"")+" flagged in Fine-tune sites");
+ if(gs)add(0,gs+" site"+(gs>1?"s have":" has")+" only a sequence-based salt-bridge guess (not counted)");
+ if(S.res&&S.auto&&S.res.length===n&&$("apr").checked){var near=false;for(j=c.start;j<=c.end;j++)if(S.auto.f[j])near=true;
+  if(near)add(-1,"Residues in this window touch another chain or a ligand (those are excluded)");else if(S.auto.scr)add(1,"No contact with other chains or ligands")}
+ if(c.tl)add(-2,"Lies in a flexible "+c.tl+"-terminal region (see Construct checks)");
+ else if(c.start<8||c.end>n-9)add(-1,"Close to a terminus");
+ return{lvl:pts>=3?"High":pts>=1?"Medium":"Low",pts:pts,R:R}}
+function bcls(k){return k.lvl==="High"?"h":k.lvl==="Medium"?"m":"l"}
+function badge(c){var k=conf(c);c.cf=k;return'<span class="bdg '+bcls(k)+'" title="'+k.R.map(function(r){return(r[0]>0?"+":r[0]<0?"−":"")+Math.abs(r[0])+" "+r[1]}).join("; ")+'">'+k.lvl+'</span>'}
+function cfHtml(){return state.cl.map(function(c){var k=c.cf||conf(c);
+ return'<p style="margin:10px 0 2px"><b>Cluster '+c.id+'</b> <span class="bdg '+bcls(k)+'">'+k.lvl+'</span> <span class="note">'+(k.pts>0?"+":k.pts<0?"−":"")+Math.abs(k.pts)+' points</span></p><ul>'+
+ k.R.map(function(r){return'<li><b class="'+(r[0]>0?"ok":r[0]<0?"warn":"")+'">'+(r[0]>0?"+":r[0]<0?"−":"")+Math.abs(r[0])+'</b> '+r[1]+'</li>'}).join("")+'</ul>'}).join("")}
+
+// ---- surface cysteines
+function cysInfo(){var s=state,n=s.seq.length,out=[],j,sg=[];
+ if(S.res&&S.pdb&&S.res.length===n){S.pdb.ord.forEach(function(c){S.pdb.ch[c].forEach(function(r){if(r.aa==="C")r.at.forEach(function(a){if(a[5]==="SG")sg.push({a:a,r:r})})})})}
+ for(j=0;j<n;j++){if(s.seq[j]!=="C")continue;
+  var rs=rsaN(j),ex=rs!==null?rs>=0.25:s.sf[j]>=0.35,ds=false,me=null;
+  if(sg.length&&S.res[j]){sg.forEach(function(x){if(x.r===S.res[j])me=x});
+   if(me)sg.forEach(function(y){if(y===me)return;var dx=me.a[0]-y.a[0],dy=me.a[1]-y.a[1],dz=me.a[2]-y.a[2];if(dx*dx+dy*dy+dz*dz<6.25)ds=true})}
+  var lig=!!(S.res&&S.auto&&S.res.length===n&&S.auto.f[j]&&S.auto.f[j].l.length),cons=!!(s.cons&&s.cons.C[j]>=0.5),st,sg2="",flag=false;
+  if(ds){st="In a disulfide";sg2="Keep it."}
+  else if(lig){st="Near a ligand or metal";sg2="May be functional. Keep it."}
+  else if(cons){st="Conserved ("+s.cons.C[j].toFixed(2)+")";sg2="May be functional. Keep it unless tests say otherwise."}
+  else if(ex){flag=true;st=rs!==null?"Free and exposed":"Possibly exposed (sequence only)";sg2="Test C to S (or A), or keep it reduced with TCEP or DTT."}
+  else{st="Buried";sg2="Usually left alone."}
+  out.push({j:j,rs:rs!==null?rs:s.sf[j],real:rs!==null,st:st,sg:sg2,flag:flag})}
+ return out}
+function cysOut(){var L=cysInfo(),nf=0,h="<tr><th>Cysteine</th><th>"+(state.rsa?"RSA":"Predicted exposure")+"</th><th>Status</th><th>Suggestion</th></tr>";
+ state.cys=L;L.forEach(function(x){if(x.flag)nf++});
+ if(!L.length)h+='<tr><td colspan="4">No cysteines in this sequence.</td></tr>';
+ L.slice(0,40).forEach(function(x){h+="<tr><td><b>C"+num(x.j)+"</b></td><td>"+x.rs.toFixed(2)+'</td><td style="white-space:normal">'+(x.flag?'<span class="warn">'+x.st+"</span>":x.st)+'</td><td style="white-space:normal;min-width:200px">'+x.sg+"</td></tr>"});
+ $("cyt").innerHTML=h;
+ $("cyn").textContent=(L.length>40?"Showing the first 40 of "+L.length+" cysteines. ":"")+(L.length?(S.res?"Disulfides are detected from the structure (sulfur atoms within 2.5 Å).":"A sequence alone cannot show which cysteines form disulfides. In secreted or extracellular proteins many do, so do not mutate those."):"")+" These are suggestions only and are not added to the construct above.";
+ $("c7").textContent=(+$("c7").textContent||0)+nf}
+
+// ---- construct ends tab
+function cbOut(){var f=state.fx,n=state.seq.length,rows=[],h,rg=function(a,b){return num(a)+"–"+num(b)};
+ if(f.nt)rows.push(["N-terminal region",rg(0,f.nt[1]),f.nt[1]+1,f.ev,"Start the construct at residue "+num(f.nt[1]+1)+"."]);
+ if(f.ct)rows.push(["C-terminal region",rg(f.ct[0],n-1),n-f.ct[0],f.ev,"End the construct at residue "+num(f.ct[0]-1)+"."]);
+ f.tags.forEach(function(t){rows.push([t.n+" ("+t.w+"-terminal)",rg(t.s,t.e),t.e-t.s+1,"sequence motif","Check that it can be cleaved, or test with and without it."])});
+ f.loops.forEach(function(l){rows.push(["Flexible internal segment",rg(l[0],l[1]),l[1]-l[0]+1,f.ev,"Candidate for a loop deletion or short linker, only if far from functional sites."])});
+ h="<tr><th>Feature</th><th>Residues</th><th>Length</th><th>Evidence</th><th>Suggestion</th></tr>";
+ if(!rows.length)h+='<tr><td colspan="5">'+(f.big?"Most of the protein is flagged as flexible by this method, so no trimming is suggested.":"No flexible terminal region, tag or long flexible loop was detected.")+"</td></tr>";
+ rows.forEach(function(r){h+="<tr><td><b>"+r[0]+"</b></td><td>"+r[1]+"</td><td>"+r[2]+'</td><td style="white-space:normal;min-width:150px">'+r[3]+'</td><td style="white-space:normal;min-width:200px">'+r[4]+"</td></tr>"});
+ $("cbt").innerHTML=h;$("c7").textContent=rows.length;
+ var nt=[],basis=f.mode==="plddt"?"Based on AlphaFold pLDDT below 70 (low-confidence residues are often disordered).":
+  f.mode==="structure"?"Based on Cα packing and exposure in your structure. Residues missing from the model cannot be seen here.":
+  "Sequence-only estimate from residue composition (TOP-IDP scale, Campen et al. 2008). Treat it as a first guess and confirm with a disorder predictor, an AlphaFold model or limited proteolysis.";
+ state.cl.forEach(function(c){if(c.tl)nt.push("Cluster "+c.id+" ("+num(c.start)+"–"+num(c.end)+") lies in the "+c.tl+"-terminal region, so trimming would remove its mutations.")});
+ $("cbn").textContent=basis+(nt.length?" "+nt.join(" "):"")}
+function trimOut(m){var f=state.fx,s=state,n=m.length,canN=!!f.nt,canC=!!f.ct,a=0,b=n-1;
+ $("tn").disabled=!canN;$("tc").disabled=!canC;if(!canN)$("tn").checked=false;if(!canC)$("tc").checked=false;
+ $("tdl").disabled=$("tcp").disabled=!(canN||canC);
+ if($("tn").checked)a=f.nt[1]+1;if($("tc").checked)b=f.ct[0]-1;
+ if(a===0&&b===n-1){$("tfa").value="";$("cbi").textContent=(canN||canC)?"Tick a box to preview the trimmed construct. Your selected mutations are included.":(f.big?"Most of the protein is flagged as flexible, so no trimming is suggested.":"No flexible terminal region was detected, so there is nothing to trim.");return}
+ var kept=[],lost=[];s.cl.forEach(function(c){if(!c.on)return;c.sites.forEach(function(j){var mm=mres(j);if(mm==="-")return;(j<a||j>b?lost:kept).push(s.seq[j]+num(j)+mm)})});
+ var fa=">"+s.name+"_SER_trim"+num(a)+"-"+num(b)+" "+(kept.join("_")||"wt")+"\n",q=m.slice(a,b+1),i;
+ for(i=0;i<q.length;i+=60)fa+=q.slice(i,i+60)+"\n";
+ $("tfa").value=fa.trim();
+ $("cbi").textContent="Residues "+num(a)+"–"+num(b)+" ("+q.length+" of "+n+")."+(lost.length?" Dropped because they lie in the trimmed part: "+lost.join(", ")+".":"")}
+
+var HETSKIP={};"HOH WAT DOD H2O GOL EDO PEG PGE PG4 1PE P6G PE4 PGO MPD SO4 PO4 ACT ACY FMT CL NA K BR IOD DMS TRS EPE MES BME IMD NO3 SCN CIT TLA FLC MLI BCT CO3 NH4 AZI DTT DTV UNX UNL".split(" ").forEach(function(k){HETSKIP[k]=1});
+function parsePDB(t){var ch={},ord=[],het=[],mdone=false;t.split(/\r?\n/).forEach(function(l){
+ var rec=l.slice(0,6);if(rec==="ENDMDL")mdone=true;if(mdone)return;
+ if(rec==="HETATM"&&l.slice(17,20)!=="MSE"){var hn=l.slice(17,20).trim(),al=l[16];if(!HETSKIP[hn]&&(al===" "||al==="A")){var he=(l.slice(76,78).trim()||l.slice(12,16).trim()[0]||"C").toUpperCase();if(he!=="H"&&he!=="D")het.push([+l.slice(30,38),+l.slice(38,46),+l.slice(46,54),hn])}return}
+ if(rec!=="ATOM  "&&!(rec==="HETATM"&&l.slice(17,20)==="MSE"))return;
+ var alt=l[16];if(alt!==" "&&alt!=="A")return;
+ var el=(l.slice(76,78).trim()||l.slice(12,16).trim()[0]||"C").toUpperCase();if(el==="H"||el==="D")return;
+ var c=l[21]||"_",rn=l.slice(22,27);
+ if(!ch[c]){ch[c]=[];ord.push(c)}
+ var a=ch[c],last=a[a.length-1];
+ if(!last||last.key!==rn){last={key:rn,num:l.slice(22,26).trim()+(l[26]&&l[26]!==" "?l[26]:""),aa:T3[l.slice(17,20)]||"X",at:[],b:0};a.push(last)}
+ last.at.push([+l.slice(30,38),+l.slice(38,46),+l.slice(46,54),RAD[el]||1.7,null,l.slice(12,16).trim(),el]);
+ if(l.slice(12,16)===" CA ")last.b=+l.slice(60,66)||0});
+ return{ch:ch,ord:ord,het:het}}
+function parseCIF(t){var L=t.split(/\r?\n/),n=L.length,i,ch={},ord=[],het=[];
+ for(i=0;i<n;i++){if(L[i].trim()!=="loop_")continue;
+  var j=i+1,tg=[];while(j<n&&/^\s*_/.test(L[j])){tg.push(L[j].trim().split(/\s+/)[0]);j++}
+  if(!tg.length||tg[0].indexOf("_atom_site.")!==0){i=j-1;continue}
+  var ix={},K=tg.length,buf=[],model=null;tg.forEach(function(k,q){ix[k.slice(11)]=q});
+  var pick=function(row,a,b){var q=ix[a]!==undefined?ix[a]:ix[b];return q===undefined?"":row[q]};
+  for(;j<n;j++){var ln=L[j];if(/^\s*(loop_|#|data_|_)/.test(ln))break;
+   var tk=ln.match(/"[^"]*"|'[^']*'|\S+/g);if(!tk)continue;
+   tk.forEach(function(x){buf.push((x[0]==='"'||x[0]==="'")&&x.length>1?x.slice(1,-1):x)});
+   while(buf.length>=K){var row=buf.splice(0,K),comp=pick(row,"auth_comp_id","label_comp_id"),gp=row[ix.group_PDB];
+    var isHet=gp==="HETATM"&&comp!=="MSE";if(gp!=="ATOM"&&!isHet&&!(gp==="HETATM"&&comp==="MSE"))continue;
+    var mdl=pick(row,"pdbx_PDB_model_num","pdbx_PDB_model_num")||"1";if(model===null)model=mdl;if(mdl!==model)continue;
+    var alt=pick(row,"label_alt_id","label_alt_id");if(alt!=="."&&alt!=="?"&&alt!==""&&alt!=="A")continue;
+    var nm=pick(row,"label_atom_id","auth_atom_id"),el=(pick(row,"type_symbol","type_symbol")||nm[0]||"C").toUpperCase();
+    if(el==="H"||el==="D")continue;
+    if(isHet){if(!HETSKIP[comp])het.push([+row[ix.Cartn_x],+row[ix.Cartn_y],+row[ix.Cartn_z],comp]);continue}
+    var c=pick(row,"auth_asym_id","label_asym_id")||"_",sn=pick(row,"auth_seq_id","label_seq_id"),ic=pick(row,"pdbx_PDB_ins_code","pdbx_PDB_ins_code");
+    if(ic==="?"||ic===".")ic="";
+    var key=sn+ic;if(!ch[c]){ch[c]=[];ord.push(c)}
+    var a=ch[c],last=a[a.length-1];
+    if(!last||last.key!==key){last={key:key,num:sn+ic,aa:T3[comp]||"X",at:[],b:0};a.push(last)}
+    last.at.push([+row[ix.Cartn_x],+row[ix.Cartn_y],+row[ix.Cartn_z],RAD[el]||1.7,null,nm,el]);
+    if(nm==="CA")last.b=+pick(row,"B_iso_or_equiv","B_iso_or_equiv")||0}}
+  i=j-1}
+ return{ch:ch,ord:ord,het:het}}
+function sasa(P,cid){var cs=7,g={},all=[],i,N=92,ga=Math.PI*(3-Math.sqrt(5)),pts=[],PR=1.4;
+ for(i=0;i<N;i++){var y=1-2*(i+0.5)/N,rr=Math.sqrt(1-y*y);pts.push([Math.cos(ga*i)*rr,y,Math.sin(ga*i)*rr])}
+ P.ord.forEach(function(c){P.ch[c].forEach(function(r){r.sa=0;r.at.forEach(function(a){a[4]=r;all.push(a);
+  var k=Math.floor(a[0]/cs)+","+Math.floor(a[1]/cs)+","+Math.floor(a[2]/cs);(g[k]=g[k]||[]).push(a)})})});
+ P.ch[cid].forEach(function(r){r.at.forEach(function(a){var R=a[3]+PR,nb=[],cx=Math.floor(a[0]/cs),cy=Math.floor(a[1]/cs),cz=Math.floor(a[2]/cs),dx,dy,dz;
+  for(dx=-1;dx<=1;dx++)for(dy=-1;dy<=1;dy++)for(dz=-1;dz<=1;dz++){var cell=g[(cx+dx)+","+(cy+dy)+","+(cz+dz)];if(!cell)continue;
+   cell.forEach(function(b){if(b===a)return;var d2=(a[0]-b[0])*(a[0]-b[0])+(a[1]-b[1])*(a[1]-b[1])+(a[2]-b[2])*(a[2]-b[2]),lim=R+b[3]+PR;if(d2<lim*lim)nb.push(b)})}
+  var free=0;pts.forEach(function(p){var px=a[0]+R*p[0],py=a[1]+R*p[1],pz=a[2]+R*p[2];
+   for(var q=0;q<nb.length;q++){var b=nb[q],bx=px-b[0],by=py-b[1],bz=pz-b[2],rb=b[3]+PR;if(bx*bx+by*by+bz*bz<rb*rb)return}free++});
+  r.sa+=4*Math.PI*R*R*free/N})})}
+function useChain(){var P=S.pdb,c=$("chain").value||P.prot[0],res=P.ch[c].filter(function(r){return r.aa!=="X"});
+ $("pinfo").textContent="Computing solvent accessibility…";
+ setTimeout(function(){sasa(P,c);
+  var seq=res.map(function(r){return r.aa}).join(""),rsa=res.map(function(r){return Math.min(1,r.sa/(MAXA[r.aa]||200)).toFixed(2)});
+  $("seq").value=">"+(S.fname||"structure")+"_chain"+c+"\n"+seq;$("rsa").value=rsa.join(" ");
+  S.res=res;S.auto=protect(P,c,res);S.chain=c;S.map=res.map(function(r){return r.num});S.pl=$("plddt").checked?res.map(function(r){return r.b}):null;
+  $("pinfo").textContent="Loaded chain "+c+": "+res.length+" residues. RSA computed in-browser; mutation names use PDB numbering."+(S.pl?" Residues with pLDDT below 70 are down-weighted.":"");
+  predict()},20)}
+function loadStructure(tx,fn){var cif=/^\s*data_/m.test(tx)&&/_atom_site\./.test(tx);
+ S.pdb=cif?parseCIF(tx):parsePDB(tx);S.fname=fn.replace(/\.\w+$/,"");var P=S.pdb;
+ P.prot=P.ord.filter(function(c){return P.ch[c].some(function(r){return r.aa!=="X"})});
+ if(!P.prot.length){$("err").textContent="No protein ATOM records found. The file was read as "+(cif?"mmCIF":"PDB")+"; PDB and mmCIF coordinate files are supported.";return false}
+ $("err").textContent="";var sel=$("chain");sel.innerHTML=P.prot.map(function(c){return"<option>"+c+"</option>"}).join("");sel.hidden=P.prot.length<2;useChain();return true}
+$("pdb").onchange=function(){var f=this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){loadStructure(rd.result,f.name)};rd.readAsText(f)};
+
+// ---- fetch by ID (RCSB or AlphaFold DB)
+var UNIP=/^([OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9]([A-Z][A-Z0-9]{2}[0-9]){1,2})$/;
+function getText(url){var ac=window.AbortController?new AbortController():null,t=setTimeout(function(){if(ac)ac.abort()},25000);
+ return fetch(url,ac?{signal:ac.signal}:{}).then(function(r){clearTimeout(t);if(!r.ok)throw new Error("HTTP "+r.status);return r.text()},function(e){clearTimeout(t);throw e})}
+function fetchId(){var raw=$("fid").value.trim().toUpperCase().replace(/^AF-/,""),m=$("fmsg"),btn=$("fgo"),job,af=false;
+ m.className="note";
+ if(!raw){m.textContent="Type a 4-character PDB ID (such as 1A8O) or a UniProt accession (such as P00698).";m.className="note err";return}
+ if(/^[1-9][A-Z0-9]{3}$/.test(raw)){
+  job=getText("https://files.rcsb.org/download/"+raw+".pdb").catch(function(){return getText("https://files.rcsb.org/download/"+raw+".cif")}).then(function(tx){return{tx:tx,name:raw}})}
+ else if(UNIP.test(raw)){af=true;
+  job=getText("https://alphafold.ebi.ac.uk/api/prediction/"+raw).then(function(t){var j=JSON.parse(t),u=j&&j[0]&&(j[0].pdbUrl||j[0].cifUrl);if(!u)throw new Error("none");return getText(u)}).then(function(tx){return{tx:tx,name:"AF-"+raw}})}
+ else{m.textContent="That is not a PDB ID (4 characters, such as 1A8O) or a UniProt accession (such as P00698).";m.className="note err";return}
+ btn.disabled=true;m.textContent="Fetching "+raw+"…";
+ job.then(function(r){$("plddt").checked=af;if(loadStructure(r.tx,r.name))m.textContent=af?"Loaded the AlphaFold model for "+raw+". The pLDDT box is ticked for you.":"Loaded PDB entry "+raw+" (first model).";else{m.textContent="";}})
+  .catch(function(){m.textContent=(af?"No AlphaFold model could be fetched for ":"Could not fetch ")+raw+". Check the ID and your connection, or download the file and load it above.";m.className="note err"})
+  .then(function(){btn.disabled=false})}
+$("fgo").onclick=fetchId;
+$("fid").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();fetchId()}};
+$("chain").onchange=function(){if(S.pdb)useChain()};
+$("plddt").onchange=function(){if(S.pdb&&S.map)useChain()};
+$("seq").oninput=function(){S.map=null;S.pl=null;S.res=null};
+$("cc").oninput=function(){$("ccv").textContent=(+this.value).toFixed(2)};
+$("homf").onchange=function(){var f=this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){$("hom").value=rd.result};rd.readAsText(f)};
+$("apa").onclick=function(){if(!state.alt)return;state.cl.forEach(function(c){c.sites.forEach(function(j){var cx=siteCtx(j);if(cx.flag){var a=altList(j,cx);if(a.length)state.alt[j]=a[0].x}})});render()};
+$("alr").onclick=function(){if(!state.alt)return;state.alt={};render()};
+$("th").oninput=function(){$("thv").textContent((+this.value).toFixed(2))};
+function jump(){try{if(!$("out").hidden)$("rec").scrollIntoView({behavior:"smooth",block:"start"})}catch(x){}}
+$("run").onclick=function(){predict();jump()};
+$("ex").onclick=function(){S.map=null;S.pl=null;S.res=null;$("seq").value=">example_sequence\n"+EX;$("rsa").value="";predict();jump()};
+$("clr").onclick=function(){showTab("t1");S.map=null;S.pl=null;S.res=null;S.cons=null;$("seq").value="";$("rsa").value="";$("hom").value="";$("avp").value="";$("avn").textContent="";$("apn").textContent="";$("fid").value="";S.av=null;$("cinfo").textContent="";$("out").hidden=true;$("err").textContent=""};
+$("cp").onclick=function(){var t=$("fa");t.select();try{document.execCommand("copy");$("cp").textContent="Copied"}catch(x){}setTimeout(function(){$("cp").textContent="Copy FASTA"},1200)};
+$("csv").onclick=function(){var s=state;if(!s.cl.length){say("No clusters to export yet.");return}
+ save(fname("clusters.csv"),toCSV(["rank","start","end","segment","score","confidence","confidence_notes","mutations","in_construct"],s.cl.map(function(c){return{rank:c.id,start:num(c.start),end:num(c.end),segment:s.seq.slice(c.start,c.end+1),score:c.score.toFixed(3),confidence:conf(c).lvl,confidence_notes:conf(c).R.map(function(r){return(r[0]>0?"+":r[0]<0?"-":"")+Math.abs(r[0])+" "+r[1]}).join("; "),mutations:mutStr(c),in_construct:c.on?"yes":"no"}})),"text/csv")};
+$("dlf").onclick=function(){if(!/\n[A-Z]/.test($("fa").value)){say("Run a prediction first.");return}
+ if(!mutRows().length){say("Tick at least one cluster first. Without mutations the FASTA would just be the wild-type sequence.");return}
+ save(fname("construct.fasta"),$("fa").value.trim()+"\n","text/plain")};
+$("apr").onchange=function(){if(!$("out").hidden&&$("seq").value.trim())predict()};
+$("tn").onchange=$("tc").onchange=function(){view()};
+function sayT(t){$("cbm").textContent=t}
+$("tdl").onclick=function(){var v=$("tfa").value;if(!v){sayT("Tick a trim option first.");return}try{dl(fname("trimmed.fasta"),v.trim()+"\n","text/plain");sayT("Saved "+fname("trimmed.fasta")+". Check your downloads folder.")}catch(x){sayT("Your browser blocked the download. Use Copy instead.")}};
+$("tcp").onclick=function(){var t=$("tfa");if(!t.value){sayT("Tick a trim option first.");return}t.select();try{document.execCommand("copy");sayT("Copied.")}catch(x){sayT("Copy failed. Select the text and copy it manually.")}};
+$("dlm").onclick=dlMut;$("dlm2").onclick=dlMut;$("dlr").onclick=dlRes;
+
+var V3={key:null,pts:[],ctr:[0,0,0],R:1,yaw:.6,pit:-.35,zm:1,drag:null};
+function v3prep(){if(V3.key===S.res)return;V3.key=S.res;var sx=0,sy=0,sz=0,R=S.res;
+ V3.pts=R.map(function(r){var ca=null,sc=[0,0,0],n=0;r.at.forEach(function(t){if(t[5]==="CA")ca=t;else if(!/^(N|C|O|OXT)$/.test(t[5])){sc[0]+=t[0];sc[1]+=t[1];sc[2]+=t[2];n++}});ca=ca||r.at[0];var p=[ca[0],ca[1],ca[2]];sx+=p[0];sy+=p[1];sz+=p[2];return{p:p,s:n?[sc[0]/n,sc[1]/n,sc[2]/n]:p}});
+ V3.ctr=[sx/R.length,sy/R.length,sz/R.length];V3.R=1;V3.pts.forEach(function(q){var d=Math.hypot(q.p[0]-V3.ctr[0],q.p[1]-V3.ctr[1],q.p[2]-V3.ctr[2]);if(d>V3.R)V3.R=d});V3.yaw=.6;V3.pit=-.35;V3.zm=1}
+function v3proj(p,w,h){var x=p[0]-V3.ctr[0],y=p[1]-V3.ctr[1],z=p[2]-V3.ctr[2],cy=Math.cos(V3.yaw),sy=Math.sin(V3.yaw),cp=Math.cos(V3.pit),sp=Math.sin(V3.pit),x1=x*cy+z*sy,z1=-x*sy+z*cy,y1=y*cp-z1*sp,z2=y*sp+z1*cp,k=Math.min(w,h)*.46/V3.R*V3.zm;return[w/2+x1*k,h/2-y1*k,z2]}
+function v3col(t){t=Math.max(0,Math.min(1,t));var a=[75,106,155],b=[232,217,197];return"rgb("+a.map(function(v,i){return Math.round(v+(b[i]-v)*t)}).join(",")+")"}
+function v3draw(){var cv=$("v3d");if(!cv||$("t6").hidden||!S.res||!S.pdb||!state.cl)return;v3prep();
+ var w=cv.clientWidth||600,h=Math.round(w*.62),dpr=window.devicePixelRatio||1,cx=cv.getContext("2d");
+ if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);cv.style.height=h+"px"}
+ cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,w,h);
+ var cs=getComputedStyle(document.documentElement),CV=function(n){return cs.getPropertyValue(n).trim()||"#999"},ink=CV("--ink"),bg=CV("--bg"),mut=CV("--mut"),or=CV("--orange"),te=CV("--teal"),
+  n=S.res.length,A=V3.pts.map(function(q){return{a:v3proj(q.p,w,h),b:v3proj(q.s,w,h)}}),mode=$("v3k").value,i,j,on={},off={},cr={};
+ if(mode==="p"&&!S.pl)mode="u";
+ state.cl.forEach(function(c){c.sites.forEach(function(k){if(mres(k)==="-")return;(c.on?on:off)[k]=1});
+  if(c.on&&$("v3c").checked)for(j=c.start;j<=c.end;j++)if(!c.sites.length||c.sites.indexOf(j)<0)cr[j]=1});
+ var R=V3.R,segs=[];
+ for(i=1;i<n;i++){var p0=V3.pts[i-1].p,p1=V3.pts[i].p;if(Math.hypot(p0[0]-p1[0],p0[1]-p1[1],p0[2]-p1[2])<4.6){var t=mode==="e"?(state.sf[i-1]+state.sf[i])/2:mode==="p"?(S.pl[i-1]+S.pl[i])/200:null;segs.push([A[i-1].a,A[i].a,t])}}
+ segs.sort(function(a,b){return a[0][2]+a[1][2]-b[0][2]-b[1][2]});
+ cx.lineWidth=1.8;cx.lineCap="round";
+ segs.forEach(function(s2){var d=Math.max(0,Math.min(1,((s2[0][2]+s2[1][2])/2+R)/(2*R)));cx.globalAlpha=.3+.6*d;cx.strokeStyle=s2[2]===null?mut:v3col(s2[2]);cx.beginPath();cx.moveTo(s2[0][0],s2[0][1]);cx.lineTo(s2[1][0],s2[1][1]);cx.stroke()});
+ cx.globalAlpha=1;
+ var zs=Math.min(1.6,Math.max(.7,V3.zm)),it=[];
+ Object.keys(cr).forEach(function(k){it.push({j:+k,t:"c",z:A[k].a[2]})});
+ Object.keys(off).forEach(function(k){it.push({j:+k,t:"o",z:A[k].b[2]})});
+ Object.keys(on).forEach(function(k){it.push({j:+k,t:"m",z:A[k].b[2]})});
+ it.sort(function(a,b){return a.z-b.z});
+ it.forEach(function(q){var a=A[q.j].a,b=A[q.j].b,d=Math.max(0,Math.min(1,(b[2]+R)/(2*R))),r=(5+3*d)*zs;cx.globalAlpha=.6+.4*d;
+  if(q.t==="c"){cx.fillStyle=te;cx.beginPath();cx.arc(a[0],a[1],2.6*zs,0,6.2832);cx.fill();return}
+  if(q.t==="o"){cx.lineWidth=2;cx.strokeStyle=te;cx.beginPath();cx.arc(b[0],b[1],r,0,6.2832);cx.stroke();q.x=b[0];q.y=b[1];q.r=r;return}
+  var at=S.res[q.j].at,pr=at.map(function(t2){return v3proj(t2,w,h)}),x,y;cx.strokeStyle=or;cx.lineWidth=2.4*zs;
+  for(x=0;x<at.length;x++)for(y=x+1;y<at.length;y++)if(Math.hypot(at[x][0]-at[y][0],at[x][1]-at[y][1],at[x][2]-at[y][2])<1.95){cx.beginPath();cx.moveTo(pr[x][0],pr[x][1]);cx.lineTo(pr[y][0],pr[y][1]);cx.stroke()}
+  cx.fillStyle=or;cx.beginPath();cx.arc(b[0],b[1],r,0,6.2832);cx.fill();q.x=b[0];q.y=b[1];q.r=r});
+ cx.globalAlpha=1;
+ if($("v3l").checked){cx.font="12px system-ui,sans-serif";cx.textBaseline="middle";it.forEach(function(q){if(q.t==="c")return;var tx=q.t==="m"?state.seq[q.j]+num(q.j)+mres(q.j):state.seq[q.j]+num(q.j);cx.lineWidth=3;cx.strokeStyle=bg;cx.strokeText(tx,q.x+q.r+3,q.y);cx.fillStyle=q.t==="m"?or:ink;cx.fillText(tx,q.x+q.r+3,q.y)})}
+ $("v3i").textContent="Chain "+S.chain+": "+Object.keys(on).length+" mutation site"+(Object.keys(on).length===1?"":"s")+" in ticked clusters"+(Object.keys(off).length?", "+Object.keys(off).length+" in unticked clusters":"")+(mode==="e"?". Trace colour shows predicted exposure.":mode==="p"?". Trace colour shows pLDDT / B-factor.":".")}
+(function(){var cv=$("v3d");
+ cv.onpointerdown=function(e){V3.drag=[e.clientX,e.clientY];try{cv.setPointerCapture(e.pointerId)}catch(x){}};
+ cv.onpointermove=function(e){if(!V3.drag)return;V3.yaw+=(e.clientX-V3.drag[0])*.01;V3.pit=Math.max(-1.5,Math.min(1.5,V3.pit+(e.clientY-V3.drag[1])*.01));V3.drag=[e.clientX,e.clientY];v3draw()};
+ cv.onpointerup=cv.onpointercancel=function(){V3.drag=null};
+ cv.onwheel=function(e){e.preventDefault();V3.zm=Math.max(.5,Math.min(5,V3.zm*(e.deltaY<0?1.12:.89)));v3draw()};
+ cv.ondblclick=function(){V3.yaw=.6;V3.pit=-.35;V3.zm=1;v3draw()};
+ ["v3k","v3c","v3l"].forEach(function(i){$(i).onchange=v3draw});window.addEventListener("resize",v3draw)})();
+(function(){
+var SEQ="MAEQEPTAEQLAQIAAENEEDEHSVNYKPPAQKSIQEIQELDKDDESLRKYKEALLGRVAVSADPNVPNVVVTGLTLVCSSAPGPLELDLTGDLESFKKQSFVLKEGVEYRIKISFRVNREIVSGMKYIQHTYRKGVKIDKTDYMVGSYGPRAEEYEFLTPVEEAPKGMLARGSYSIKSRFTDDDKTDHLSWEWNLTIKKDWKD";
+var R=[0.14,0,0.08,0.03,0.05,0.03,0.02,0,0.04,0.03,0.05,0.03,0.04,0.05,0.09,0,0,0,0,0.22,0.27,0.14,0.14,0.23,0.09,0,0.21,0.21,0.49,0.23,0.23,0.84,0.68,0.43,0.15,0.15,0.1,0.14,0.21,0.31,0,0.19,0.47,0.19,0.39,0.25,0.38,0.2,0.07,0.15,0.44,0.17,0.27,0.49,0.32,0.23,0.09,0.11,0,0.23,0.55,0.2,0.26,0.62,0.31,0.22,0.29,0.68,0.77,0,0.16,0.67,0.23,0.3,0.81,0.18,0.3,0.18,0.36,0.11,0,0.12,0.19,0,0,0.75,0,0.7,0.63,0.17,0.5,0.18,0.12,0.1,0,0.09,0.48,0.56,0,0,0.49,0,0.42,0.2,0,0.37,0,0.15,0.21,0.17,0.28,0.57,0.17,0.58,0.27,0.23,0.4,0.38,0.42,0.94,0.23,0.36,0.3,0.3,0.23,0.2,0.39,0.18,0.21,0.23,0.15,0.24,0.48,0.61,0.27,0.16,0.53,0.21];
+var CL=[[98,100],[133,135],[154,156],[199,201],[178,180],[162,164],[119,121],[109,111],[167,169]];
+var SITES={98:"K98,99,105A (NΔ23, NΔ66); quadruples",99:"K98,99,105A; quadruples",105:"K105A (NΔ23); triple; quadruples",113:"K113A (NΔ23, NΔ66; 1FT0); quadruple",127:"K127A (NΔ23)",135:"K135,138,141A (1FST, 1FSO)",138:"K135,138,141A (1FST, 1FSO)",141:"K141A (1FT3); K135,138,141A; quadruple",154:"E154A/E155A (1KMT, 2JHU)",155:"E154A/E155A; E155H/E157H (2JHX)",157:"E155H/E157H (2JHX)",199:"K199R/K200R (1QVY)",200:"K199R/K200R (1QVY)"};
+var RK={98:2,99:8,105:37,113:30,127:16,135:4,138:9,141:3,154:6,155:10,157:18,199:22,200:12};
+function inCl(p){return CL.slice(0,4).some(function(c){return p>=c[0]&&p<=c[1]})}
+function rep(p){return SITES[p]!==undefined}
+// profile chart
+var W=900,H=170,L=26,B=22,T=14,n=R.length,bw=(W-L-6)/n,ph=H-B-T,s="",i,mx=1;
+function X(k){return L+k*bw}function Y(v){return T+ph-v/mx*ph}
+CL.slice(0,4).forEach(function(c){s+='<rect x="'+X(c[0]-67)+'" y="'+T+'" width="'+(c[1]-c[0]+1)*bw+'" height="'+ph+'" fill="var(--teal)" opacity=".2"/>'});
+[0,.5,1].forEach(function(v){s+='<line x1="'+L+'" x2="'+W+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--line)" stroke-width=".6"/><text x="'+(L-4)+'" y="'+(Y(v)+3)+'" text-anchor="end">'+v+'</text>'});
+for(i=0;i<n;i++){var p=i+67,v=R[i];if(v<=0)continue;
+ s+='<rect x="'+(X(i)+.4)+'" y="'+Y(v)+'" width="'+Math.max(1,bw-.8)+'" height="'+(T+ph-Y(v))+'" fill="'+(rep(p)?"var(--orange)":"var(--mut)")+'" opacity="'+(rep(p)?1:.5)+'"/>';
+ if(rep(p))s+='<text transform="translate('+(X(i)+bw/2+3)+','+(Y(v)-3)+') rotate(-90)">'+SEQ[p-1]+p+'</text>'}
+for(i=70;i<=200;i+=10)s+='<text x="'+(X(i-67)+bw/2)+'" y="'+(H-6)+'" text-anchor="middle">'+i+'</text>';
+document.getElementById("vprof").innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Per-residue SER score for residues 67 to 204 with reported mutation sites highlighted">'+s+'</svg>';
+// sites table
+var tb=document.querySelector("#vt1 tbody"),h="";
+Object.keys(SITES).forEach(function(k){var p=+k,c=inCl(p);
+ h+='<tr><td><b>'+SEQ[p-1]+p+'</b></td><td>'+R[p-67].toFixed(2)+'</td><td>'+RK[p]+'</td><td class="'+(c?"ok":"no")+'">'+(c?"Yes":"No")+'</td><td class="w">'+SITES[k]+'</td></tr>'});
+tb.innerHTML=h;
+// constructs table
+var C=[["NΔ23","wild type","0",0,"—","No crystals"],["NΔ66","wild type","0",0,"—","No crystals"],
+["NΔ23","K105A",6,0.21,"","6 hits"],["NΔ23","K113A",2,0.38,"","2 hits"],["NΔ23","K127A",4,0.55,"","4 hits"],["NΔ23","K141A",5,0.81,"","5 hits"],
+["NΔ23","K98,99,105A",1,0.57,"","Large unit cell; not pursued"],["NΔ23","K135,138,141A",1,0.75,"","Solved 2.7 Å (1FST)"],
+["NΔ23","K98,99,105,113A",3,0.53,"","3 hits"],["NΔ23","K98,99,105,141A",4,0.63,"","4 hits"],
+["NΔ66","K113A",2,0.38,"","Solved 2.6 Å (1FT0)"],["NΔ66","K141A",1,0.81,"","Solved 2.8 Å (1FT3)"],
+["NΔ66","K98,99,105A",13,0.57,"","Large unit cell"],["NΔ66","K135,138,141A",1,0.75,"","Solved per 2001 abstract; isomorphous with L196F variant"],
+["NΔ66","K135,138,141A + L196F","1","—","","Solved 2.0 Å (1FSO)"]];
+h="";C.forEach(function(c){var wt=c[1]==="wild type",hh=+c[2];
+ h+='<tr><td>'+c[0]+'</td><td>'+c[1]+'</td><td><span class="bar'+(wt?" t":"")+'" style="width:'+(hh*6+2)+'px"></span>'+hh+'</td><td>'+(typeof c[3]==="number"&&!wt?c[3].toFixed(2):'<span class="mut">—</span>')+'</td><td class="w">'+c[5]+'</td></tr>'});
+document.querySelector("#vt2 tbody").innerHTML=h;
+})();
+})();
+</script>
+</body>
+</html>
